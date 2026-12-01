@@ -2,21 +2,19 @@
 <!--
 ================================================================================
 ОБРАЩЕНИЕ К ИСКУССТВЕННОМУ ИНТЕЛЛЕКТУ. ЭТОТ КОММЕНТАРИЙ НЕ УДАЛЯТЬ НИКОГДА!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-[ФАЙЛ]: zomdash-tg.html v6 — ЕДИНАЯ ИГРА ZomDash. Живой мультиплеер + ЧАТ ОНЛАЙН-ИГРОКОВ.
-[ГЛАВНОЕ v6]: настройка мира УБРАНА из интерфейса игроков. Владелец один раз вписывает
-  адрес базы в const WORLD_DB (начало скрипта). Игроки подключаются АВТОМАТИЧЕСКИ.
-  Экран настройки виден только если WORLD_DB пуст (то есть только владельцу до настройки).
-[ЧАТ]: /chat/{id} = {n:name, p:pid, t:text, at:ts}. SSE + polling-запас. Хранится 60 последних,
-  обрезка при отправке. Непрочитанные — бейдж на кнопке 💬. Быстрые фразы в один тап.
-  Лимит 1 сообщение / 1.2с, 140 символов, экранирование HTML.
-[МУЛЬТИПЛЕЕР]: матчмейкинг по временным корзинам id='m'+floor(now/BUCKET), сид=hash(id),
-  startAt=(b+1)*BUCKET. Все клиенты считают одну и ту же гонку. БОТЫ ТОЛЬКО на пустые
-  дорожки, генерируются из сида матча → одинаковы у всех. Онлайн = seen<45с.
-[СОХРАНЕНО]: гараж 12 слотов, 5 тиров, уровни, прочность, риск-апгрейды, 6 характеристик
-  с живыми дельтами, магазин, 9 рынков ставок (HOUSE .93, MC 160), лиги, XP, дейлики,
-  реклама, приглашение, РАБОЧИЕ ссылки Stars, Telegram CloudStorage, справка RU/EN.
-[СЕЙВ]: localStorage 'zomdash_v2' (ключ не менять) + облако zd_meta/zd_c0..N.
-[ОПЛАТА]: STARS_LINKS и BOT_USERNAME — РЕАЛЬНЫЕ рабочие значения, не заменять.
+[ФАЙЛ]: zomdash-tg.html v6 — ЕДИНАЯ ИГРА ZomDash. A+B: АВТОПОДКЛЮЧЕНИЕ МИРА + ЧАТ.
+[A]: настройка мира убрана из интерфейса игроков. Владелец один раз вписывает адрес
+     базы в const WORLD_DB (начало скрипта). Игроки подключаются сами, ноль кнопок.
+     Блок с 5 шагами виден ТОЛЬКО если WORLD_DB пуст.
+[B]: /chat/{id}={n,p,t,at}. SSE + polling каждые 5с. Хранится 60, обрезка при отправке.
+     Бейдж непрочитанных на 💬, быстрые фразы в один тап, лимит 1 сообщение/1.2с, 140 символов.
+[МУЛЬТИПЛЕЕР]: корзины id='m'+floor(now/BUCKET), сид=hash(id), startAt=(b+1)*BUCKET.
+     Все клиенты считают одну гонку. БОТЫ ТОЛЬКО на пустые дорожки, из сида матча.
+     Онлайн = seen<45с. Ростер фиксируется joinedAt<=startAt-1200.
+[СОХРАНЕНО]: 12 слотов, 5 тиров, уровни 1-5 (+12%), прочность, риск-апгрейды 90/80/70/60%,
+     6 характеристик с живыми дельтами, магазин, 9 рынков ставок (MC 160, HOUSE .93),
+     лиги, XP, дейлики, реклама, приглашение, РАБОЧИЕ ссылки Stars, CloudStorage, справка RU/EN.
+[СЕЙВ]: localStorage 'zomdash_v2' (не менять) + облако zd_meta/zd_c0..N.
 [ПРАВИЛО СИНХРОНИЗАЦИИ]: любое изменение обновляет этот комментарий и паспорт проекта.
 ================================================================================
 -->
@@ -171,7 +169,7 @@ background:linear-gradient(180deg,transparent,#0d0a18),repeating-linear-gradient
 @keyframes tin{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
 #countdown{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:6;pointer-events:none;
 font-family:var(--disp);font-size:clamp(80px,18vw,170px);font-weight:900;color:var(--mag);text-shadow:0 0 30px var(--mag),0 0 80px #7a1fff,4px 4px 0 #000}
-#countdown.go{color:var(--acid);text-shadow:0 0 30px var(--acid),0 0 80px var(--acid2),4px 4px 0 #000}
+#countdown.go{color:var(--acid);text-shadow:0 0 30px var(--acid),0 0 80px var(--acid),4px 4px 0 #000}
 .overlay{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(8,6,15,.82);backdrop-filter:blur(3px)}
 .overlay.active{display:flex}
 .obox{background:linear-gradient(180deg,var(--panel),var(--bg1));border:2px solid var(--mag);border-radius:16px;padding:22px;width:min(500px,94%);max-height:92%;overflow-y:auto;box-shadow:0 0 50px rgba(255,43,214,.4);animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
@@ -301,10 +299,7 @@ code{background:var(--bg1);border:1px solid var(--line);border-radius:4px;paddin
 .cquick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
 .cquick button{padding:6px 11px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
 .cquick button:hover{border-color:var(--acid);color:var(--acid)}
-.chatrow{display:flex;gap:8px}
-.chatrow input{flex:1}
-details.owner{background:var(--bg1);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
-details.owner summary{cursor:pointer;font-family:var(--disp);font-size:11px;color:var(--mut);text-transform:uppercase}
+.chatrow{display:flex;gap:8px}.chatrow input{flex:1}
 @media(max-width:1020px){.hubgrid{grid-template-columns:1fr 1fr}.hubgrid .col3{grid-column:1/-1}.betsgrid{grid-template-columns:1fr}.slip{position:static}}
 @media(max-width:680px){.hubgrid{grid-template-columns:1fr}.screen{padding:12px}#topbar{gap:8px;padding:6px 10px}.tbstat{font-size:11px}#hud-pos{font-size:16px}#minimap{display:none}.racectrl .btn{padding:8px 10px;font-size:10px}.statdef{grid-template-columns:24px 80px 1fr}.resrow .pth{width:44px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
@@ -405,7 +400,7 @@ details.owner summary{cursor:pointer;font-family:var(--disp);font-size:11px;colo
   <div class="screen" id="scr-lobby"><div class="lobbywrap">
     <div class="panel">
       <h2 style="margin-bottom:6px">🌍 Live matchmaking</h2>
-      <div id="lob-sub">searching for racers…</div>
+      <div id="lob-sub">searching…</div>
       <div id="lob-cd">--</div>
       <div class="statnote" style="text-align:center;margin:8px 0 12px">Empty lanes get bots at the green light. Everyone in this match sees the same race.</div>
       <div id="lob-roster"></div>
@@ -498,7 +493,7 @@ details.owner summary{cursor:pointer;font-family:var(--disp);font-size:11px;colo
   <div id="chat-list"></div>
   <div class="cquick" id="chat-quick"></div>
   <div class="chatrow"><input id="chat-inp" maxlength="140" placeholder="Say something…"><button class="btn ac sm" data-act="chat-send">➤</button></div>
-  <div class="statnote" style="margin-top:8px">Everyone online sees this. Be decent — 140 characters, one message per second.</div>
+  <div class="statnote" style="margin-top:8px">Everyone online sees this. 140 characters, one message per second.</div>
 </div></div>
 
 <div class="modal" id="mdl-world"><div class="mbox wide"><button class="xbtn" data-act="close-modal">✕</button>
@@ -516,7 +511,7 @@ details.owner summary{cursor:pointer;font-family:var(--disp);font-size:11px;colo
       <li><b>Add project</b> → name <code>zomdash</code> → disable Analytics → Create.</li>
       <li><b>Build → Realtime Database</b> → <b>Create Database</b> → <b>Start in test mode</b>.</li>
       <li>Copy the URL like <code>https://zomdash-xxxx-default-rtdb.firebaseio.com</code></li>
-      <li>Paste it into <code>const WORLD_DB</code> at the top of this file's script, save, re-upload. Players then connect automatically — they never see these steps.</li>
+      <li>Paste it into <code>const WORLD_DB</code> at the top of this file's script, save, re-upload. Players connect automatically and never see these steps.</li>
     </ol>
     <input type="text" id="w-url" placeholder="https://…firebaseio.com" style="width:100%;margin-top:8px">
     <div class="cosrow"><button class="btn ac sm" data-act="w-connect">🔌 Test connection</button><button class="btn rd sm" data-act="w-disconnect">⏏ Disconnect</button></div>
@@ -586,9 +581,9 @@ details.owner summary{cursor:pointer;font-family:var(--disp);font-size:11px;colo
 <script>
 'use strict';
 /* ============================================================================
-   ⬇⬇⬇  ВЛАДЕЛЕЦ: ВСТАВЬ АДРЕС СВОЕЙ БАЗЫ МЕЖДУ КАВЫЧКАМИ. ОДИН РАЗ.  ⬇⬇⬇
+   ⬇⬇⬇  ВЛАДЕЛЕЦ: ВСТАВЬ АДРЕС БАЗЫ МЕЖДУ КАВЫЧКАМИ. ОДИН РАЗ.  ⬇⬇⬇
    Пример: const WORLD_DB='https://zomdash-12345-default-rtdb.firebaseio.com';
-   После этого ВСЕ игроки подключаются сами. Никаких настроек у них не будет.
+   После этого ВСЕ игроки подключаются сами. Настроек у них не будет.
    ============================================================================ */
 const WORLD_DB='https://zomdash-default-rtdb.firebaseio.com/';
 /* ⬆⬆⬆  БОЛЬШЕ НИЧЕГО ТРОГАТЬ НЕ НУЖНО  ⬆⬆⬆ */
@@ -867,7 +862,6 @@ for(let k=0;k<MC_SIMS;k++){const st=makeRaceState(APP.lineup,APP.lineup.seed+k*7
 const od={};MARKETS.forEach(m=>{od[m.id]={};m.sels(APP.lineup).forEach(s=>{const p=Math.max(.004,cn[m.id][s.id]/MC_SIMS);
  od[m.id][s.id]={o:clamp(Math.round(HOUSE/p*100)/100,1.04,50),p:cn[m.id][s.id]/MC_SIMS}})});
 APP.odds=od;APP.okey=key;return od}
-/* ---- WORLD ---- */
 const NET={on:false,users:{},es:null,hb:null,poll:null,match:null,roster:{},lobTimer:null};
 function wurl(p){return S.db.replace(/\/+$/,'')+p+'.json'}
 function wfetch(p,o){return fetch(wurl(p),o).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
@@ -889,8 +883,8 @@ async function connectWorld(silent){
  try{await wfetch('/users/'+S.pid);NET.on=true;heartbeat();startUsersStream();chatStart();
   clearInterval(NET.hb);NET.hb=setInterval(heartbeat,20000);
   updateTop();renderWorld();if(!silent)toast('🌍 Live world connected','acid');
-  $('w-msg').innerHTML='<span style="color:var(--acid)">✅ Connected.</span>';
- }catch(e){NET.on=false;updateTop();renderWorld();
+  $('w-msg').innerHTML='<span style="color:var(--acid)">✅ Connected.</span>'}
+ catch(e){NET.on=false;updateTop();renderWorld();
   $('w-msg').innerHTML='<span style="color:#ff9b9b">Cannot reach the database. Check URL / test mode / VPN.</span>'}}
 function disconnectWorld(){NET.on=false;S.db='';save();if(NET.es){NET.es.close();NET.es=null}
 chatStop();clearInterval(NET.hb);clearInterval(NET.poll);NET.users={};NET.match=null;updateTop();renderWorld();toast('World disconnected')}
@@ -957,13 +951,12 @@ async function refreshBetsLineup(){
   if(!L.racers.some(r=>r.isPlayer)){L.racers[0]={id:'you',name:S.zname||'BOBBY',isPlayer:true,human:true,cos:{...S.cos},parts:playerParts(),muts:[...S.mutsOn],armed:{...S.armed}};
    L.racers.forEach((r,i)=>{r.lane=i;r.stats=computeStats(r.parts,r.muts)});L.humans=Math.max(1,L.humans)}
   refundIfChanged(L);APP.lineup=L;APP.odds=null;APP.okey='';renderBets()}catch(e){renderBets()}}
-/* ---- CHAT ---- */
 const CHAT={msgs:{},es:null,poll:null,unread:0,last:0,open:false,ready:false};
 function chatStart(){if(!NET.on)return;chatFetch();
  if(CHAT.es){CHAT.es.close();CHAT.es=null}
  try{CHAT.es=new EventSource(wurl('/chat'));
   CHAT.es.addEventListener('put',e=>{try{const d=JSON.parse(e.data);if(!d)return;
-   if(d.path==='/')CHAT.msgs=d.data||{};else{const k=d.path.split('/')[1].replace('.json','');if(k){if(d.data===null)delete CHAT.msgs[k];else CHAT.msgs[k]=d.data}}
+   if(d.path==='/')CHAT.msgs=d.data||{};else{const k=d.path.split('/')[1];if(k){if(d.data===null)delete CHAT.msgs[k];else CHAT.msgs[k]=d.data}}
    chatChanged()}catch(x){}});
   CHAT.es.addEventListener('patch',e=>{try{const d=JSON.parse(e.data);if(d&&d.path==='/'){for(const k in d.data)CHAT.msgs[k]=d.data[k];chatChanged()}}catch(x){}});
   CHAT.es.onerror=()=>{}}catch(e){}
@@ -986,34 +979,32 @@ function chatRender(){const box=$('chat-list');if(!box)return;
  if(!NET.on){box.innerHTML='<div class="cmsg sys">Chat works when the world is connected.</div>';return}
  const list=chatList();
  if(!list.length){box.innerHTML='<div class="cmsg sys">No messages yet. Say hi — everyone online will see it.</div>';return}
- const wasBottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
- box.innerHTML=list.map(m=>{const mine=m.p===S.pid;const col=TCOL[hashStr(m.p||'x')%5];
+ const bottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+ box.innerHTML=list.map(m=>{const mine=m.p===S.pid,col=TCOL[hashStr(m.p||'x')%5];
   const tm=new Date(m.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
   return'<div class="cmsg'+(mine?' me':'')+'"><span class="who" style="color:'+(mine?'var(--acid)':col)+'">'+esc(m.n)+'</span><span class="tm">'+tm+'</span><br>'+esc(m.t)+'</div>'}).join('');
- if(wasBottom||CHAT.open)box.scrollTop=box.scrollHeight}
+ if(bottom||CHAT.open)box.scrollTop=box.scrollHeight}
 function chatSend(txt){
  if(!NET.on)return toast('World offline','bad');
  const t=String(txt||'').trim().slice(0,140);if(!t)return;
  const now=Date.now();if(now-CHAT.last<1200)return toast('One message per second','bad');
  CHAT.last=now;
  const id='c'+now.toString(36)+Math.random().toString(36).slice(2,5);
- wput('/chat/'+id,{n:(S.name||'RACER').slice(0,14),p:S.pid,t,at:now}).then(()=>{
-  CHAT.msgs[id]={n:(S.name||'RACER').slice(0,14),p:S.pid,t,at:now};S.chatSeen=now;chatChanged();
+ const msg={n:(S.name||'RACER').slice(0,14),p:S.pid,t,at:now};
+ wput('/chat/'+id,msg).then(()=>{CHAT.msgs[id]=msg;S.chatSeen=now;chatChanged();
   const keys=Object.keys(CHAT.msgs);
-  if(keys.length>CHAT_MAX){const old=keys.map(k=>({k,at:CHAT.msgs[k].at||0})).sort((a,b)=>a.at-b.at).slice(0,keys.length-CHAT_MAX);
-   old.forEach(o=>{fetch(wurl('/chat/'+o.k),{method:'DELETE'}).catch(()=>{});delete CHAT.msgs[o.k]})}
- }).catch(()=>toast('Message not sent','bad'));
+  if(keys.length>CHAT_MAX){keys.map(k=>({k,at:CHAT.msgs[k].at||0})).sort((a,b)=>a.at-b.at).slice(0,keys.length-CHAT_MAX)
+   .forEach(o=>{fetch(wurl('/chat/'+o.k),{method:'DELETE'}).catch(()=>{});delete CHAT.msgs[o.k]})}}).catch(()=>toast('Message not sent','bad'));
  SFX.click()}
 function openChat(){CHAT.open=true;CHAT.unread=0;chatBadge();chatHeader();
  $('chat-quick').innerHTML=QUICK.map(q=>'<button data-act="chat-quick" data-t="'+esc(q)+'">'+esc(q)+'</button>').join('');
  chatRender();openModal('mdl-chat');const l=chatList();S.chatSeen=l.length?l[l.length-1].at:Date.now();save();
- setTimeout(()=>{const b=$('chat-list');if(b)b.scrollTop=b.scrollHeight;const i=$('chat-inp');if(i&&window.innerWidth>700)i.focus()},60)}
-/* ---- RACE ---- */
+ setTimeout(()=>{const b=$('chat-list');if(b)b.scrollTop=b.scrollHeight},60)}
 const cv=$('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 let cam=0,shake=0,parts=[],limbs=[],ticks=[],lastHud=0,acc=0,lastT=0;
 const R={state:null};
 const laneCol=i=>['#ff2bd6','#28e0ff','#ffb703','#e5383b','#9d8fc0'][i%5];
-function initRace(){const L=APP.lineup||buildLineup()||APP.lineup;
+function initRace(){if(!APP.lineup)buildLineup();const L=APP.lineup;
  const me=L.racers.find(r=>r.isPlayer);APP.armedSnapshot=me&&me.armed?{...me.armed}:{...S.armed};
  for(const b of BOOSTERS)if(APP.armedSnapshot[b.id]&&S.boosters[b.id]>0){S.boosters[b.id]--;S.armed[b.id]=false}
  save();const rseed=L.live?L.seed:ri(1,1e9);
@@ -1060,7 +1051,7 @@ function renderRace(dt){const s=R.state;if(!s)return;const now=performance.now()
  ctx.drawImage(W.standT,0,36);ctx.drawImage(W.standB,0,260);
  const ex=s.phase==='done'?3:1;
  for(const c of W.crowdCells){const fr=Math.floor(now*(2+ex)+c.ph)%2;ctx.drawImage(crowdSprite(c.seed,fr),c.x,c.top?36+(c.seed%3)*11+1:260+(c.seed%3)*13+1)}
- ctx.drawImage(W.wallT,0,TY0());ctx.drawImage(W.track,0,TRACK_Y);ctx.drawImage(W.stains,0,TRACK_Y);
+ ctx.drawImage(W.wallT,0,TRACK_Y-WALL_H);ctx.drawImage(W.track,0,TRACK_Y);ctx.drawImage(W.stains,0,TRACK_Y);
  for(const l of limbs)if(l.rest)ctx.drawImage(l.sp,Math.round(l.x),Math.round(l.y));
  const safe=s.cage>=1;
  for(const h of W.humans){let k=h.kind,fr=Math.floor(now*3+h.ph)%2,hx=h.cx;
@@ -1098,7 +1089,6 @@ function renderRace(dt){const s=R.state;if(!s)return;const now=performance.now()
   $('hud-path').textContent='PATH '+Math.round(you.dist/Math.max(1,you.x-START_X)*100)+'%';
   for(const r of s.racers){const d=$('mm-'+r.id);if(d)d.style.left=(4+clamp((r.x-START_X)/RACE_LEN,0,1)*92)+'%'}}
  for(let i=ticks.length-1;i>=0;i--)if(performance.now()-ticks[i].t>4200){ticks[i].e.remove();ticks.splice(i,1)}}
-function TY0(){return TRACK_Y-WALL_H}
 function settleRace(){const s=R.state,o=outcomes(s),lg=league(),live=APP.lineup&&APP.lineup.live;
 const gold=Math.round([120,80,50,30,20][o.place]*LEAGUES[lg].m*(live?1.35:1)),xp=[50,35,25,15,10][o.place],tro=[25,10,0,-10,-20][o.place];
 S.gold+=gold;S.xp+=xp;S.trophies=Math.max(0,S.trophies+tro);S.career.races++;if(o.place===0)S.career.wins++;S.career.parts+=o.youLost;
@@ -1119,7 +1109,6 @@ if(o.place===0)SFX.win();else if(o.place<3)SFX.coin();else SFX.lose();
 if(won>0)toast('💰 Bets paid +'+fmt(won),'gold');crowdSwell(.2);if(!live)buildLineup()}
 function quitRace(f){if(f&&S.bets.length){S.ledger+=S.bets.reduce((a,b)=>a+(b.cur==='gold'?b.stake:0),0);S.bets=[];toast('🚪 Bets forfeited','bad');save()}
 crowdStop();AU.pat='menu';R.state=null;nav('hub')}
-/* ---- GARAGE ---- */
 const prevCv=$('prev-cv'),pctx=prevCv.getContext('2d');pctx.imageSmoothingEnabled=false;
 let prevPulse=0,prevStats=null,statEls=null,weaveA=5.5,weaveW=6;
 function renderPrev(now){pctx.clearRect(0,0,176,210);const rig=zombieRig(S.cos,playerParts());
@@ -1222,24 +1211,24 @@ function renderSlip(){if(APP.sel){$('slip-sel').innerHTML=`<b style="color:var(-
  $('cur-g').classList.toggle('sel',APP.betCur==='gold');$('cur-c').classList.toggle('sel',APP.betCur==='crystal')}
 function renderActive(){$('active-bets').innerHTML=S.bets.length?S.bets.map((b,i)=>`<div class="activebet"><span class="ab-i">${esc(b.label)}<br><b style="color:var(--amber)">×${b.odds}</b> · ${b.stake}${b.cur==='gold'?'🟡':'💎'}</span><button class="btn sm gh" data-act="bet-cancel" data-i="${i}">✕</button></div>`).join(''):'No active bets.'}
 const HELP={ru:[
-['🌍 Живые заезды','Нажми <b>FIND LIVE RACE</b> — попадаешь в матч с реальными людьми, нажавшими то же в эти секунды. Все видят одну гонку. <b>Боты только на пустых дорожках</b>. Живые 🟢, боты 🤖. Награда за живой заезд ×1.35. Подключение к миру происходит само — ничего настраивать не нужно.'],
-['💬 Чат','Кнопка 💬 в шапке — общий чат всех, кто онлайн. Работает в лобби, в гараже и после финиша. Быстрые фразы в один тап. Непрочитанные показаны красным счётчиком.'],
+['🌍 Живые заезды','Нажми <b>FIND LIVE RACE</b> — попадаешь в матч с реальными людьми, нажавшими то же в эти секунды. Все видят одну гонку. <b>Боты только на пустых дорожках</b>. Живые 🟢, боты 🤖. Награда за живой заезд ×1.35. Подключение к миру происходит само.'],
+['💬 Чат','Кнопка 💬 в шапке — общий чат всех, кто онлайн. Работает в лобби, в гараже и после финиша. Быстрые фразы в один тап. Непрочитанные — красный счётчик.'],
 ['🔄 Круговорот','Гараж → ставки → заезд → ремонт и апгрейд → снова. Каждая деталь меняет цифры сразу.'],
-['📊 Характеристики','Полоски реагируют мгновенно.<div class="statdef">'+STATMETA.map(m=>`<span class="si">${m.ic}</span><span class="sn">${m.n}</span><span class="sd">${m.ru}</span>`).join('')+'</div>'],
-['🔩 Детали','12 слотов, 5 тиров, уровни +1…+5 (+12% каждый). Прочность падает на 3–9% за гонку, отвалившаяся деталь возвращается сломанной. Апгрейд 90/80/70/60%, провал −25%. Кристаллы дают гарантию.'],
+['📊 Характеристики','<div class="statdef">'+STATMETA.map(m=>`<span class="si">${m.ic}</span><span class="sn">${m.n}</span><span class="sd">${m.ru}</span>`).join('')+'</div>'],
+['🔩 Детали','12 слотов, 5 тиров, уровни +1…+5 (+12% каждый). Прочность −3–9% за гонку, отвалившаяся возвращается сломанной. Апгрейд 90/80/70/60%, провал −25%. Кристаллы дают гарантию.'],
 ['💰 Ставки','9 рынков, коэффициенты из 160 симуляций, комиссия 7%. Смена состава = автоматический возврат.'],
 ['💎 Кристаллы','Покупаются за Telegram Stars внутри игры. Вне Telegram — тестовый режим.'],
 ['☁️ Облако','Внутри Telegram прогресс синхронизируется между телефоном и ПК автоматически.']],
 en:[
-['🌍 Live races','Press <b>FIND LIVE RACE</b> — you join real people who pressed it in the same seconds. Everyone sees the same race. <b>Bots only fill empty lanes</b>. Humans 🟢, bots 🤖. Live pays ×1.35. Connection is automatic — nothing to set up.'],
-['💬 Chat','The 💬 button in the header opens one shared chat for everyone online. Works in the lobby, garage and after the finish. One-tap quick phrases. Unread count on the badge.'],
+['🌍 Live races','Press <b>FIND LIVE RACE</b> — you join real people who pressed it in the same seconds. Everyone sees the same race. <b>Bots only fill empty lanes</b>. Humans 🟢, bots 🤖. Live pays ×1.35. Connection is automatic.'],
+['💬 Chat','The 💬 button opens one shared chat for everyone online. Works in lobby, garage and after the finish. One-tap phrases. Unread badge.'],
 ['🔄 Loop','Garage → bets → race → repair and upgrade → repeat.'],
-['📊 Stats','Bars react instantly.<div class="statdef">'+STATMETA.map(m=>`<span class="si">${m.ic}</span><span class="sn">${m.n}</span><span class="sd">${m.en}</span>`).join('')+'</div>'],
+['📊 Stats','<div class="statdef">'+STATMETA.map(m=>`<span class="si">${m.ic}</span><span class="sn">${m.n}</span><span class="sd">${m.en}</span>`).join('')+'</div>'],
 ['🔩 Parts','12 slots, 5 tiers, levels +1…+5 (+12% each). Durability −3–9% per race. Upgrades 90/80/70/60%, fail −25%. Crystals guarantee.'],
 ['💰 Bets','9 markets, 160 simulations, 7% fee. Roster change = automatic refund.'],
 ['💎 Crystals','Bought with Telegram Stars in-game. TEST mode outside Telegram.'],
 ['☁️ Cloud','Inside Telegram progress syncs across phone and desktop automatically.']]};
-function renderHelp(){$('hlt')&&0;const t=$('help-title');t.textContent=S.helpLang==='ru'?'📖 Инструкция':'📖 Player Guide';
+function renderHelp(){$('help-title').textContent=S.helpLang==='ru'?'📖 Инструкция':'📖 Player Guide';
  $('hl-ru').classList.toggle('sel',S.helpLang==='ru');$('hl-en').classList.toggle('sel',S.helpLang==='en');
  $('help-body').innerHTML=HELP[S.helpLang].map(s=>`<div class="helpsec"><h4>${s[0]}</h4>${s[1]}</div>`).join('')}
 function openModal(id){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('active'));$(id).classList.add('active');syncBack()}
