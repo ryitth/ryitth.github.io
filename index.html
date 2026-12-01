@@ -2,21 +2,25 @@
 <!--
 ================================================================================
 ОБРАЩЕНИЕ К ИСКУССТВЕННОМУ ИНТЕЛЛЕКТУ. ЭТОТ КОММЕНТАРИЙ НЕ УДАЛЯТЬ НИКОГДА!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-[ФАЙЛ]: zomdash-tg.html — ZomDash, Telegram Mini App + Stars + ОБЛАЧНЫЙ СЕЙВ.
-[СУТЬ]: Один файл. Пиксель-арт, звук, музыка генерируются кодом.
-[НОВОЕ v3]: Telegram CloudStorage — автосохранение прогресса в облако Telegram,
-        синхронизация ПК/телефон, чанкование (лимит 4096 символов на ключ), конфликт
-        решается по метке времени, индикатор ☁️ в шапке, ручные кнопки в ⚙️.
-        Кнопка «👥 Пригласить» — шаринг ссылки на бота, +500 золота раз в день.
-[TELEGRAM]: WebApp SDK, ready/expand, цвета шапки, BackButton, haptics, имя из профиля.
-[ОПЛАТА]: STARS_LINKS содержит метки https://t.me/$w2lgeem4AEifIAAArbEat_-4XtU/https://t.me/$o6c0aum4AEiiIAAALc1kOSzWO0Y/https://t.me/$sIAXr-m4AEikIAAAFMBzY9rURFo.
-        BOT_USERNAME содержит метку zomdash_play_bot. Всё заменяет setup.html.
-        ВНЕ Telegram или без ссылок — TEST MODE. Токена в файле НЕТ.
-[ХРАНЕНИЕ]: localStorage (ключ zomdash_v2) + облако zd_meta/zd_c0..N. Новее — побеждает.
-[НАСТРОЙКИ]: VIEW 480x300, WORLD_W 1400, RACE_LEN 1200px=100m, LANES 5, LANE_H 34,
-        TRACK_Y 80, MAX_LOST 3, HOUSE 0.93, MC_SIMS 160, RACE_CAP 60s, CHUNK 3500.
-[ЗАПРЕТ]: никаких упоминаний сторонних гоночных франшиз.
-[ПРАВИЛО СИНХРОНИЗАЦИИ]: любое изменение обновляет этот комментарий.
+[ФАЙЛ]: zomdash-tg.html v5 — ЕДИНАЯ ИГРА ZomDash. Расширение рабочей версии с GitHub.
+[СОХРАНЕНО ПОЛНОСТЬЮ]: гараж 12 слотов, 5 тиров, уровни, прочность, риск-апгрейды,
+  6 характеристик с живыми дельтами, магазин деталей/бустеров/чёрный рынок/кристаллы,
+  9 рынков ставок из 160 Монте-Карло симуляций (HOUSE .93), лиги, XP, дейлики, реклама,
+  приглашение, РАБОЧИЕ ссылки Stars, Telegram CloudStorage, справка RU/EN, карточка PNG.
+[НОВОЕ v5 — ЖИВОЙ МУЛЬТИПЛЕЕР]:
+  · Матчмейкинг по временным корзинам: id='m'+floor(now/BUCKET). Все, кто нажал RACE
+    в одном окне, попадают в ОДИН матч. Конфликтов записи нет — каждый пишет только свой узел.
+  · Сид и startAt ВЫВОДЯТСЯ из id матча → все клиенты считают одну и ту же гонку.
+  · Лобби с обратным отсчётом и живым ростером. Роster фиксируется по joinedAt<=startAt-1200.
+  · БОТЫ ТОЛЬКО НА ПУСТЫЕ ДОРОЖКИ, генерируются из сида матча → одинаковы у всех.
+  · Онлайн = /users_seen свежее 45с. Всего игроков = число узлов /users. Лидерборд по трофеям.
+  · Результаты пишутся в /matches/{id}/results/{pid}, трофеи синхронятся в /users/{pid}.
+  · Ставки привязаны к ключу ростера; при смене состава — автоматический возврат.
+  · Без подключённой базы игра полностью работает в режиме TRAINING (боты, помечены).
+[СЕТЬ]: Firebase Realtime Database через REST + EventSource. БЕЗ SDK и зависимостей.
+[СЕЙВ]: localStorage 'zomdash_v2' (ключ не менять!) + облако zd_meta/zd_c0..N.
+[ОПЛАТА]: STARS_LINKS и BOT_USERNAME содержат РЕАЛЬНЫЕ рабочие значения — не заменять.
+[ПРАВИЛО СИНХРОНИЗАЦИИ]: любое изменение обновляет этот комментарий и паспорт проекта.
 ================================================================================
 -->
 <html lang="en">
@@ -24,7 +28,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ZomDash — Necro Street Racing</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
   --bg0:#08060f;--bg1:#120b22;--panel:#1a1130;--panel2:#241740;--line:#3a2a5e;
@@ -37,7 +40,7 @@
 html,body{height:100%}
 body{background:var(--bg0);color:var(--txt);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden}
 body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(1200px 600px at 70% -10%,rgba(255,43,214,.10),transparent 60%),
+  background:radial-gradient(1200px 600px at 70% -10%,rgba(255,0,255,.10),transparent 60%),
              radial-gradient(900px 500px at 10% 110%,rgba(40,224,255,.08),transparent 60%),
              radial-gradient(700px 400px at 90% 90%,rgba(141,255,58,.05),transparent 60%)}
 ::-webkit-scrollbar{width:10px;height:10px}
@@ -68,10 +71,13 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 .btn.sm{padding:6px 10px;font-size:10px;border-radius:8px}
 .btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed;transform:none;box-shadow:none}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;background:var(--panel2);border:1px solid var(--line)}
+.pill{font-size:10px;padding:3px 9px;border-radius:20px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font-family:var(--disp);white-space:nowrap}
+.pill.live{border-color:rgba(141,255,58,.55);color:var(--acid)}
+.pill.off{border-color:var(--amber);color:var(--amber)}
 .tier0{color:var(--t0)}.tier1{color:var(--t1)}.tier2{color:var(--t2)}.tier3{color:var(--t3)}.tier4{color:var(--t4);text-shadow:0 0 8px var(--t4)}
 .tchip{font-size:9px;padding:2px 7px;border-radius:4px;font-family:var(--disp);letter-spacing:.08em;border:1px solid currentColor}
 #app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
-#topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+#topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
   padding:8px 16px;background:linear-gradient(180deg,rgba(18,11,34,.97),rgba(18,11,34,.88));border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
 #topbar .logo{font-family:var(--disp);font-size:20px;font-weight:900;letter-spacing:.14em;color:#fff;
   text-shadow:0 0 8px var(--mag),0 0 22px var(--mag);cursor:pointer;position:relative}
@@ -157,7 +163,7 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 .leaguecard .lg{font-size:22px}
 #scr-race{padding:10px 14px}
 .racewrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:8px;height:100%}
-#stage{position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100vh - 170px);margin:0 auto;border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 0 40px rgba(122,31,255,.25);background:#0d0a18}
+#stage{position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100vh - 190px);margin:0 auto;border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 0 40px rgba(122,31,255,.25);background:#0d0a18}
 #cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .hud{position:absolute;z-index:5;font-family:var(--disp);pointer-events:none}
 #hud-pos{top:8px;left:10px;font-size:22px;font-weight:900;color:var(--acid);text-shadow:0 0 10px rgba(141,255,58,.8),2px 2px 0 #000}
@@ -167,7 +173,7 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 #minimap{top:10px;left:50%;transform:translateX(-50%);width:min(340px,46%);height:14px;background:rgba(8,6,15,.75);border:1px solid var(--line);border-radius:8px}
 #minimap .fin{position:absolute;right:4px;top:-3px;font-size:12px}
 .mdot{position:absolute;top:50%;width:8px;height:8px;border-radius:50%;transform:translate(-50%,-50%);transition:left .1s linear;box-shadow:0 0 6px currentColor}
-#ticker{position:absolute;left:10px;bottom:8px;z-index:5;display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:70%}
+#ticker{position:absolute;left:10px;bottom:8px;z-index:5;display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:72%}
 .tick{font-family:var(--disp);font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;background:rgba(8,6,15,.8);border-left:3px solid var(--mag);color:var(--bone);animation:tin .25s ease;text-shadow:1px 1px 0 #000}
 .tick.good{border-color:var(--acid)}.tick.bad{border-color:var(--blood)}.tick.info{border-color:var(--cyan)}
 @keyframes tin{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
@@ -189,7 +195,7 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 .betres{font-size:11px;padding:5px 8px;border-radius:6px;margin:3px 0;background:var(--bg1)}
 .betres.won{color:var(--acid);border:1px solid rgba(141,255,58,.4)}
 .betres.lost{color:var(--mut);text-decoration:line-through}
-.racectrl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.racectrl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
 .partlost{display:inline-flex;gap:4px;align-items:center;font-size:11px;padding:3px 8px;border-radius:6px;background:rgba(141,8,1,.25);border:1px solid var(--blood2);margin:2px}
 .shoptabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .shoptab{padding:9px 16px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-family:var(--disp);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
@@ -210,6 +216,7 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 .lineup{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
 .runner{flex:0 0 auto;display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:11px}
 .runner.you{border-color:var(--acid)}
+.runner.bot{opacity:.72;border-style:dashed}
 .runner canvas{width:34px;height:44px;image-rendering:pixelated}
 .runner .rs{color:var(--mut);font-size:10px}
 .market{border:1px solid var(--line);border-radius:11px;margin-bottom:9px;overflow:hidden;background:var(--panel)}
@@ -231,7 +238,7 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 .activebet .ab-i{flex:1}
 .betsmeta{font-size:10px;color:var(--mut);margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}
 .betsmeta b{color:var(--amber)}
-.modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(8,6,15,.85);backdrop-filter:blur(4px)}
+.modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(8,6,15,.85);backdrop-filter:blur(4px);padding:12px}
 .modal.active{display:flex}
 .mbox{background:linear-gradient(180deg,var(--panel),var(--bg1));border:2px solid var(--cyan);border-radius:16px;padding:24px;width:min(560px,94vw);max-height:90vh;overflow-y:auto;box-shadow:0 0 50px rgba(40,224,255,.3);animation:pop .3s cubic-bezier(.2,1.4,.4,1);position:relative}
 .mbox.mag{border-color:var(--mag);box-shadow:0 0 50px rgba(255,43,214,.35)}
@@ -259,7 +266,7 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 .xbtn{position:absolute;top:10px;right:12px;font-size:16px;color:var(--mut)}
 .xbtn:hover{color:var(--blood)}
 .helptabs{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
-.helptabs button{padding:6px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg1);font-family:var(--disp);font-weight:700;font-size:11px;letter-spacing:.1em}
+.helptabs button{padding:6px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg1);font-family:var(--disp);font-size:11px;letter-spacing:.1em}
 .helptabs button.sel{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 10px rgba(40,224,255,.3)}
 .helpsec{background:var(--bg1);border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-bottom:9px;font-size:12px;line-height:1.55}
 .helpsec h4{font-family:var(--disp);font-size:12px;color:var(--amber);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
@@ -271,6 +278,38 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 .statdef .si{font-size:15px}
 .statdef .sn{font-family:var(--disp);font-weight:700;font-size:11px;color:var(--bone)}
 .statdef .sd{color:var(--mut);font-size:11px}
+.lobbywrap{max-width:620px;margin:0 auto;text-align:center}
+#lob-cd{font-family:var(--disp);font-size:clamp(54px,13vw,92px);font-weight:900;color:var(--acid);
+  text-shadow:0 0 24px rgba(141,255,58,.7),3px 3px 0 #000;line-height:1}
+#lob-sub{font-family:var(--disp);font-size:11px;color:var(--cyan);letter-spacing:.18em;text-transform:uppercase;margin-bottom:12px}
+.rslot{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;background:var(--bg1);border:1px solid var(--line);margin:6px 0;font-size:12.5px;text-align:left}
+.rslot .ln{font-family:var(--disp);font-weight:900;color:var(--mut);width:20px}
+.rslot .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rslot .tag{font-size:9px;font-family:var(--disp);padding:2px 7px;border-radius:4px;border:1px solid currentColor}
+.rslot.human{border-color:rgba(141,255,58,.45)}.rslot.human .tag{color:var(--acid)}
+.rslot.me{border-color:var(--mag);box-shadow:0 0 12px rgba(255,43,214,.25)}
+.rslot.bot{opacity:.65;border-style:dashed}.rslot.bot .tag{color:var(--amber)}
+.rslot.wait{opacity:.45;border-style:dashed}.rslot.wait .tag{color:var(--mut)}
+.modebadge{font-family:var(--disp);font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);color:var(--mut)}
+.modebadge.live{border-color:var(--acid);color:var(--acid);box-shadow:0 0 10px rgba(141,255,58,.25)}
+.modebadge.train{border-color:var(--amber);color:var(--amber)}
+.wstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.wstat{background:var(--bg1);border:1px solid var(--line);border-radius:11px;padding:12px;text-align:center}
+.wstat .n{font-family:var(--disp);font-size:28px;font-weight:900;color:var(--cyan);line-height:1}
+.wstat.live .n{color:var(--acid);text-shadow:0 0 14px rgba(141,255,58,.55)}
+.wstat .l{font-size:9px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;margin-top:5px}
+.lbrow{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;background:var(--bg1);border:1px solid var(--line);margin:5px 0;font-size:12px}
+.lbrow.me{border-color:var(--acid)}
+.lbrow .p{font-family:var(--disp);font-weight:900;width:22px;color:var(--amber)}
+.lbrow .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbrow .t{font-family:var(--disp);color:var(--cyan)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mut);flex:0 0 auto}
+.dot.on{background:var(--acid);box-shadow:0 0 7px var(--acid)}
+.steps{counter-reset:s;list-style:none;font-size:11.5px;margin:8px 0}
+.steps li{counter-increment:s;position:relative;padding:7px 0 7px 30px;border-bottom:1px dashed rgba(58,42,94,.5)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:7px;width:21px;height:21px;border-radius:50%;background:var(--panel2);border:1px solid var(--cyan);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:10.5px;font-weight:700}
+.steps b{color:var(--acid)}
+code{background:var(--bg1);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:10.5px;color:var(--cyan);font-family:var(--disp);word-break:break-all}
 @media(max-width:1020px){.hubgrid{grid-template-columns:1fr 1fr}.hubgrid .col3{grid-column:1/-1}.betsgrid{grid-template-columns:1fr}.slip{position:static}}
 @media(max-width:680px){.hubgrid{grid-template-columns:1fr}.screen{padding:12px}#topbar{gap:8px;padding:6px 10px}.tbstat{font-size:11px}#hud-pos{font-size:16px}#minimap{display:none}.racectrl .btn{padding:8px 10px;font-size:10px}.statdef{grid-template-columns:24px 80px 1fr}.resrow .pth{width:44px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
@@ -285,9 +324,11 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
     <span class="tbstat"><span class="ic">🟡</span><span id="tb-gold">0</span></span>
     <span class="tbstat"><span class="ic">💎</span><span id="tb-crystals">0</span></span>
     <span class="tbstat"><span class="ic">🏆</span><span id="tb-trophies">0</span></span>
+    <span class="pill" id="tb-online" data-act="world" style="cursor:pointer">🌍 offline</span>
     <span id="cloud-pill" style="display:none">☁️ —</span>
     <div class="tbright">
-      <button class="icbtn help" data-act="help" title="Player guide / Инструкция">❓</button>
+      <button class="icbtn" data-act="world" title="Multiplayer world">🌍</button>
+      <button class="icbtn help" data-act="help" title="Player guide">❓</button>
       <button class="icbtn" id="btn-mute" data-act="mute" title="Sound">🔊</button>
       <button class="icbtn" data-act="settings" title="Settings">⚙️</button>
     </div>
@@ -305,7 +346,7 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
       <input id="inp-player" maxlength="14" placeholder="YOUR RACER NAME">
       <button class="btn big" data-act="enter" id="btn-enter">🏁 Enter the Morgue</button>
       <div id="sync-note"></div>
-      <div class="title-note">Season 1 · Necro Nights. Sprites, sound and music are generated by code. Progress syncs to your Telegram cloud. Press ❓ for the player guide.</div>
+      <div class="title-note">Season 1 · Necro Nights. Race live humans — bots only fill empty lanes. Sprites, sound and music are generated by code. Press ❓ for the guide.</div>
     </div>
   </div>
 
@@ -346,11 +387,15 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
         </div>
       </div>
       <div class="panel col3">
-        <button class="btn big ac" data-act="nav-race" id="btn-race">🏁 RACE — 100m DASH</button>
+        <button class="btn big ac" data-act="nav-race" id="btn-race">🏁 FIND LIVE RACE</button>
+        <div class="statnote" id="race-mode-note" style="text-align:center;margin-top:6px"></div>
         <div class="cosrow" style="margin:10px 0">
           <button class="btn sm" data-act="nav-shop" style="flex:1">🛒 Shop</button>
           <button class="btn sm cy" data-act="nav-bets" style="flex:1">💰 Bets</button>
-          <button class="btn sm am" data-act="daily" style="flex:1">🎁 Daily</button>
+          <button class="btn sm am" data-act="world" style="flex:1">🌍 World</button>
+        </div>
+        <div class="cosrow" style="margin-bottom:10px">
+          <button class="btn sm gh" data-act="daily" style="flex:1">🎁 Daily</button>
           <button class="btn sm gh" data-act="ad" style="flex:1">📺 +150🟡</button>
         </div>
         <button class="btn big cy" data-act="invite" style="margin-bottom:10px">👥 Invite a friend · +500🟡</button>
@@ -358,6 +403,21 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
         <div class="slotgrid" id="slotgrid"></div>
         <div id="slot-detail"></div>
       </div>
+    </div>
+  </div></div>
+
+  <div class="screen" id="scr-lobby"><div class="lobbywrap">
+    <div class="panel">
+      <h2 style="margin-bottom:6px">🌍 Live matchmaking</h2>
+      <div id="lob-sub">searching for racers…</div>
+      <div id="lob-cd">--</div>
+      <div class="statnote" style="text-align:center;margin:8px 0 12px">Empty lanes are filled with bots at the green light. Everyone in this match sees the same race.</div>
+      <div id="lob-roster"></div>
+      <div class="cosrow" style="justify-content:center;margin-top:14px">
+        <button class="btn rd" data-act="lob-cancel">✕ Cancel</button>
+        <button class="btn gh" data-act="lob-solo">🤖 Train with bots now</button>
+      </div>
+      <div class="statnote" id="lob-match" style="text-align:center;margin-top:10px"></div>
     </div>
   </div></div>
 
@@ -376,7 +436,7 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
         <div id="res-parts" style="text-align:center"></div>
         <div id="res-bets" style="margin-top:8px"></div>
         <div class="cosrow" style="justify-content:center;margin-top:14px">
-          <button class="btn ac" data-act="rematch">🔁 Rematch</button>
+          <button class="btn ac" data-act="rematch">🔁 Next race</button>
           <button class="btn cy" data-act="res-garage">🔧 Garage</button>
           <button class="btn gh" data-act="res-hub">🏠 Hub</button>
         </div>
@@ -391,9 +451,10 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
       </div></div>
     </div>
     <div class="racectrl">
+      <span class="modebadge" id="race-mode">TRAINING</span>
       <button class="btn sm gh" data-act="race-speed" id="btn-speed">⏩ Speed ×1</button>
-      <button class="btn sm gh" data-act="race-pause">⏸ Pause</button>
-      <button class="btn sm gh" data-act="restart">🔁 Restart</button>
+      <button class="btn sm gh" data-act="race-pause" id="btn-pause">⏸ Pause</button>
+      <button class="btn sm gh" data-act="restart" id="btn-restart">🔁 Restart</button>
       <button class="btn sm gh" data-act="quit">🚪 Exit</button>
     </div>
   </div></div>
@@ -416,7 +477,7 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 
   <div class="screen" id="scr-bets"><div class="wrap">
     <h2>💰 Necro Totalizator</h2>
-    <div style="font-size:11px;color:var(--mut);margin:6px 0 10px">Next race lineup — odds are simulated live from ghost-races of these exact runners.</div>
+    <div class="statnote" id="bets-note">Next race lineup — odds are simulated live from ghost-races of these exact runners.</div>
     <div class="lineup" id="lineup"></div>
     <div class="betsgrid">
       <div id="markets"></div>
@@ -429,11 +490,37 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
         <button class="btn big am" data-act="bet-place">Place bet</button>
         <h3 style="margin-top:16px">📋 Active bets</h3>
         <div id="active-bets" style="font-size:11px;color:var(--mut)">No active bets.</div>
-        <div class="betsmeta">Odds simulated ×<b id="mc-n">160</b> · track fee <b>7%</b> baked into odds.<br>🏦 Owner ledger (commission earned): <b id="ledger">0</b> 🟡<br><button class="btn sm gh" data-act="newlineup" style="margin-top:8px">🎲 New opponents (refunds bets)</button></div>
+        <div class="betsmeta">Odds simulated ×<b id="mc-n">160</b> · track fee <b>7%</b> baked into odds.<br>🏦 Owner ledger: <b id="ledger">0</b> 🟡<br><button class="btn sm gh" data-act="newlineup" style="margin-top:8px">🔄 Refresh lineup (refunds bets)</button></div>
       </div>
     </div>
   </div></div>
 </div>
+
+<div class="modal" id="mdl-world"><div class="mbox wide"><button class="xbtn" data-act="close-modal">✕</button>
+  <h2>🌍 Multiplayer World</h2>
+  <div class="wstats">
+    <div class="wstat live"><div class="n" id="w-online">—</div><div class="l">online now</div></div>
+    <div class="wstat"><div class="n" id="w-total">—</div><div class="l">registered racers</div></div>
+  </div>
+  <div class="statnote" id="w-status">World is not connected. Races run in TRAINING mode against bots.</div>
+  <h3 style="margin-top:12px">🔌 Connect the world (one time, free)</h3>
+  <ol class="steps">
+    <li>Open <b>console.firebase.google.com</b> and sign in with Google.</li>
+    <li><b>Add project</b> → name <code>zomdash</code> → disable Analytics → Create.</li>
+    <li>Left menu <b>Build → Realtime Database</b> → <b>Create Database</b> → <b>Start in test mode</b>.</li>
+    <li>Copy the database URL, looks like <code>https://zomdash-xxxx-default-rtdb.firebaseio.com</code></li>
+    <li>Paste it below and press Connect. Done — you are in the live world.</li>
+  </ol>
+  <input type="text" id="w-url" placeholder="https://your-project-default-rtdb.firebaseio.com" style="width:100%;margin-top:8px">
+  <div class="cosrow" style="margin-top:9px">
+    <button class="btn ac" data-act="w-connect">🔌 Connect</button>
+    <button class="btn rd sm" data-act="w-disconnect">⏏ Disconnect</button>
+    <button class="btn gh sm" data-act="w-refresh">🔄 Refresh</button>
+  </div>
+  <div class="statnote" id="w-msg" style="margin-top:8px"></div>
+  <h3 style="margin-top:14px">🏆 Global leaderboard</h3>
+  <div id="w-lb"><div style="font-size:11px;color:var(--mut)">Connect the world to see the ranking.</div></div>
+</div></div>
 
 <div class="modal" id="mdl-help"><div class="mbox wide mag"><button class="xbtn" data-act="close-modal">✕</button>
   <h2 id="help-title">📖 Player Guide</h2>
@@ -469,10 +556,11 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 
 <div class="modal" id="mdl-settings"><div class="mbox"><button class="xbtn" data-act="close-modal">✕</button>
   <h2>⚙️ Settings & Career</h2>
+  <div class="setrow"><span>🌍 Multiplayer world</span><button class="btn sm cy" data-act="world">Open</button></div>
   <div class="setrow"><span>🔊 All sound</span><button class="btn sm gh" data-act="mute" id="set-sound">ON</button></div>
   <div class="setrow"><span>🎵 Music</span><button class="btn sm gh" data-act="toggle-music" id="set-music">ON</button></div>
   <div class="setrow"><span>📳 Screen shake</span><button class="btn sm gh" data-act="toggle-shake" id="set-shake">ON</button></div>
-  <div class="setrow"><span>🤖 Bot skill</span><select id="set-diff"><option value="0">Casual</option><option value="1" selected>Pro</option><option value="2">Nightmare</option></select></div>
+  <div class="setrow"><span>🤖 Bot skill (training)</span><select id="set-diff"><option value="0">Casual</option><option value="1" selected>Pro</option><option value="2">Nightmare</option></select></div>
   <div class="setrow"><span>📖 Guide language</span><button class="btn sm gh" data-act="help">❓ Open guide</button></div>
   <h3 style="margin-top:14px">☁️ Cloud save</h3>
   <div style="font-size:11px;color:var(--mut)" id="cloud-info">—</div>
@@ -494,8 +582,6 @@ input[type=color]{padding:2px;width:42px;height:32px;cursor:pointer}
 <div id="toasts"></div>
 
 <script>
-/* ОБРАЩЕНИЕ К ИИ: см. шапку файла. Секции: 0 helpers · 1 data · 2 save+cloud · 3 audio ·
-   4 sprites · 5 sim+weave · 6 odds · 7 race · 8 garage+Δ · 9 shop · 10 bets · 11 help/modals · 12 telegram · 13 boot */
 'use strict';
 /* ---------- 0. HELPERS ---------- */
 const $=id=>document.getElementById(id);
@@ -505,6 +591,7 @@ const ri=(a,b)=>Math.floor(rnd(a,b+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 function mulberry32(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)||1}
 const FONT={A:[2,5,7,5,5],B:[6,5,6,5,6],C:[3,4,4,4,3],D:[6,5,5,5,6],E:[7,4,6,4,7],F:[7,4,6,4,4],G:[3,4,5,5,3],H:[5,5,7,5,5],I:[7,2,2,2,7],J:[1,1,1,5,2],K:[5,5,6,5,5],L:[4,4,4,4,7],M:[5,7,7,5,5],N:[6,5,5,5,5],O:[2,5,5,5,2],P:[6,5,6,4,4],Q:[2,5,5,2,1],R:[6,5,6,5,5],S:[3,4,2,1,6],T:[7,2,2,2,2],U:[5,5,5,5,7],V:[5,5,5,5,2],W:[5,5,7,7,5],X:[5,5,2,5,5],Y:[5,5,2,2,2],Z:[7,1,2,4,7],'0':[7,5,5,5,7],'1':[2,6,2,2,7],'2':[6,1,2,4,7],'3':[6,1,2,1,6],'4':[5,5,7,1,1],'5':[7,4,6,1,6],'6':[3,4,6,5,2],'7':[7,1,2,2,2],'8':[2,5,2,5,2],'9':[2,5,3,1,6],' ':[0,0,0,0,0],'.':[0,0,0,0,2],'-':[0,0,7,0,0],':':[0,2,0,2,0],'!':[2,2,2,0,2],'/':[1,1,2,4,4],'+':[0,2,7,2,0],"'":[2,2,0,0,0],'%':[5,1,2,4,5]};
 function ptext(c,s,x,y,col,sc=1){c.fillStyle=col;s=(''+s).toUpperCase();let cx=x;for(const ch of s){const g=FONT[ch]||FONT[' '];for(let r=0;r<5;r++)for(let b=0;b<3;b++)if(g[r]&(4>>b))c.fillRect(cx+b*sc,y+r*sc,sc,sc);cx+=4*sc}}
 function mkcv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
@@ -512,6 +599,7 @@ function mkcv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h
 const VIEW_W=480,VIEW_H=300,WORLD_W=1400,START_X=70,RACE_LEN=1200,FINISH_X=START_X+RACE_LEN,CAGE_X=FINISH_X+22;
 const LANES=5,LANE_H=34,TRACK_Y=80,TRACK_H=LANES*LANE_H,WALL_H=10,MAX_LOST=3,HOUSE=0.93,MC_SIMS=160,RACE_CAP=60;
 const SPR_H=22,WEAVE_CLAMP=(LANE_H-SPR_H)/2-0.5;
+const BUCKET=12000,MIN_WAIT=4000,LOCK_CUT=1200,ONLINE_MS=45000;
 const TIERS=['COMMON','RARE','EPIC','LEGEND','MYTHIC'],TCOL=['#9aa3b2','#28e0ff','#ff2bd6','#ffb703','#8dff3a'];
 const SLOTS=['head','torso','armL','armR','thighL','calfL','footL','thighR','calfR','footR','heart','nerves'];
 const SLOTNAME={head:'Head',torso:'Torso',armL:'Arm L',armR:'Arm R',thighL:'Thigh L',calfL:'Calf L',footL:'Foot L',thighR:'Thigh R',calfR:'Calf R',footR:'Foot R',heart:'Heart',nerves:'Nerves'};
@@ -533,10 +621,10 @@ const MUTS=[{id:'vamp',n:'Vampire Blood',d:'+18% speed · −15 awareness',p:60,
 const PACKS=[{c:100,p:99,k:'p100'},{c:550,p:399,k:'p550'},{c:1400,p:899,k:'p1400'}];
 const DAILY=[{g:100,c:10},{g:150,c:15},{g:200,c:20},{g:250,c:25},{g:300,c:30},{g:400,c:40},{g:600,c:60}];
 const HINTS=[
- '<b>Welcome to the Morgue.</b> Your zombie is missing a LEFT FOOT — open the Foot L slot and install the spare. Watch the stat bars jump with green numbers.',
- '<b>Every change is visible.</b> Green/red chips show exactly what a part adds or removes BEFORE you commit. Press ❓ for the full guide (Russian available).',
+ '<b>Welcome to the Morgue.</b> Your zombie is missing a LEFT FOOT — open the Foot L slot and install the spare.',
+ '<b>Races are live.</b> Press FIND LIVE RACE — you join real people in the same match. Bots only fill empty lanes. Connect the world once via 🌍.',
  '<b>Watch the weave.</b> Neon trails show each zombie\'s real path: weaving makes the road longer and the finish slower. Better arms = straighter line.',
- '<b>Your progress is in the cloud.</b> Inside Telegram the ☁️ badge means your save syncs across phone and desktop automatically. Invite friends for daily gold.'];
+ '<b>Your progress is in the cloud.</b> Inside Telegram the ☁️ badge syncs your save across phone and desktop. Invite friends for daily gold.'];
 const STATMETA=[
  {k:'speed',ic:'🏃',n:'Speed',max:45,col:'var(--acid)',fmt:v=>v.toFixed(1),unit:' km/h',
   en:'Top running speed on the track. Comes mostly from legs and nerves.',ru:'Максимальная скорость бега. Дают ноги и нервы.'},
@@ -547,8 +635,8 @@ const STATMETA=[
  {k:'integrity',ic:'🛡️',n:'Integrity',max:160,col:'var(--amber)',fmt:v=>Math.round(v),unit:'%',
   en:'Body toughness — also reduces accidents. Torso & arms.',ru:'Прочность тела — тоже снижает шанс поломки. Торс и руки.'},
  {k:'stability',ic:'⚖️',n:'Stability',max:80,col:'var(--bone)',fmt:v=>Math.round(v),unit:'',
-  en:'Controls the weave inside the lane. Weaving eats speed and LENGTHENS the actual path — a stable zombie runs a shorter road and finishes sooner. Arms.',
-  ru:'Управляет вилянием по дорожке. Виляние съедает скорость и УДЛИНЯЕТ реальный путь — стабильный зомби бежит более короткую дорогу и финиширует раньше. Дают руки.'},
+  en:'Controls the weave inside the lane. Weaving eats speed and LENGTHENS the actual path. Arms.',
+  ru:'Управляет вилянием по дорожке. Виляние съедает скорость и УДЛИНЯЕТ реальный путь. Дают руки.'},
  {k:'boost',ic:'🚀',n:'Launch',max:25,col:'var(--blood)',fmt:v=>Math.round(v*100),unit:'%',
   en:'Explosive burst in the first 1.5 seconds. Nerves.',ru:'Взрывной рывок в первые 1.5 секунды. Нервы.'}];
 /* ---------- 2. SAVE / STATE / CLOUD ---------- */
@@ -560,9 +648,11 @@ function defSave(){const inst={};for(const s of SLOTS)inst[s]={uid:uid(),slot:s,
  gold:1500,crystals:60,xp:0,trophies:0,streak:0,lastDaily:'',adsDate:'',adsUsed:0,
  boosters:{nitro:0,adren:0,brain:0},armed:{nitro:false,adren:false,brain:false},muts:[],mutsOn:[],
  bets:[],ledger:0,hint:0,set:{sound:true,music:true,shake:true,diff:1},
- career:{races:0,wins:0,parts:0,wagered:0,won:0}}}
+ career:{races:0,wins:0,parts:0,wagered:0,won:0},
+ db:'',pid:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),liveRaces:0,liveWins:0}}
 function normalize(d){const base=defSave();for(const k in base)if(!(k in d))d[k]=base[k];
- if(!d.helpLang)d.helpLang='ru';if(!d.cos)d.cos=base.cos;if(!d.set)d.set=base.set;if(!d.career)d.career=base.career;return d}
+ if(!d.helpLang)d.helpLang='ru';if(!d.cos)d.cos=base.cos;if(!d.set)d.set=base.set;if(!d.career)d.career=base.career;
+ if(!d.pid)d.pid=base.pid;return d}
 let S;try{S=JSON.parse(localStorage.getItem(SAVE_KEY))||defSave();if(S.v!==2)S=defSave();S=normalize(S)}catch(e){S=defSave()}
 let canStore=true,cloudTimer=null,cloudBusy=false;
 const CLOUD={ok:false,state:'off',last:0,chunks:0};
@@ -571,7 +661,7 @@ function cloudStatus(st,txt){CLOUD.state=st;const p=$('cloud-pill');if(!p)return
  p.style.display=cloudAvailable()?'inline-flex':'none';p.className=st==='ok'?'ok':st==='busy'?'busy':st==='err'?'err':'';
  p.textContent='☁️ '+txt;p.title=txt;
  const info=$('cloud-info');if(info)info.innerHTML=cloudAvailable()
-  ?('Статус: <b style="color:var(--acid)">'+txt+'</b>'+(CLOUD.last?' · последний раз '+new Date(CLOUD.last).toLocaleTimeString('ru-RU'):'')+' · частей: '+CLOUD.chunks)
+  ?('Статус: <b style="color:var(--acid)">'+txt+'</b>'+(CLOUD.last?' · '+new Date(CLOUD.last).toLocaleTimeString('ru-RU'):'')+' · частей: '+CLOUD.chunks)
   :'Облако доступно только внутри Telegram. Здесь работает локальное сохранение.'}
 function cSet(k,v){return new Promise(r=>{try{TG.CloudStorage.setItem(k,v,(err)=>r(!err))}catch(e){r(false)}})}
 function cGet(k){return new Promise(r=>{try{TG.CloudStorage.getItem(k,(err,v)=>r(err?null:(v||null)))}catch(e){r(null)}})}
@@ -586,44 +676,29 @@ function cRemove(ks){return new Promise(r=>{try{
 const CHUNK=3500;
 async function cloudPush(silent){
  if(!cloudAvailable()||cloudBusy)return false;cloudBusy=true;cloudStatus('busy','сохраняю…');
- try{
-  S._ts=Date.now();
-  const payload=JSON.stringify(S);
+ try{S._ts=Date.now();const payload=JSON.stringify(S);
   const parts=[];for(let i=0;i<payload.length;i+=CHUNK)parts.push(payload.slice(i,i+CHUNK));
   if(parts.length>200){cloudBusy=false;cloudStatus('err','сейв слишком большой');return false}
-  let ok=true;
-  for(let i=0;i<parts.length;i++){if(!await cSet('zd_c'+i,parts[i])){ok=false;break}}
-  if(ok){
-   if(CLOUD.chunks>parts.length){const extra=[];for(let i=parts.length;i<CLOUD.chunks;i++)extra.push('zd_c'+i);await cRemove(extra)}
-   ok=await cSet('zd_meta',JSON.stringify({n:parts.length,ts:S._ts,v:2}));
-  }
+  let ok=true;for(let i=0;i<parts.length;i++){if(!await cSet('zd_c'+i,parts[i])){ok=false;break}}
+  if(ok){if(CLOUD.chunks>parts.length){const extra=[];for(let i=parts.length;i<CLOUD.chunks;i++)extra.push('zd_c'+i);await cRemove(extra)}
+   ok=await cSet('zd_meta',JSON.stringify({n:parts.length,ts:S._ts,v:2}))}
   CLOUD.chunks=parts.length;CLOUD.last=Date.now();cloudBusy=false;
   cloudStatus(ok?'ok':'err',ok?'синхронизировано':'ошибка записи');
-  if(!silent&&ok)toast('☁️ Прогресс сохранён в облако Telegram','acid');
-  return ok;
- }catch(e){cloudBusy=false;cloudStatus('err','ошибка');return false}
-}
+  if(!silent&&ok)toast('☁️ Прогресс сохранён в облако Telegram','acid');return ok;
+ }catch(e){cloudBusy=false;cloudStatus('err','ошибка');return false}}
 async function cloudPull(){
  if(!cloudAvailable())return null;
- try{
-  const meta=await cGet('zd_meta');if(!meta)return null;
-  let m;try{m=JSON.parse(meta)}catch(e){return null}
-  if(!m||!m.n)return null;
+ try{const meta=await cGet('zd_meta');if(!meta)return null;
+  let m;try{m=JSON.parse(meta)}catch(e){return null}if(!m||!m.n)return null;
   const ks=[];for(let i=0;i<m.n;i++)ks.push('zd_c'+i);
-  const obj=await cGetMany(ks);
-  let str='';for(const k of ks){if(typeof obj[k]!=='string')return null;str+=obj[k]}
-  let d;try{d=JSON.parse(str)}catch(e){return null}
-  if(!d||d.v!==2)return null;
-  CLOUD.chunks=m.n;CLOUD.last=m.ts||Date.now();
-  return normalize(d);
- }catch(e){return null}
-}
-function save(){
- S._ts=Date.now();
+  const obj=await cGetMany(ks);let str='';for(const k of ks){if(typeof obj[k]!=='string')return null;str+=obj[k]}
+  let d;try{d=JSON.parse(str)}catch(e){return null}if(!d||d.v!==2)return null;
+  CLOUD.chunks=m.n;CLOUD.last=m.ts||Date.now();return normalize(d);
+ }catch(e){return null}}
+function save(){S._ts=Date.now();
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){if(canStore){canStore=false;toast('⚠️ Storage blocked — progress lives only this session','bad')}}
- if(cloudAvailable()){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudPush(true),2500)}
-}
-const APP={screen:'title',lineup:null,odds:null,oddsKey:'',sel:null,betCur:'gold',shopTab:'parts',paused:false,speed:1,selSlot:'footL',checkout:null,adTimer:null,resetArm:false,armedSnapshot:null};
+ if(cloudAvailable()){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudPush(true),2500)}}
+const APP={screen:'title',lineup:null,odds:null,oddsKey:'',sel:null,betCur:'gold',shopTab:'parts',paused:false,speed:1,selSlot:'footL',checkout:null,adTimer:null,resetArm:false,armedSnapshot:null,betsTimer:null};
 const league=()=>{let l=0;for(let i=0;i<LEAGUES.length;i++)if(S.trophies>=LEAGUES[i].t)l=i;return l};
 const level=()=>1+Math.floor(S.xp/250);
 /* ---------- 3. AUDIO ---------- */
@@ -639,7 +714,8 @@ const SFX={click:()=>tone(1200,.05,'square',.05),beep:()=>tone(660,.14,'square',
  win:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,.18,'triangle',.14,0,i*.09))},
  lose:()=>{tone(330,.25,'triangle',.12,-60);tone(220,.35,'triangle',.12,-40,.18)},
  up:()=>{tone(440,.1,'square',.1);tone(660,.12,'square',.1,0,.08);tone(880,.16,'square',.1,0,.16)},
- fail:()=>{tone(200,.3,'sawtooth',.14,-120);noise(.2,.2,800)}};
+ fail:()=>{tone(200,.3,'sawtooth',.14,-120);noise(.2,.2,800)},
+ join:()=>{tone(700,.08,'sine',.1);tone(1050,.1,'sine',.09,0,.07)}};
 const MPAT={menu:{bpm:82,bass:[45,0,48,0,43,0,41,0],arp:[69,72,76,79,76,72],lead:0},race:{bpm:140,bass:[33,33,45,33,36,33,43,33],arp:[69,0,72,0,76,0,72,79],lead:1}};
 function musicTick(){if(!AU.ctx||!S.set.music||!S.set.sound)return;const p=MPAT[AU.pat],spb=60/p.bpm/2;while(AU.next<AU.ctx.currentTime+0.15){const st=AU.step%8,t=Math.max(0,AU.next-AU.ctx.currentTime);
  const b=p.bass[st];if(b){const o=AU.ctx.createOscillator(),g=AU.ctx.createGain(),f=AU.ctx.createBiquadFilter();o.type=AU.pat==='race'?'square':'triangle';o.frequency.value=440*Math.pow(2,(b-69)/12);f.type='lowpass';f.frequency.value=AU.pat==='race'?700:400;g.gain.setValueAtTime(AU.pat==='race'?.09:.07,AU.ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AU.ctx.currentTime+t+spb*.9);o.connect(f);f.connect(g);g.connect(AU.musicGain);o.start(AU.ctx.currentTime+t);o.stop(AU.ctx.currentTime+t+spb)}
@@ -705,13 +781,11 @@ function buildWorld(seed){const rr=mulberry32(seed);
  for(const m of[0,25,50,75,100]){const x=START_X+m*12;c.fillStyle=m===100?'#8dff3a':'rgba(242,234,216,.55)';for(let y=0;y<TRACK_H;y+=6)c.fillRect(x,y,2,3);
   ptext(c,m===0?'START':m===100?'FINISH':m+'M',x+5,4,m===100?'#8dff3a':'#ff2bd6',1);ptext(c,m===0?'START':m===100?'FINISH':m+'M',x+5,TRACK_H-9,m===100?'#8dff3a':'#ff2bd6',1)}
  c.fillStyle='#f2ead8';for(let y=0;y<TRACK_H;y+=4){c.fillRect(FINISH_X-3,y,3,2);c.fillRect(FINISH_X,y+2,3,2)}
- W.stains=mkcv(WORLD_W,TRACK_H);
- W.wallT=wallStrip(rr);W.wallB=wallStrip(rr);
+ W.stains=mkcv(WORLD_W,TRACK_H);W.wallT=wallStrip(rr);W.wallB=wallStrip(rr);
  W.standT=standStrip(rr,34);W.standB=standStrip(rr,40);
- W.crowdCells=[];for(let i=0;i<Math.floor(WORLD_W/11);i++){if(rr()<.4)W.crowdCells.push({x:i*11+1,top:true,seed:ri(1,999),ph:rr()*6});if(rr()<.4)W.crowdCells.push({x:i*11+1,top:false,seed:ri(1,999),ph:rr()*6})}
+ W.crowdCells=[];for(let i=0;i<Math.floor(WORLD_W/11);i++){if(rr()<.4)W.crowdCells.push({x:i*11+1,top:true,seed:Math.floor(rr()*999)+1,ph:rr()*6});if(rr()<.4)W.crowdCells.push({x:i*11+1,top:false,seed:Math.floor(rr()*999)+1,ph:rr()*6})}
  W.cage=cageSprite(26,TRACK_H+10,'#8892a0');W.gate=cageSprite(14,TRACK_H+10,'#e5383b');
- W.humans=[];const kinds=['taunt','panic','hide','taunt','panic','woman'];for(let i=0;i<6;i++)W.humans.push({kind:kinds[i],seed:ri(1,999),cx:CAGE_X+38+(i%3)*22,cy:TRACK_Y+10+Math.floor(i/3)*52,ph:rr()*6});
-}
+ W.humans=[];const kinds=['taunt','panic','hide','taunt','panic','woman'];for(let i=0;i<6;i++)W.humans.push({kind:kinds[i],seed:Math.floor(rr()*999)+1,cx:CAGE_X+38+(i%3)*22,cy:TRACK_Y+10+Math.floor(i/3)*52,ph:rr()*6})}
 function wallStrip(rr){const cv=mkcv(WORLD_W,WALL_H),c=cv.getContext('2d');c.fillStyle='#f2ead8';c.fillRect(0,0,WORLD_W,WALL_H);
  c.fillStyle='rgba(0,0,0,.08)';c.fillRect(0,WALL_H-2,WORLD_W,2);
  const tags=['BRAINS','RUN','NOM','ZOM','DIE','66','MORGUE','FRESH'];const cols=['#ff2bd6','#28e0ff','#8dff3a','#ffb703','#7a1fff'];
@@ -738,10 +812,10 @@ function buildSky(){SKY={far:mkcv(900,60),mid:mkcv(1100,70)};let c=SKY.far.getCo
   for(let wy=60-h+3;wy<56;wy+=5)for(let wx=x+3;wx<x+w-3;wx+=6)if(rr()<.3){c.fillStyle=rr()<.7?'rgba(255,183,3,.5)':'rgba(40,224,255,.5)';c.fillRect(wx,wy,2,2)}x+=w+ri(2,10)}
  c=SKY.mid.getContext('2d');for(let x=0;x<1100;){const w=ri(30,70),h=ri(14,44);c.fillStyle='#1d1433';c.fillRect(x,70-h,w,h);c.fillStyle='#0d0a18';for(let wx=x+4;wx<x+w-4;wx+=8)c.fillRect(wx,70-h+4,3,5);
   if(rr()<.3){c.fillStyle='#241740';c.fillRect(x+2,70-h-6,w-4,6)}x+=w+ri(4,16)}}
-/* ---------- 5. STATS / LINEUP / SIM + WEAVE ---------- */
+/* ---------- 5. STATS / LINEUP / SIM ---------- */
 function durF(d){return .5+.5*d/100}
 function computeStats(parts,muts){const st={speed:8,stamina:40,awareness:30,integrity:50,stability:10,boost:0,dur:0,n:0};
- for(const s in parts){const p=parts[s];if(!p)continue;st.dur+=p.dur;st.n++;for(const[stat,vals]of SLOTDEF[s].d){let v=vals[p.tier]*(1+.12*(p.lvl-1))*durF(p.dur);if(stat==='boost')v=v/60;st[stat]+=v}}
+ for(const s in parts){const p=parts[s];if(!p||!SLOTDEF[s])continue;st.dur+=p.dur;st.n++;for(const[stat,vals]of SLOTDEF[s].d){let v=vals[p.tier]*(1+.12*(p.lvl-1))*durF(p.dur);if(stat==='boost')v=v/60;st[stat]+=v}}
  st.dur=st.n?st.dur/st.n:100;st.boost=clamp(st.boost,0,.25);
  for(const id of muts||[]){const m=MUTS.find(x=>x.id===id);if(!m)continue;if(m.fx.speedMul)st.speed*=m.fx.speedMul;for(const k of['awareness','integrity','stamina'])if(m.fx[k])st[k]+=m.fx[k];st.accMul=m.fx.accMul||st.accMul}
  st.awareness=clamp(st.awareness,0,150);st.integrity=clamp(st.integrity,0,160);st.stamina=clamp(st.stamina,0,160);return st}
@@ -754,18 +828,26 @@ function fmtDelta(k,v){const m=STATMETA.find(x=>x.k===k);const s=v>0?'+':'−';c
  return s+(k==='speed'?a.toFixed(1):k==='boost'?Math.round(a*100)+'%':Math.round(a))+' '+m.n}
 function deltaHTML(d,empty){const keys=Object.keys(d);if(!keys.length)return empty?`<span class="dchip zero">${empty}</span>`:'';
  return keys.map(k=>`<span class="dchip ${d[k]>0?'up':'dn'}">${fmtDelta(k,d[k])}</span>`).join('')}
-function botParts(lg,diff){const p={};for(const s of SLOTS){const roll=Math.random()+lg*.13+diff*.06;const tier=roll>1.15?4:roll>.95?3:roll>.7?2:roll>.4?1:0;p[s]={uid:'b',slot:s,tier,lvl:clamp(1+ri(0,lg),1,5),dur:ri(70,100)}}return p}
-function buildLineup(){const lg=league(),diff=S.set.diff,names=[...BOTNAMES].sort(()=>Math.random()-.5).slice(0,4);
- const racers=[{id:'you',name:S.zname||'BOBBY',isPlayer:true,cos:{...S.cos},parts:playerParts(),muts:[...S.mutsOn],seed:ri(1,99999)}];
- for(let i=0;i<4;i++){const parts=botParts(lg,diff);racers.push({id:'bot'+i,name:names[i],isPlayer:false,seed:ri(1,99999),muts:[],parts,
-  cos:{skin:pick(['#6a9c59','#7ba05b','#5d8a6e','#8aa06a','#6f9c8a']),shirt:pick(['#4a3b6b','#6b3b3b','#3b5a6b','#5a6b3b','#333']),pants:pick(['#2f2a45','#3a2f2f','#22303a']),aura:0,decal:pick(['','BC','NF','MO'])}})}
+function botPartsR(rr,lg,diff){const p={};for(const s of SLOTS){const roll=rr()+lg*.13+diff*.06;const tier=roll>1.15?4:roll>.95?3:roll>.7?2:roll>.4?1:0;
+  p[s]={uid:'b',slot:s,tier,lvl:clamp(1+Math.floor(rr()*(lg+1)),1,5),dur:70+Math.floor(rr()*31)}}return p}
+function makeBot(rr,i,lg,diff){const nm=BOTNAMES[(Math.floor(rr()*BOTNAMES.length)+i*3)%BOTNAMES.length];
+ const parts=botPartsR(rr,lg,diff);
+ const cos={skin:['#6a9c59','#7ba05b','#5d8a6e','#8aa06a','#6f9c8a'][Math.floor(rr()*5)],
+  shirt:['#4a3b6b','#6b3b3b','#3b5a6b','#5a6b3b','#333'][Math.floor(rr()*5)],
+  pants:['#2f2a45','#3a2f2f','#22303a'][Math.floor(rr()*3)],aura:0,decal:['','BC','NF','MO'][Math.floor(rr()*4)]};
+ return{id:'bot'+i,name:nm,isPlayer:false,human:false,bot:true,cos,parts,muts:[],armed:{},seed:Math.floor(rr()*99999)}}
+function buildLineup(){const lg=league(),diff=S.set.diff,rr=mulberry32(ri(1,1e9));
+ const racers=[{id:'you',name:S.zname||'BOBBY',isPlayer:true,human:true,cos:{...S.cos},parts:playerParts(),muts:[...S.mutsOn],armed:{...S.armed},seed:ri(1,99999)}];
+ for(let i=0;i<4;i++)racers.push(makeBot(rr,i,lg,diff));
  racers.sort(()=>Math.random()-.5);racers.forEach((r,i)=>{r.lane=i;r.stats=computeStats(r.parts,r.muts)});
- APP.lineup={seed:ri(1,1e9),racers};APP.odds=null;APP.oddsKey=''}
-function makeRaceState(lineup,seed,armed){const rr=mulberry32(seed);
+ APP.lineup={seed:ri(1,1e9),racers,live:false,matchId:null,humans:1};APP.odds=null;APP.oddsKey=''}
+function lineupKey(L){return L?L.racers.map(r=>r.id+':'+Math.round(r.stats.speed*10)).join('|'):''}
+function makeRaceState(lineup,seed){const rr=mulberry32(seed);
  const rs=lineup.racers.map((r,i)=>{const parts={};for(const s in r.parts)parts[s]={...r.parts[s]};
-  const boost={...r.stats};if(r.isPlayer&&armed){if(armed.nitro)boost.speed*=1.15;if(armed.adren)boost.stamina+=30;if(armed.brain)boost.awareness+=25}
+  const boost={...r.stats};const a=r.armed||{};
+  if(a.nitro)boost.speed*=1.15;if(a.adren)boost.stamina+=30;if(a.brain)boost.awareness+=25;
   const wp=weaveParams(boost);
-  return{id:r.id,name:r.name,isPlayer:r.isPlayer,cos:r.cos,partsLive:parts,muts:r.muts,base:boost,lane:i,
+  return{id:r.id,name:r.name,isPlayer:r.isPlayer,human:r.human,bot:r.bot,cos:r.cos,partsLive:parts,muts:r.muts,base:boost,lane:i,
    x:START_X-20-(i%2)*5,v:0,stumble:0,lost:[],fin:false,ft:0,stopped:false,crawl:false,press:false,dnf:false,
    ph:rr()*6.28,wf:5+rr()*3,frame:0,yOff:0,wph:rr()*6.28,wA:wp.A,wW:wp.W,dist:0,trail:[],trailT:0}});
  return{phase:'pre',pre:3.4,t:0,goT:0,gate:0,cage:0,cageT:-1,racers:rs,rnd:rr,first:null,firstLoss:null,totalLost:0,heads:0,settled:false,doneT:0,timedOut:false,seed}}
@@ -778,8 +860,7 @@ function detach(s,r,fx){const pool=DETACH.filter(k=>r.partsLive[k]);if(!pool.len
  r.lost.push(slot);r.stumble=.6;r.crawl=legDead(r.partsLive,'L')&&legDead(r.partsLive,'R');
  s.totalLost++;if(slot==='head')s.heads++;
  if(!s.firstLoss)s.firstLoss={id:r.id,kind:kindOf(slot),slot};
- const st=computeStats(r.partsLive,r.muts);if(r.isPlayer&&APP.armedSnapshot){if(APP.armedSnapshot.adren)st.stamina+=30;if(APP.armedSnapshot.brain)st.awareness+=25}
- r.base=st;const wp=weaveParams(st);r.wA=wp.A;r.wW=wp.W;
+ r.base=computeStats(r.partsLive,r.muts);const wp=weaveParams(r.base);r.wA=wp.A;r.wW=wp.W;
  fx.push({t:'detach',r,slot})}
 function stepRace(s,dt,fx){
  if(s.phase==='pre'){const prev=Math.ceil(s.pre);s.pre-=dt;const cur=Math.ceil(s.pre);if(cur!==prev&&cur>0)fx.push({t:'beep',n:cur});
@@ -810,10 +891,10 @@ function stepRace(s,dt,fx){
  else if(s.phase==='done'){s.doneT+=dt;if(s.doneT>1.1&&!s.settled){s.settled=true;fx.push({t:'settle'})}}}
 function outcomes(s){const order=[...s.racers].sort((a,b)=>(a.fin&&b.fin)?a.ft-b.ft:a.fin?-1:b.fin?1:b.x-a.x);
  const you=s.racers.find(r=>r.isPlayer);const dbl=s.racers.some(r=>legDead(r.partsLive,'L')&&legDead(r.partsLive,'R'));
- return{order,place:order.indexOf(you),youLost:you.lost.length,youDist:you.dist/12,total:s.totalLost,heads:s.heads,firstKind:s.firstLoss?s.firstLoss.kind:'none',firstId:s.firstLoss?s.firstLoss.id:'none',dbl}}
+ return{order,place:order.indexOf(you),youLost:you.lost.length,youDist:you.dist/12,youTime:you.ft,total:s.totalLost,heads:s.heads,firstKind:s.firstLoss?s.firstLoss.kind:'none',firstId:s.firstLoss?s.firstLoss.id:'none',dbl}}
 /* ---------- 6. ODDS ---------- */
 const MARKETS=[
- {id:'win',t:'🏆 Race winner',sels:R=>R.racers.map(r=>({id:r.id,l:r.name+(r.isPlayer?' (YOU)':'')}))},
+ {id:'win',t:'🏆 Race winner',sels:R=>R.racers.map(r=>({id:r.id,l:r.name+(r.isPlayer?' (YOU)':(r.bot?' 🤖':''))}))},
  {id:'podium',t:'🥉 Your zombie on podium?',sels:()=>[{id:'yes',l:'Top 3 — YES'},{id:'no',l:'Top 3 — NO'}]},
  {id:'total',t:'🦴 Total parts lost (all zombies)',sels:()=>[{id:'0',l:'0 parts'},{id:'12',l:'1–2 parts'},{id:'34',l:'3–4 parts'},{id:'5',l:'5+ parts'}]},
  {id:'youlost',t:'🧟 Parts YOUR zombie loses',sels:()=>[{id:'0',l:'Exactly 0'},{id:'1',l:'Exactly 1'},{id:'2',l:'Exactly 2'},{id:'3',l:'Exactly 3'}]},
@@ -828,29 +909,163 @@ function marketHit(m,sel,o){switch(m){
  case'youlost':return o.youLost===+sel;case'firstkind':return o.firstKind===sel;case'firstid':return o.firstId===sel;
  case'dbl':return sel==='yes'?o.dbl:!o.dbl;case'heads':return sel==='0'?o.heads===0:sel==='1'?o.heads===1:o.heads>=2;
  case'path':return sel==='lt'?o.youDist<103:sel==='mid'?o.youDist>=103&&o.youDist<=108:o.youDist>108}}
-function computeOdds(){const key=JSON.stringify(APP.lineup.racers.map(r=>[r.id,r.stats.speed,r.stats.awareness,r.stats.integrity,r.stats.stamina,r.stats.stability]))+S.set.diff;
+function computeOdds(){const key=lineupKey(APP.lineup);
  if(APP.odds&&APP.oddsKey===key)return APP.odds;
  const counts={};MARKETS.forEach(m=>{counts[m.id]={};m.sels(APP.lineup).forEach(s=>counts[m.id][s.id]=0)});
- for(let k=0;k<MC_SIMS;k++){const st=makeRaceState(APP.lineup,APP.lineup.seed+k*7919,null);const fx=[];let guard=0;
+ for(let k=0;k<MC_SIMS;k++){const st=makeRaceState(APP.lineup,APP.lineup.seed+k*7919);const fx=[];let guard=0;
   while(!st.settled&&guard++<900)stepRace(st,.1,fx);const o=outcomes(st);
   MARKETS.forEach(m=>m.sels(APP.lineup).forEach(s=>{if(marketHit(m.id,s.id,o))counts[m.id][s.id]++}))}
  const odds={};MARKETS.forEach(m=>{odds[m.id]={};m.sels(APP.lineup).forEach(s=>{const p=Math.max(.004,counts[m.id][s.id]/MC_SIMS);odds[m.id][s.id]={o:clamp(Math.round(HOUSE/p*100)/100,1.04,50),p:counts[m.id][s.id]/MC_SIMS}})});
  APP.odds=odds;APP.oddsKey=key;return odds}
-/* ---------- 7. RACE ---------- */
+/* ---------- 7. WORLD / MULTIPLAYER ---------- */
+const NET={on:false,users:{},es:null,hb:null,poll:null,match:null,roster:{},lobTimer:null,lastErr:''};
+function wurl(p){return S.db.replace(/\/+$/,'')+p+'.json'}
+function wfetch(p,opt){return fetch(wurl(p),opt).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function myProfile(){return{id:S.pid,name:(S.zname||'BOBBY').slice(0,14),pname:(S.name||'RACER').slice(0,14),
+ cos:S.cos,parts:playerParts(),muts:[...S.mutsOn],armed:{nitro:!!S.armed.nitro,adren:!!S.armed.adren,brain:!!S.armed.brain},
+ tr:S.trophies,joinedAt:Date.now()}}
+function bucketNow(){const now=Date.now();let b=Math.floor(now/BUCKET);if((b+1)*BUCKET-now<MIN_WAIT)b++;return b}
+function rosterToLineup(roster,matchId,startAt){
+ const seed=hashStr(matchId);const cut=startAt-LOCK_CUT;
+ const humans=Object.keys(roster||{}).map(k=>roster[k]).filter(p=>p&&p.id&&p.parts&&p.joinedAt<=cut)
+  .sort((a,b)=>a.joinedAt-b.joinedAt||(a.id<b.id?-1:1)).slice(0,LANES);
+ const racers=humans.map(p=>({id:p.id,name:p.name,isPlayer:p.id===S.pid,human:true,cos:p.cos,parts:p.parts,muts:p.muts||[],armed:p.armed||{}}));
+ const rr=mulberry32(seed);
+ let lg=0;const tr0=humans.length?humans[0].tr||0:0;for(let i=0;i<LEAGUES.length;i++)if(tr0>=LEAGUES[i].t)lg=i;
+ while(racers.length<LANES)racers.push(makeBot(rr,racers.length,lg,1));
+ racers.forEach((r,i)=>{r.lane=i;r.stats=computeStats(r.parts,r.muts)});
+ return{seed,racers,live:true,matchId,humans:humans.length,startAt}}
+async function connectWorld(){
+ const u=$('w-url').value.trim().replace(/\/+$/,'');
+ if(!/^https:\/\/.+(firebaseio\.com|firebasedatabase\.app)$/.test(u)){$('w-msg').innerHTML='<span style="color:#ff9b9b">URL must look like https://project-default-rtdb.firebaseio.com</span>';return}
+ S.db=u;save();$('w-msg').textContent='Connecting…';
+ try{await wfetch('/users/'+S.pid);NET.on=true;
+  $('w-msg').innerHTML='<span style="color:var(--acid)">✅ Connected. You are in the live world.</span>';
+  heartbeat();startUsersStream();clearInterval(NET.hb);NET.hb=setInterval(heartbeat,20000);
+  buildLineup();updateTop();renderWorld();toast('🌍 Live world connected','acid');
+ }catch(e){NET.on=false;$('w-msg').innerHTML='<span style="color:#ff9b9b">Cannot reach the database. Check the URL and that it was created in TEST MODE. If your ISP blocks it, try VPN or mobile data.</span>'}}
+function disconnectWorld(){NET.on=false;S.db='';save();if(NET.es){NET.es.close();NET.es=null}
+ clearInterval(NET.hb);clearInterval(NET.poll);NET.users={};NET.match=null;
+ $('w-msg').textContent='Disconnected. Races run in TRAINING mode.';buildLineup();updateTop();renderWorld();toast('World disconnected')}
+function heartbeat(){if(!NET.on)return;
+ fetch(wurl('/users/'+S.pid),{method:'PATCH',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({name:(S.name||'RACER').slice(0,14),z:(S.zname||'BOBBY').slice(0,14),seen:Date.now(),tr:S.trophies,lg:league(),races:S.career.races})}).catch(()=>{})}
+function startUsersStream(){if(NET.es){NET.es.close();NET.es=null}
+ try{NET.es=new EventSource(wurl('/users'));
+  NET.es.addEventListener('put',e=>{try{const d=JSON.parse(e.data);if(!d)return;
+   if(d.path==='/')NET.users=d.data||{};else{const k=d.path.split('/')[1];if(k){if(d.data===null)delete NET.users[k];else NET.users[k]=d.data}}
+   updateTop();renderWorld()}catch(x){}});
+  NET.es.addEventListener('patch',e=>{try{const d=JSON.parse(e.data);if(d&&d.path==='/'){for(const k in d.data)NET.users[k]=Object.assign(NET.users[k]||{},d.data[k]);updateTop();renderWorld()}}catch(x){}});
+  NET.es.onerror=()=>{};
+ }catch(e){}
+ clearInterval(NET.poll);NET.poll=setInterval(()=>{if(!NET.on)return;
+  wfetch('/users').then(d=>{NET.users=d||{};updateTop();renderWorld()}).catch(()=>{})},25000)}
+function worldCounts(){const now=Date.now();let on=0,tot=0;const arr=[];
+ for(const k in NET.users){const u=NET.users[k];if(!u||!u.name)continue;tot++;
+  const live=now-(u.seen||0)<ONLINE_MS;if(live)on++;arr.push({id:k,name:u.name,z:u.z,tr:u.tr||0,live})}
+ arr.sort((a,b)=>b.tr-a.tr);return{on,tot,arr}}
+function renderWorld(){const c=worldCounts();
+ $('w-online').textContent=NET.on?c.on:'—';$('w-total').textContent=NET.on?c.tot:'—';
+ $('w-status').innerHTML=NET.on
+  ?'<b style="color:var(--acid)">Connected.</b> Press FIND LIVE RACE — you join real people in the same match. Bots fill only empty lanes.'
+  :'World is not connected. Races run in <b style="color:var(--amber)">TRAINING</b> mode against bots.';
+ const lb=$('w-lb');
+ if(!NET.on||!c.arr.length){lb.innerHTML='<div style="font-size:11px;color:var(--mut)">'+(NET.on?'Nobody here yet — you are the first.':'Connect the world to see the ranking.')+'</div>';return}
+ lb.innerHTML=c.arr.slice(0,20).map((u,i)=>'<div class="lbrow'+(u.id===S.pid?' me':'')+'"><span class="dot'+(u.live?' on':'')+'"></span><span class="p">'+(i+1)+'</span><span class="n">'+esc(u.name)+(u.id===S.pid?' (you)':'')+' · '+esc(u.z||'')+'</span><span class="t">🏆'+u.tr+'</span></div>').join('')}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+async function queueMatch(){
+ if(!NET.on){buildLineup();nav('race');return}
+ nav('lobby');$('lob-sub').textContent='searching for racers…';$('lob-cd').textContent='--';
+ $('lob-roster').innerHTML='';$('lob-match').textContent='';
+ try{
+  const b=bucketNow();let id='m'+b,tries=0;
+  while(tries<5){const pl=await wfetch('/matches/'+id+'/players').catch(()=>null);
+   const n=pl?Object.keys(pl).length:0;if(n<LANES)break;tries++;id='m'+b+'o'+(tries+1)}
+  const startAt=(b+1)*BUCKET;
+  await fetch(wurl('/matches/'+id+'/players/'+S.pid),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(myProfile())});
+  NET.match={id,startAt,seed:hashStr(id)};NET.roster={};
+  $('lob-match').textContent='match '+id+' · seed '+NET.match.seed;
+  $('lob-sub').textContent='waiting for the green light';
+  clearInterval(NET.lobTimer);
+  NET.lobTimer=setInterval(lobbyTick,700);lobbyTick();
+  pruneMatches();
+ }catch(e){NET.lastErr=e.message;toast('World unreachable — training race instead','bad');buildLineup();nav('race')}}
+async function lobbyTick(){
+ if(!NET.match){clearInterval(NET.lobTimer);return}
+ const left=Math.max(0,NET.match.startAt-Date.now());
+ $('lob-cd').textContent=Math.ceil(left/1000);
+ try{NET.roster=await wfetch('/matches/'+NET.match.id+'/players')||{}}catch(e){}
+ renderRoster();
+ if(left<=0){clearInterval(NET.lobTimer);launchMatch()}}
+function renderRoster(){
+ if(!NET.match)return;const L=rosterToLineup(NET.roster,NET.match.id,NET.match.startAt+LOCK_CUT+1);
+ const box=$('lob-roster');box.innerHTML='';
+ L.racers.forEach((r,i)=>{const d=document.createElement('div');
+  const isMe=r.isPlayer;const bot=r.bot;
+  d.className='rslot '+(bot?'bot':'human')+(isMe?' me':'');
+  d.innerHTML='<span class="ln">'+(i+1)+'</span><span class="nm">'+esc(r.name)+(isMe?' (you)':'')+'</span>'+
+   '<span class="tag">'+(bot?'🤖 BOT FILL':'🟢 LIVE HUMAN')+'</span>';
+  box.appendChild(d)});
+ const h=L.humans;
+ $('lob-sub').textContent=h+' live human'+(h===1?'':'s')+' · '+(LANES-h)+' bot slot'+(LANES-h===1?'':'s')}
+function launchMatch(){
+ const m=NET.match;if(!m)return;
+ const L=rosterToLineup(NET.roster,m.id,m.startAt);
+ if(!L.racers.some(r=>r.isPlayer)){toast('You missed the lock — searching again','bad');NET.match=null;queueMatch();return}
+ refundIfChanged(L);
+ APP.lineup=L;APP.odds=null;APP.okey='';NET.match=null;
+ nav('race')}
+function refundIfChanged(L){
+ if(!S.bets.length)return;const k=lineupKey(L);
+ if(S.bets[0].lineKey&&S.bets[0].lineKey!==k){
+  S.bets.forEach(b=>{if(b.cur==='gold')S.gold+=b.stake;else S.crystals+=b.stake});
+  S.bets=[];save();toast('Lineup changed — bets refunded','gold')}}
+async function pruneMatches(){
+ try{const all=await wfetch('/matches');if(!all)return;const now=Date.now();
+  const keys=Object.keys(all).filter(k=>{const b=parseInt(k.slice(1),10);return !isNaN(b)&&(b+1)*BUCKET<now-180000});
+  keys.slice(0,20).forEach(k=>{fetch(wurl('/matches/'+k),{method:'DELETE'}).catch(()=>{})});
+ }catch(e){}}
+function submitResult(o){
+ if(!NET.on||!APP.lineup||!APP.lineup.matchId)return;
+ S.liveRaces++;if(o.place===0)S.liveWins++;save();
+ fetch(wurl('/matches/'+APP.lineup.matchId+'/results/'+S.pid),{method:'PUT',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({place:o.place+1,t:+(o.youTime||0).toFixed(2),at:Date.now()})}).catch(()=>{});
+ heartbeat()}
+async function refreshBetsLineup(){
+ if(!NET.on){if(!APP.lineup)buildLineup();renderBets();return}
+ try{const b=bucketNow();const id='m'+b;const startAt=(b+1)*BUCKET;
+  const pl=await wfetch('/matches/'+id+'/players').catch(()=>null);
+  const L=rosterToLineup(pl||{},id,startAt);
+  if(!L.racers.some(r=>r.isPlayer)){L.racers[0]={id:'you',name:S.zname||'BOBBY',isPlayer:true,human:true,cos:{...S.cos},parts:playerParts(),muts:[...S.mutsOn],armed:{...S.armed}};
+   L.racers.forEach((r,i)=>{r.lane=i;r.stats=computeStats(r.parts,r.muts)});L.humans=Math.max(1,L.humans)}
+  refundIfChanged(L);APP.lineup=L;APP.odds=null;APP.okey='';renderBets();
+ }catch(e){renderBets()}}
+/* ---------- 8. RACE ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 let cam=0,shake=0,parts=[],limbs=[],ticks=[],lastHud=0,acc=0,lastT=0;
 const R={state:null};
 const laneCol=i=>['#ff2bd6','#28e0ff','#ffb703','#e5383b','#9d8fc0'][i%5];
-function initRace(){APP.armedSnapshot={...S.armed};
- for(const b of BOOSTERS)if(S.armed[b.id]&&S.boosters[b.id]>0){S.boosters[b.id]--;S.armed[b.id]=false}
- save();buildWorld(APP.lineup.seed+ri(1,999));R.state=makeRaceState(APP.lineup,ri(1,1e9),APP.armedSnapshot);
+function initRace(){
+ const L=APP.lineup;if(!L){buildLineup()}
+ const me=L.racers.find(r=>r.isPlayer);
+ APP.armedSnapshot=me&&me.armed?{...me.armed}:{...S.armed};
+ for(const b of BOOSTERS)if(APP.armedSnapshot[b.id]&&S.boosters[b.id]>0){S.boosters[b.id]--;S.armed[b.id]=false}
+ save();
+ const rseed=L.live?L.seed:ri(1,1e9);
+ buildWorld(L.live?L.seed:L.seed+ri(1,999));
+ R.state=makeRaceState(L,rseed);
  cam=0;shake=0;parts=[];limbs=[];ticks=[];acc=0;APP.paused=false;
  $('ticker').innerHTML='';$('ov-results').classList.remove('active');$('ov-pause').classList.remove('active');
  $('countdown').style.display='flex';$('countdown').className='';$('countdown').textContent='3';
+ const mb=$('race-mode');
+ if(L.live){mb.className='modebadge live';mb.textContent='🟢 LIVE · '+L.humans+' human'+(L.humans===1?'':'s')+' · '+(LANES-L.humans)+' bot'+(LANES-L.humans===1?'':'s');
+  $('btn-pause').disabled=true;$('btn-restart').textContent='🔁 New match'}
+ else{mb.className='modebadge train';mb.textContent='🤖 TRAINING · bots';$('btn-pause').disabled=false;$('btn-restart').textContent='🔁 Restart'}
  const mm=$('minimap');mm.querySelectorAll('.mdot').forEach(d=>d.remove());
  R.state.racers.forEach(r=>{const d=document.createElement('div');d.className='mdot';d.id='mm-'+r.id;
   d.style.color=d.style.background=r.isPlayer?'#8dff3a':laneCol(r.lane);mm.appendChild(d)});
- AU.pat='race';crowdStart();SFX.beep();hap('light')}
+ AU.pat='race';crowdStart();SFX.beep();hap('light');
+ if(L.live)tick('🌍 LIVE MATCH · '+L.humans+' real humans on the grid','good')}
 function tick(msg,cls=''){const el=document.createElement('div');el.className='tick '+cls;el.innerHTML=msg;$('ticker').appendChild(el);
  ticks.push({el,t:performance.now()});if(ticks.length>4){ticks[0].el.remove();ticks.shift()}}
 function spawnLimb(r,slot){const sp=partSprite(slot,0,r.cos);
@@ -860,7 +1075,7 @@ function spawnLimb(r,slot){const sp=partSprite(slot,0,r.cos);
 function raceFX(fx){for(const e of fx){const s=R.state;
  if(e.t==='beep'){$('countdown').textContent=e.n;SFX.beep()}
  else if(e.t==='go'){$('countdown').textContent='GO!';$('countdown').className='go';SFX.go();crowdSwell(.18);setTimeout(()=>{if(APP.screen==='race')$('countdown').style.display='none'},600);tick('🔫 GATE UP — THEY\'RE LOOSE!','good');hap('success')}
- else if(e.t==='detach'){spawnLimb(e.r,e.slot);const nm=e.r.isPlayer?'<b style="color:#8dff3a">'+e.r.name+'</b>':e.r.name;
+ else if(e.t==='detach'){spawnLimb(e.r,e.slot);const nm=e.r.isPlayer?'<b style="color:#8dff3a">'+esc(e.r.name)+'</b>':esc(e.r.name);
   tick('💥 '+nm+' lost '+SLOTNAME[e.slot].toUpperCase()+'!'+(e.r.crawl?' <b style="color:#e5383b">CRAWLING!</b>':''),'bad');
   if(!s.firstLossTick){s.firstLossTick=true;tick('🩸 FIRST BLOOD: '+SLOTNAME[e.slot],'info')}}
  else if(e.t==='cage'){setTimeout(()=>{if(APP.screen==='race'){SFX.slam();shake=S.set.shake?7:0;crowdSwell(.22);hap('heavy');
@@ -906,9 +1121,9 @@ function renderRace(dt){const s=R.state;if(!s)return;const now=performance.now()
   if(r.isPlayer&&(S.cos.aura==='1'||S.cos.aura===1)){const gl=ctx.createRadialGradient(x+8,y+11,2,x+8,y+11,20);gl.addColorStop(0,'rgba(141,255,58,.25)');gl.addColorStop(1,'transparent');ctx.fillStyle=gl;ctx.fillRect(x-14,y-10,44,44)}
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x+2,Math.round(baseY+21+r.yOff*.4),12,2);
   drawZombie(ctx,x,y,r,r.frame,{crawl:r.crawl,press:r.press&&Math.floor(now*6)%2===0});
-  const tag=r.isPlayer?'YOU':r.name.slice(0,11);const tw=tag.length*4+4;
+  const tag=r.isPlayer?'YOU':(r.bot?'BOT ':'')+r.name.slice(0,10);const tw=tag.length*4+4;
   ctx.fillStyle='rgba(8,6,15,.8)';ctx.fillRect(x+8-tw/2,y-9,tw,8);
-  ptext(ctx,tag,x+8-tw/2+2,y-7,r.isPlayer?'#8dff3a':'#f2ead8',1)}
+  ptext(ctx,tag,x+8-tw/2+2,y-7,r.isPlayer?'#8dff3a':(r.bot?'#ffb703':'#f2ead8'),1)}
  for(const l of limbs)if(!l.rest){l.vy+=240*dt;l.x+=l.vx*dt;l.y+=l.vy*dt;l.flip+=dt*10;
   const laneFloor=TRACK_Y+TRACK_H-6;
   if(l.y>laneFloor){l.y=laneFloor;l.vy*=-.35;l.vx*=.6;l.bounces++;
@@ -925,13 +1140,14 @@ function renderRace(dt){const s=R.state;if(!s)return;const now=performance.now()
  ctx.restore();
  if(now-lastHud>.12){lastHud=now;const you=s.racers.find(r=>r.isPlayer);
   const rank=1+s.racers.filter(r=>r!==you&&(r.fin&&you.fin?r.ft<you.ft:r.fin&&!you.fin?true:!r.fin&&r.x>you.x)).length;
-  $('hud-pos').textContent='P'+rank+'/5';$('hud-speed').textContent=Math.round(you.v/3.2);
+  $('hud-pos').textContent='P'+rank+'/'+s.racers.length;$('hud-speed').textContent=Math.round(you.v/3.2);
   $('hud-time').textContent=(you.fin?you.ft:s.t).toFixed(2)+'s';
   const fwd=Math.max(1,you.x-START_X);$('hud-path').textContent='PATH '+Math.round(you.dist/fwd*100)+'%';
   for(const r of s.racers){const d=$('mm-'+r.id);if(d)d.style.left=(4+clamp((r.x-START_X)/RACE_LEN,0,1)*92)+'%'}}
  for(let i=ticks.length-1;i>=0;i--)if(performance.now()-ticks[i].t>4200){ticks[i].el.remove();ticks.splice(i,1)}}
 function settleRace(){const s=R.state,o=outcomes(s);const lg=league(),mult=LEAGUES[lg].m;
- const gold=[120,80,50,30,20][o.place]*mult|0,xp=[50,35,25,15,10][o.place],tro=[25,10,0,-10,-20][o.place];
+ const live=APP.lineup&&APP.lineup.live;
+ const gold=Math.round([120,80,50,30,20][o.place]*mult*(live?1.35:1)),xp=[50,35,25,15,10][o.place],tro=[25,10,0,-10,-20][o.place];
  S.gold+=gold;S.xp+=xp;S.trophies=Math.max(0,S.trophies+tro);S.career.races++;if(o.place===0)S.career.wins++;S.career.parts+=o.youLost;
  const you=s.racers.find(r=>r.isPlayer);const lostChips=[];
  for(const slot of you.lost){const inst=S.installed[slot];if(inst){inst.dur=0;S.inventory.push(inst);delete S.installed[slot]}lostChips.push(SLOTNAME[slot])}
@@ -939,20 +1155,20 @@ function settleRace(){const s=R.state,o=outcomes(s);const lg=league(),mult=LEAGU
  let betHtml='',wonSum=0;
  for(const b of S.bets){const hit=marketHit(b.market,b.sel,o);const pay=hit?Math.floor(b.stake*b.odds):0;
   if(hit){if(b.cur==='gold')S.gold+=pay;else S.crystals+=pay;wonSum+=pay;S.career.won+=pay}
-  betHtml+=`<div class="betres ${hit?'won':'lost'}">${hit?'✅':'❌'} ${b.label} · ${b.stake}${b.cur==='gold'?'🟡':'💎'} ×${b.odds} → ${hit?'+'+pay:'0'}</div>`}
+  betHtml+=`<div class="betres ${hit?'won':'lost'}">${hit?'✅':'❌'} ${esc(b.label)} · ${b.stake}${b.cur==='gold'?'🟡':'💎'} ×${b.odds} → ${hit?'+'+pay:'0'}</div>`}
  S.ledger+=Math.round(S.bets.reduce((a,b)=>a+(b.cur==='gold'?b.stake:0),0)*.07);S.bets=[];
- const newLg=league();save();updateTop();
- $('res-table').innerHTML=o.order.map((r,i)=>`<div class="resrow p${i+1} ${r.isPlayer?'you':''}"><span class="pl">${i+1}</span><span class="nm">${r.name}${r.isPlayer?' (YOU)':''}</span><span class="tm">${r.fin?r.ft.toFixed(2)+'s':'DNF'}</span><span class="pth" title="meters actually run">${(r.dist/12).toFixed(1)}m</span></div>`).join('');
- $('res-rewards').innerHTML=`<span style="color:var(--amber)">+${gold} 🟡</span><span style="color:var(--cyan)">+${xp} XP</span><span style="color:${tro>=0?'var(--acid)':'var(--blood)'}">${tro>=0?'+':''}${tro} 🏆</span>${newLg>lg?'<span style="color:var(--mag)">⬆ '+LEAGUES[newLg].n+'!</span>':''}`;
+ const newLg=league();save();updateTop();if(live)submitResult(o);
+ $('res-table').innerHTML=o.order.map((r,i)=>`<div class="resrow p${i+1} ${r.isPlayer?'you':''}"><span class="pl">${i+1}</span><span class="nm">${esc(r.name)}${r.isPlayer?' (YOU)':(r.bot?' 🤖':' 🟢')}</span><span class="tm">${r.fin?r.ft.toFixed(2)+'s':'DNF'}</span><span class="pth" title="meters actually run">${(r.dist/12).toFixed(1)}m</span></div>`).join('');
+ $('res-rewards').innerHTML=`<span style="color:var(--amber)">+${gold} 🟡</span><span style="color:var(--cyan)">+${xp} XP</span><span style="color:${tro>=0?'var(--acid)':'var(--blood)'}">${tro>=0?'+':''}${tro} 🏆</span>${live?'<span style="color:var(--acid)">LIVE ×1.35</span>':''}${newLg>lg?'<span style="color:var(--mag)">⬆ '+LEAGUES[newLg].n+'!</span>':''}`;
  $('res-parts').innerHTML=lostChips.length?lostChips.map(n=>`<span class="partlost">🦴 ${n} → inventory (broken)</span>`).join(''):'<span style="font-size:11px;color:var(--acid)">✨ No parts lost — clean run!</span>';
  $('res-bets').innerHTML=betHtml;
  $('ov-results').classList.add('active');
  if(o.place===0)SFX.win();else if(o.place<3)SFX.coin();else SFX.lose();
  if(wonSum>0)toast('💰 Bets paid out +'+fmt(wonSum)+'!','gold');
- crowdSwell(.2);buildLineup()}
+ crowdSwell(.2);if(!live)buildLineup()}
 function quitRace(forfeit){if(forfeit&&S.bets.length){S.ledger+=S.bets.reduce((a,b)=>a+(b.cur==='gold'?b.stake:0),0);S.bets=[];toast('🚪 Bets forfeited — house keeps the stakes','bad');save()}
  crowdStop();AU.pat='menu';R.state=null;nav('hub')}
-/* ---------- 8. GARAGE + LIVE Δ ---------- */
+/* ---------- 9. GARAGE ---------- */
 const prevCv=$('prev-cv'),pctx=prevCv.getContext('2d');pctx.imageSmoothingEnabled=false;
 let prevPulse=0,prevStats=null,statEls=null,weaveA=5.5,weaveW=6;
 function renderPrev(now){pctx.clearRect(0,0,176,210);
@@ -984,8 +1200,8 @@ function updateStats(animate){buildStatRows();const st=curStats();const wp=weave
  prevStats=st;
  const v=st.speed*3.2,k=(wp.A*wp.W)/v,extra=Math.round(k*k/4*100);
  $('weave-note').innerHTML=S.helpLang==='ru'
-  ?`🌀 Виляние <b>±${wp.A.toFixed(1)}px</b> · лишний путь <b>≈ +${extra}%</b> · в позе Run превью качается с этой амплитудой. Поставь руки получше — линия станет прямее, а финиш быстрее.`
-  :`🌀 Weave <b>±${wp.A.toFixed(1)}px</b> · extra path <b>≈ +${extra}%</b> · in Run pose the preview sways with this amplitude. Better arms = straighter line, sooner finish.`;
+  ?`🌀 Виляние <b>±${wp.A.toFixed(1)}px</b> · лишний путь <b>≈ +${extra}%</b>. Поставь руки получше — линия прямее, финиш быстрее.`
+  :`🌀 Weave <b>±${wp.A.toFixed(1)}px</b> · extra path <b>≈ +${extra}%</b>. Better arms = straighter line, sooner finish.`;
  const durs=Object.values(S.installed);const avg=durs.length?durs.reduce((a,p)=>a+p.dur,0)/durs.length:0;
  $('dur-summary').innerHTML=`Avg durability <b style="color:${avg>60?'var(--acid)':avg>30?'var(--amber)':'var(--blood)'}">${Math.round(avg)}%</b> · ${SLOTS.length-durs.length} empty slot(s)`;
  const armed=BOOSTERS.filter(b=>S.armed[b.id]&&S.boosters[b.id]>0);
@@ -1022,10 +1238,15 @@ function renderHub(){updateTop();updateStats(true);renderSlots();renderDetail();
  $('cos-aura').value=S.cos.aura?'1':'0';$('cos-decal').value=S.cos.decal;
  const lg=league();$('hub-league').textContent=LEAGUES[lg].n;$('hub-league').style.color=LEAGUES[lg].c;$('hub-lgicon').textContent=LEAGUES[lg].i;
  $('hub-level').textContent=level();$('hub-troph').textContent=S.trophies;$('hub-xp').style.width=(S.xp%250)/250*100+'%';
+ $('btn-race').textContent=NET.on?'🏁 FIND LIVE RACE':'🏁 RACE (TRAINING)';
+ const c=worldCounts();
+ $('race-mode-note').innerHTML=NET.on
+  ?'<b style="color:var(--acid)">'+c.on+' racers online</b> · you join a live match, bots fill empty lanes'
+  :'World not connected — <b style="color:var(--amber)">training vs bots</b>. Tap 🌍 to go live.';
  if(S.hint<HINTS.length){$('hintbar').style.display='flex';$('hint-text').innerHTML=HINTS[S.hint]}else $('hintbar').style.display='none'}
 function findPart(u){for(const s in S.installed)if(S.installed[s].uid===u)return{p:S.installed[s],where:'inst'};
  const i=S.inventory.find(x=>x.uid===u);return i?{p:i,where:'inv'}:null}
-/* ---------- 9. SHOP ---------- */
+/* ---------- 10. SHOP ---------- */
 function thumb(slot,tier){const c=mkcv(56,56),x=c.getContext('2d');x.imageSmoothingEnabled=false;
  const sp=partSprite(slot,tier,{skin:'#6a9c59',shirt:'#4a3b6b',pants:'#2f2a45',decal:''});
  const sc=Math.min(5,Math.floor(48/Math.max(sp.width,sp.height)));x.drawImage(sp,28-sp.width*sc/2,28-sp.height*sc/2,sp.width*sc,sp.height*sc);return c}
@@ -1055,47 +1276,52 @@ function renderShop(){document.querySelectorAll('.shoptab').forEach(b=>b.classLi
  else{for(const p of PACKS){const card=document.createElement('div');card.className='itemcard';
   card.innerHTML=`<div style="font-size:34px">💎</div><div class="iname">${fmt(p.c)} Crystals</div><div class="idesc">${p.c>=550?'+'+Math.round(p.c*.1)+'% bonus value · ':''}premium currency</div>
    <button class="btn sm cy buy" data-act="pack" data-k="${p.k}">⭐ ${p.p} Stars</button>`;grid.appendChild(card)}}}
-/* ---------- 10. BETS ---------- */
-function renderBets(){computeOdds();const L=APP.lineup;
- $('lineup').innerHTML='';L.racers.forEach(r=>{const d=document.createElement('div');d.className='runner'+(r.isPlayer?' you':'');
+/* ---------- 11. BETS ---------- */
+function renderBets(){if(!APP.lineup)buildLineup();computeOdds();const L=APP.lineup;
+ $('bets-note').innerHTML=L.live
+  ?'<b style="color:var(--acid)">LIVE lineup</b> — real humans in the next match window. Roster locks at the green light; if it changes, bets are refunded automatically.'
+  :'Training lineup — odds are simulated from ghost-races of these exact runners. Connect 🌍 to bet on live humans.';
+ $('lineup').innerHTML='';L.racers.forEach(r=>{const d=document.createElement('div');d.className='runner'+(r.isPlayer?' you':'')+(r.bot?' bot':'');
   const c=mkcv(34,44),x=c.getContext('2d');x.imageSmoothingEnabled=false;drawZombie(x,1,0,zombieRig(r.cos,r.parts),0,{scale:2});
-  d.appendChild(c);const info=document.createElement('div');info.innerHTML=`<b>${r.name}</b>${r.isPlayer?' <span style="color:var(--acid)">YOU</span>':''}<div class="rs">SPD ${r.stats.speed.toFixed(1)} · AWR ${Math.round(r.stats.awareness)} · STB ${Math.round(r.stats.stability)}</div>`;d.appendChild(info);$('lineup').appendChild(d)});
+  d.appendChild(c);const info=document.createElement('div');
+  info.innerHTML=`<b>${esc(r.name)}</b>${r.isPlayer?' <span style="color:var(--acid)">YOU</span>':(r.bot?' 🤖':' 🟢')}<div class="rs">SPD ${r.stats.speed.toFixed(1)} · AWR ${Math.round(r.stats.awareness)} · STB ${Math.round(r.stats.stability)}</div>`;
+  d.appendChild(info);$('lineup').appendChild(d)});
  $('markets').innerHTML=MARKETS.map(m=>`<div class="market" id="mk-${m.id}"><button data-act="market" data-id="${m.id}"><span>${m.t}</span><span style="color:var(--mut)">▾</span></button>
   <div class="sels">${m.sels(L).map(s=>{const o=APP.odds[m.id][s.id];const sel=APP.sel&&APP.sel.market===m.id&&APP.sel.sel===s.id;
-   return`<button class="selbtn ${sel?'sel':''}" data-act="bet-sel" data-m="${m.id}" data-s="${s.id}" data-l="${m.t.replace(/^[^ ]+ /,'')}: ${s.l}" data-o="${o.o}">
-    <span>${s.l}</span><span class="od">×${o.o.toFixed(2)}</span><span class="pr">${Math.round(o.p*100)}% sim</span></button>`}).join('')}</div></div>`).join('');
+   return`<button class="selbtn ${sel?'sel':''}" data-act="bet-sel" data-m="${m.id}" data-s="${s.id}" data-l="${esc(m.t.replace(/^[^ ]+ /,'')+': '+s.l)}" data-o="${o.o}">
+    <span>${esc(s.l)}</span><span class="od">×${o.o.toFixed(2)}</span><span class="pr">${Math.round(o.p*100)}% sim</span></button>`}).join('')}</div></div>`).join('');
  $('mc-n').textContent=MC_SIMS;$('ledger').textContent=fmt(S.ledger);renderSlip();renderActive()}
-function renderSlip(){if(APP.sel){$('slip-sel').innerHTML=`<b style="color:var(--bone)">${APP.sel.label}</b> <span style="color:var(--amber);font-family:var(--disp)">×${APP.sel.odds.toFixed(2)}</span>`;
+function renderSlip(){if(APP.sel){$('slip-sel').innerHTML=`<b style="color:var(--bone)">${esc(APP.sel.label)}</b> <span style="color:var(--amber);font-family:var(--disp)">×${APP.sel.odds.toFixed(2)}</span>`;
   const st=+$('slip-stake').value||0;$('slip-payout').textContent=fmt(Math.floor(st*APP.sel.odds))+(APP.betCur==='gold'?' 🟡':' 💎')}
  else{$('slip-sel').textContent='Pick a market outcome…';$('slip-payout').textContent='—'}
  $('cur-g').classList.toggle('sel',APP.betCur==='gold');$('cur-c').classList.toggle('sel',APP.betCur==='crystal')}
-function renderActive(){$('active-bets').innerHTML=S.bets.length?S.bets.map((b,i)=>`<div class="activebet"><span class="ab-i">${b.label}<br><b style="color:var(--amber)">×${b.odds}</b> · ${b.stake}${b.cur==='gold'?'🟡':'💎'} → ${fmt(Math.floor(b.stake*b.odds))}</span><button class="btn sm gh" data-act="bet-cancel" data-i="${i}">✕</button></div>`).join(''):'No active bets.'}
-/* ---------- 11. HELP / MODALS ---------- */
+function renderActive(){$('active-bets').innerHTML=S.bets.length?S.bets.map((b,i)=>`<div class="activebet"><span class="ab-i">${esc(b.label)}<br><b style="color:var(--amber)">×${b.odds}</b> · ${b.stake}${b.cur==='gold'?'🟡':'💎'} → ${fmt(Math.floor(b.stake*b.odds))}</span><button class="btn sm gh" data-act="bet-cancel" data-i="${i}">✕</button></div>`).join(''):'No active bets.'}
+/* ---------- 12. HELP / MODALS ---------- */
 const HELP={
  ru:{title:'📖 Инструкция игрока',secs:[
-  ['🔄 Круговорот игры','<ul><li><b>Гараж</b> — собери зомби из деталей (у Бобби не хватает левой стопы!).</li><li><b>Ставки</b> — поставь золото или кристаллы на исход забега.</li><li><b>Забег</b> — 100 метров, 5 дорожек, части тела отваливаются прямо на трассе.</li><li><b>Финиш</b> — награды, выигрыши, сломанные детали возвращаются в инвентарь.</li><li><b>Ремонт и апгрейд</b> — и по кругу. Каждая деталь меняет цифры.</li></ul>'],
-  ['📊 Что значат характеристики','Полоски слева меняются <span class="g">мгновенно</span> при установке, апгрейде и ремонте — смотри на всплывающие <span class="g">+зелёные</span> и <span class="r">−красные</span> числа.<div class="statdef">'+STATMETA.map(m=>`<span class="si">${m.ic}</span><span class="sn">${m.n}</span><span class="sd">${m.ru}</span>`).join('')+'</div><div style="margin-top:8px">🌀 <b>Виляние и путь:</b> неоновый след за зомби — его реальная траектория. Виляние съедает скорость и удлиняет дорогу: колонка <b>path</b> в результатах показывает, сколько метров он реально пробежал вместо 100.</div>'],
-  ['☁️ Облачное сохранение','Внутри Telegram прогресс автоматически уходит в <b>облако твоего аккаунта</b>. Значок <b>☁️</b> в шапке: зелёный — синхронизировано, жёлтый — сохраняю, красный — ошибка. Играешь на телефоне и на компьютере — прогресс <b>один и тот же</b>. Побеждает более свежая версия. В ⚙️ есть кнопки «сохранить сейчас» и «загрузить из облака». Вне Telegram работает локальное сохранение + экспорт файла.'],
-  ['🔩 Детали и качество','12 слотов тела. Пустой слот = <span class="r">ноль</span> прибавки. Пять тиров: <span style="color:#9aa3b2">COMMON</span> → <span style="color:#28e0ff">RARE</span> → <span style="color:#ff2bd6">EPIC</span> → <span style="color:#ffb703">LEGEND</span> → <span style="color:#8dff3a">MYTHIC</span>. Уровень +1…+5 даёт <b>+12% за уровень</b>. Потерял руку на трассе — виляние усилилось, путь стал длиннее.'],
-  ['🩹 Прочность и ремонт','Каждый забег изнашивает детали на 3–9%. Отвалившаяся деталь возвращается <span class="r">сломанной (0%)</span>. Изношенная деталь даёт меньше половины эффекта. Чини за золото по одной или 💎 мгновенно всё.'],
-  ['⬆ Апгрейды с риском','Шанс успеха: <b>90 / 80 / 70 / 60%</b> по уровням. Провал = <span class="r">−25% прочности</span>. Кристаллы дают 100% гарантию. Перед кнопкой всегда показан будущий прирост.'],
-  ['💉 Бустеры и ☠️ мутации','Бустеры действуют <b>один забег</b>: купи и нажми Arm. Мутации постоянные, максимум <b>2 активные</b>, у каждой вредный побочный эффект. Переключаются в гараже.'],
-  ['💰 Ставки и комиссия','Коэффициенты из <b>160 призрачных симуляций</b> этого состава — виляние и путь учитываются. Комиссия трека <b>7%</b> зашита в коэффициент и капает в Owner Ledger. Отмена до старта = полный возврат. Выход из незавершённого забега = ставки сгорают.'],
-  ['💎 Кристаллы и оплата','Кристаллы покупаются за <b>Telegram Stars</b> внутри игры (кнопка ⭐ Pay) — официальная валюта Telegram для цифровых товаров. Вне Telegram работает бесплатный TEST-режим.'],
-  ['👥 Приглашай друзей','Кнопка <b>«Invite a friend»</b> отправляет ссылку на игру в любой чат. За приглашение начисляется <b>+500 золота раз в день</b>. Свою ссылку можно поправить в ⚙️.'],
-  ['🏁 Управление забегом','<b>Esc</b> — пауза · <b>×2</b> — ускорение · <b>Restart</b> — те же участники · <b>Rematch</b> — новые соперники. Первый на финише опускает защитную клетку за 0.5 с — люди спасены. Максимум <b>3</b> части на зомби. Лимит <b>60 с</b> — отставшие получают DNF.']]}
- ,en:{title:'📖 Player Guide',secs:[
-  ['🔄 The loop','<ul><li><b>Garage</b> — build your zombie from parts (Bobby is missing a left foot!).</li><li><b>Bets</b> — stake gold or crystals.</li><li><b>Race</b> — 100 meters, 5 lanes, body parts fall off on the track.</li><li><b>Finish</b> — rewards, payouts, broken parts return to inventory.</li><li><b>Repair & upgrade</b> — repeat.</li></ul>'],
-  ['📊 What the stats do','Bars react <span class="g">instantly</span> to installs, upgrades and repairs — watch the floating <span class="g">+green</span> / <span class="r">−red</span> numbers.<div class="statdef">'+STATMETA.map(m=>`<span class="si">${m.ic}</span><span class="sn">${m.n}</span><span class="sd">${m.en}</span>`).join('')+'</div><div style="margin-top:8px">🌀 <b>Weave & path:</b> the neon trail is the real trajectory. Weaving eats speed and lengthens the road — the <b>path</b> column shows meters actually run instead of 100.</div>'],
-  ['☁️ Cloud save','Inside Telegram your progress syncs to <b>your account cloud</b> automatically. The <b>☁️</b> badge: green = synced, amber = saving, red = error. Phone and desktop share <b>one progress</b>; the newer save wins. Manual push/pull buttons live in ⚙️. Outside Telegram local save + file export is used.'],
-  ['🔩 Parts & tiers','12 body slots. Empty slot = <span class="r">zero</span>. Five tiers: <span style="color:#9aa3b2">COMMON</span> → <span style="color:#28e0ff">RARE</span> → <span style="color:#ff2bd6">EPIC</span> → <span style="color:#ffb703">LEGEND</span> → <span style="color:#8dff3a">MYTHIC</span>. Levels +1…+5 give <b>+12% each</b>. Lose an arm and the weave grows.'],
-  ['🩹 Durability & repair','Every race wears parts 3–9%. A detached part returns <span class="r">broken (0%)</span>. Worn parts give less than half their bonus. Repair for gold or 💎 instant-fix all.'],
-  ['⬆ Risky upgrades','Success: <b>90 / 80 / 70 / 60%</b> by level. Failure = <span class="r">−25% durability</span>. Crystals guarantee success.'],
-  ['💉 Boosters & ☠️ mutations','Boosters last <b>one race</b>: buy, press Arm. Mutations are permanent, max <b>2 active</b>, each with a side effect.'],
-  ['💰 Bets & the fee','Odds from <b>160 ghost simulations</b> of this lineup. A <b>7%</b> track fee is baked in and flows to the Owner Ledger. Cancel before start = full refund. Quitting a live race forfeits bets.'],
-  ['💎 Crystals & payment','Crystals are bought with <b>Telegram Stars</b> in-game (⭐ Pay). Outside Telegram a free TEST mode is available.'],
-  ['👥 Invite friends','The <b>Invite a friend</b> button shares the game link to any chat and grants <b>+500 gold once per day</b>. Edit your link in ⚙️.'],
-  ['🏁 Race controls','<b>Esc</b> pause · <b>×2</b> speed · <b>Restart</b> same runners · <b>Rematch</b> new opponents. First finisher drops the safety cage in 0.5s. Max <b>3</b> parts per zombie. Time cap <b>60s</b>.']]}};
+  ['🌍 Живой мультиплеер','Нажми <b>FIND LIVE RACE</b> — тебя ставит в матч с <b>реальными людьми</b>, которые нажали то же самое в эти же секунды. Все участники видят <b>одну и ту же гонку</b>: состав и случайность задаются общим сидом матча. <b>Боты появляются только на пустых дорожках</b> — если живых меньше пяти. Живые помечены 🟢, боты 🤖. Награда за живой заезд <b>×1.35</b>.'],
+  ['🔌 Как включить мир','Кнопка 🌍 → инструкция из 5 шагов → вставь адрес бесплатной базы Firebase → Connect. Делается один раз. Без подключения игра работает в режиме <b>TRAINING</b> против ботов, всё остальное доступно.'],
+  ['🔄 Круговорот игры','<ul><li><b>Гараж</b> — собери зомби из деталей.</li><li><b>Ставки</b> — поставь золото или кристаллы.</li><li><b>Заезд</b> — 100 метров, 5 дорожек, части тела отваливаются.</li><li><b>Финиш</b> — награды, выигрыши, сломанные детали в инвентарь.</li><li><b>Ремонт и апгрейд</b> — и по кругу.</li></ul>'],
+  ['📊 Что значат характеристики','Полоски меняются <span class="g">мгновенно</span> при установке, апгрейде и ремонте.<div class="statdef">'+STATMETA.map(m=>`<span class="si">${m.ic}</span><span class="sn">${m.n}</span><span class="sd">${m.ru}</span>`).join('')+'</div><div style="margin-top:8px">🌀 Неоновый след за зомби — его реальная траектория. Виляние удлиняет дорогу: колонка <b>path</b> показывает, сколько метров он реально пробежал вместо 100.</div>'],
+  ['☁️ Облачное сохранение','Внутри Telegram прогресс автоматически уходит в <b>облако аккаунта</b> и синхронизируется между телефоном и ПК. Значок ☁️: зелёный — синхронизировано, жёлтый — сохраняю, красный — ошибка. В ⚙️ есть ручные кнопки.'],
+  ['🔩 Детали и качество','12 слотов. Пустой слот = <span class="r">ноль</span>. Тиры: <span style="color:#9aa3b2">COMMON</span> → <span style="color:#28e0ff">RARE</span> → <span style="color:#ff2bd6">EPIC</span> → <span style="color:#ffb703">LEGEND</span> → <span style="color:#8dff3a">MYTHIC</span>. Уровень +1…+5 даёт <b>+12%</b>.'],
+  ['🩹 Прочность и ремонт','Забег изнашивает детали на 3–9%. Отвалившаяся возвращается <span class="r">сломанной</span>. Чини за золото или 💎 мгновенно всё.'],
+  ['⬆ Апгрейды с риском','Шанс: <b>90/80/70/60%</b>. Провал = <span class="r">−25% прочности</span>. Кристаллы дают гарантию.'],
+  ['💰 Ставки','Коэффициенты из <b>160 симуляций</b> этого состава. Комиссия трека <b>7%</b>. В живом режиме состав берётся из ближайшего окна матча; если он изменился к старту — ставки <b>автоматически возвращаются</b>.'],
+  ['💎 Кристаллы','Покупаются за <b>Telegram Stars</b> внутри игры. Вне Telegram — бесплатный TEST-режим.'],
+  ['🏁 Управление','<b>Esc</b> — пауза (только тренировка) · <b>×2</b> — ускорение просмотра · в живом матче пауза отключена, <b>New match</b> ищет новый заезд. Первый на финише опускает клетку за 0.5 с. Максимум <b>3</b> части. Лимит <b>60 с</b>.']]},
+ en:{title:'📖 Player Guide',secs:[
+  ['🌍 Live multiplayer','Press <b>FIND LIVE RACE</b> — you are placed into a match with <b>real people</b> who pressed it in the same seconds. Everyone sees <b>the same race</b>: lineup and randomness come from a shared match seed. <b>Bots only fill empty lanes</b> when fewer than five humans showed up. Humans are 🟢, bots 🤖. Live races pay <b>×1.35</b>.'],
+  ['🔌 Enabling the world','Tap 🌍 → follow the 5 steps → paste your free Firebase database URL → Connect. One time only. Without it the game runs in <b>TRAINING</b> against bots and everything else still works.'],
+  ['🔄 The loop','<ul><li><b>Garage</b> — build your zombie.</li><li><b>Bets</b> — stake gold or crystals.</li><li><b>Race</b> — 100 meters, 5 lanes, parts fall off.</li><li><b>Finish</b> — rewards, payouts, broken parts to inventory.</li><li><b>Repair & upgrade</b> — repeat.</li></ul>'],
+  ['📊 What the stats do','Bars react <span class="g">instantly</span> to installs, upgrades and repairs.<div class="statdef">'+STATMETA.map(m=>`<span class="si">${m.ic}</span><span class="sn">${m.n}</span><span class="sd">${m.en}</span>`).join('')+'</div><div style="margin-top:8px">🌀 The neon trail is the real trajectory. Weaving lengthens the road — the <b>path</b> column shows meters actually run.</div>'],
+  ['☁️ Cloud save','Inside Telegram progress syncs to your account cloud across phone and desktop. ☁️ green = synced, amber = saving, red = error. Manual buttons in ⚙️.'],
+  ['🔩 Parts & tiers','12 slots. Empty = <span class="r">zero</span>. COMMON → RARE → EPIC → LEGEND → MYTHIC. Levels +1…+5 give <b>+12% each</b>.'],
+  ['🩹 Durability','Races wear parts 3–9%. Detached parts return <span class="r">broken</span>. Repair for gold or 💎 instant-fix all.'],
+  ['⬆ Risky upgrades','Success <b>90/80/70/60%</b>. Failure = <span class="r">−25% durability</span>. Crystals guarantee it.'],
+  ['💰 Bets','Odds from <b>160 simulations</b>. <b>7%</b> track fee. In live mode the lineup comes from the next match window; if it changes before the start, bets are <b>refunded automatically</b>.'],
+  ['💎 Crystals','Bought with <b>Telegram Stars</b> in-game. Outside Telegram a free TEST mode is available.'],
+  ['🏁 Controls','<b>Esc</b> pause (training only) · <b>×2</b> viewing speed · in live matches pause is disabled and <b>New match</b> queues again. First finisher drops the cage in 0.5s. Max <b>3</b> parts. Cap <b>60s</b>.']]}};
 function renderHelp(){const L=HELP[S.helpLang]||HELP.ru;$('help-title').textContent=L.title;
  $('hl-ru').classList.toggle('sel',S.helpLang==='ru');$('hl-en').classList.toggle('sel',S.helpLang==='en');
  $('help-body').innerHTML=L.secs.map(s=>`<div class="helpsec"><h4>${s[0]}</h4>${s[1]}</div>`).join('')}
@@ -1106,18 +1332,23 @@ function renderDaily(){const today=new Date().toDateString();const claimed=S.las
  $('btn-claim').disabled=claimed;$('btn-claim').textContent=claimed?'Claimed — come back tomorrow':'Claim today'}
 function renderSettings(){$('set-sound').textContent=S.set.sound?'ON':'OFF';$('set-music').textContent=S.set.music?'ON':'OFF';$('set-shake').textContent=S.set.shake?'ON':'OFF';$('set-diff').value=S.set.diff;
  $('set-share').value=shareLink();cloudStatus(CLOUD.state,CLOUD.state==='ok'?'синхронизировано':CLOUD.state==='err'?'ошибка':'локально');
- $('career').innerHTML=[['Races',S.career.races],['Wins',S.career.wins],['Parts lost',S.career.parts],['Wagered',fmt(S.career.wagered)],['Bet winnings',fmt(S.career.won)],['🏦 Owner fees',fmt(S.ledger)]].map(r=>`<div>${r[0]}<br><b>${r[1]}</b></div>`).join('')}
+ $('career').innerHTML=[['Races',S.career.races],['Wins',S.career.wins],['Live races',S.liveRaces],['Live wins',S.liveWins],['Parts lost',S.career.parts],['Wagered',fmt(S.career.wagered)],['Bet winnings',fmt(S.career.won)],['🏦 Owner fees',fmt(S.ledger)]].map(r=>`<div>${r[0]}<br><b>${r[1]}</b></div>`).join('')}
 function toast(msg,cls=''){const t=document.createElement('div');t.className='toast '+cls;t.innerHTML=msg;$('toasts').appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),320)},3400)}
 function updateTop(){$('tb-name').textContent=S.name||'RACER';$('tb-gold').textContent=fmt(S.gold);$('tb-crystals').textContent=fmt(S.crystals);$('tb-trophies').textContent=fmt(S.trophies);
- const lg=league();$('tb-league').textContent=LEAGUES[lg].n;$('tb-league').style.color=LEAGUES[lg].c}
+ const lg=league();$('tb-league').textContent=LEAGUES[lg].n;$('tb-league').style.color=LEAGUES[lg].c;
+ const c=worldCounts();const p=$('tb-online');
+ p.textContent=NET.on?('🟢 '+c.on+' online'):'🌍 offline';p.className='pill '+(NET.on?'live':'off')}
 function nav(scr){APP.screen=scr;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+ clearInterval(APP.betsTimer);
  $('scr-title').classList.remove('active');$('topbar').style.display='flex';
  if(scr==='hub'){$('scr-hub').classList.add('active');renderHub();AU.pat='menu'}
  else if(scr==='shop'){$('scr-shop').classList.add('active');renderShop();AU.pat='menu'}
- else if(scr==='bets'){$('scr-bets').classList.add('active');renderBets();AU.pat='menu'}
+ else if(scr==='bets'){$('scr-bets').classList.add('active');refreshBetsLineup();AU.pat='menu';
+  APP.betsTimer=setInterval(()=>{if(APP.screen==='bets')refreshBetsLineup()},5000)}
+ else if(scr==='lobby'){$('scr-lobby').classList.add('active');AU.pat='menu'}
  else if(scr==='race'){$('scr-race').classList.add('active');initRace()}
  syncBack()}
-/* ---------- 12. TELEGRAM ---------- */
+/* ---------- 13. TELEGRAM ---------- */
 const TG=(window.Telegram&&window.Telegram.WebApp)?window.Telegram.WebApp:null;
 const IN_TG=!!(TG&&TG.initData);
 const STARS_LINKS={p100:'https://t.me/$w2lgeem4AEifIAAArbEat_-4XtU',p550:'https://t.me/$o6c0aum4AEiiIAAALc1kOSzWO0Y',p1400:'https://t.me/$sIAXr-m4AEikIAAAFMBzY9rURFo'};
@@ -1128,19 +1359,30 @@ function shareLink(){if(S.shareLink&&/^https:\/\/t\.me\//.test(S.shareLink))retu
  return botReady()?('https://t.me/'+BOT_USERNAME):'https://t.me/'}
 function hap(t){try{if(TG&&TG.HapticFeedback){if(t==='success'||t==='error'||t==='warning')TG.HapticFeedback.notificationOccurred(t);else TG.HapticFeedback.impactOccurred(t||'light')}}catch(e){}}
 function syncBack(){try{if(!TG||!TG.BackButton)return;const modal=document.querySelector('.modal.active');
- if(modal||APP.screen==='race'||APP.screen==='shop'||APP.screen==='bets')TG.BackButton.show();else TG.BackButton.hide()}catch(e){}}
+ if(modal||APP.screen==='race'||APP.screen==='shop'||APP.screen==='bets'||APP.screen==='lobby')TG.BackButton.show();else TG.BackButton.hide()}catch(e){}}
 function tgBack(){const modal=document.querySelector('.modal.active');
  if(modal){closeModals();return}
- if(APP.screen==='race'){if($('ov-results').classList.contains('active'))ACT['res-hub']();else ACT['race-pause']();return}
+ if(APP.screen==='lobby'){ACT['lob-cancel']();return}
+ if(APP.screen==='race'){if($('ov-results').classList.contains('active'))ACT['res-hub']();else if(!APP.paused)ACT['race-pause']();return}
  if(APP.screen!=='hub'&&APP.screen!=='title')nav('hub')}
 function grantCrystals(c,real){S.crystals+=c;save();updateTop();closeModals();renderShop();SFX.win();hap('success');
  toast('💎 +'+fmt(c)+' crystals'+(real?' — paid with Stars ⭐':' (TEST MODE)'),'gold');APP.checkout=null}
-/* ---------- 13. ACTIONS ---------- */
+/* ---------- 14. ACTIONS ---------- */
 const ACT={
  enter(){const n=$('inp-player').value.trim();if(!S.name)S.name=n||('RACER'+ri(100,999));save();initAudio();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
-  buildLineup();nav('hub');SFX.click();hap('light');toast('🧟 Welcome to the Morgue, '+S.name+'! Press ❓ for the guide.','acid')},
+  buildLineup();nav('hub');SFX.click();hap('light');if(NET.on)heartbeat();
+  toast('🧟 Welcome to the Morgue, '+S.name+'! Press ❓ for the guide.','acid')},
  'nav-hub'(){if(APP.screen==='race')return;nav('hub')},'nav-shop'(){nav('shop')},'nav-bets'(){nav('bets')},
- 'nav-race'(){if(!APP.lineup)buildLineup();nav('race');SFX.click()},
+ 'nav-race'(){initAudio();if(NET.on)queueMatch();else{buildLineup();nav('race')}SFX.click()},
+ world(){$('w-url').value=S.db||'';renderWorld();openModal('mdl-world')},
+ 'w-connect'(){connectWorld()},'w-disconnect'(){disconnectWorld()},
+ 'w-refresh'(){if(!NET.on)return toast('Connect first','bad');wfetch('/users').then(d=>{NET.users=d||{};updateTop();renderWorld();toast('Refreshed')}).catch(()=>toast('Cannot reach world','bad'))},
+ 'lob-cancel'(){clearInterval(NET.lobTimer);
+  if(NET.match&&NET.on){fetch(wurl('/matches/'+NET.match.id+'/players/'+S.pid),{method:'DELETE'}).catch(()=>{})}
+  NET.match=null;nav('hub');toast('Left the queue')},
+ 'lob-solo'(){clearInterval(NET.lobTimer);
+  if(NET.match&&NET.on){fetch(wurl('/matches/'+NET.match.id+'/players/'+S.pid),{method:'DELETE'}).catch(()=>{})}
+  NET.match=null;buildLineup();nav('race');toast('🤖 Training race — bots only','gold')},
  mute(){S.set.sound=!S.set.sound;save();setMute();toast(S.set.sound?'🔊 Sound ON':'🔇 Sound OFF')},
  settings(){renderSettings();openModal('mdl-settings')},'close-modal'(){closeModals()},
  help(){renderHelp();openModal('mdl-help')},
@@ -1156,14 +1398,13 @@ const ACT={
   partCache.clear();buildLineup();closeModals();nav('hub');cloudStatus('ok','загружено из облака');
   SFX.up();toast('☁️ Прогресс загружен из облака','acid')},
  invite(){const link=shareLink();
-  const text='🧟 ZomDash — necro street racing. Build your zombie, bet on body parts, race 100m. Play in Telegram:';
+  const text='🧟 ZomDash — necro street racing. Race LIVE humans, bet on body parts, build your zombie:';
   const today=new Date().toDateString();let reward=0;
   if(S.shareDate!==today){S.shareDate=today;reward=500;S.gold+=reward;save();updateTop()}
-  if(IN_TG){try{TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text))}
-   catch(e){try{navigator.clipboard.writeText(link)}catch(_){}}}
-  else{try{navigator.clipboard.writeText(link)}catch(e){}toast('🔗 Ссылка скопирована: '+link)}
+  if(IN_TG){try{TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text))}catch(e){try{navigator.clipboard.writeText(link)}catch(_){}}}
+  else{try{navigator.clipboard.writeText(link)}catch(e){}toast('🔗 Link copied: '+link)}
   hap('success');SFX.coin();
-  toast(reward?('👥 Приглашение отправлено · +'+reward+' 🟡'):'👥 Приглашение отправлено (награда раз в день)','gold')},
+  toast(reward?('👥 Invite sent · +'+reward+' 🟡'):'👥 Invite sent (reward once per day)','gold')},
  slot(el){APP.selSlot=el.dataset.slot;renderSlots();renderDetail();SFX.click()},
  install(el){const i=S.inventory.find(x=>x.uid===el.dataset.uid);if(!i||i.dur===0)return;
   const d=statChange(()=>{const old=S.installed[i.slot];if(old)S.inventory.push(old);S.installed[i.slot]=i;S.inventory=S.inventory.filter(x=>x.uid!==i.uid);partCache.clear()});
@@ -1176,7 +1417,7 @@ const ACT={
   const cost=Math.max(1,Math.ceil(miss*.02));if(miss===0)return toast('Everything is already pristine ✨');
   if(S.crystals<cost)return toast('Need '+cost+' 💎','bad');
   statChange(()=>{S.crystals-=cost;for(const s in S.installed)S.installed[s].dur=100;for(const i of S.inventory)i.dur=100});
-  SFX.up();toast('💎 Full repair done (−'+cost+' 💎) — bars restored','gold')},
+  SFX.up();toast('💎 Full repair done (−'+cost+' 💎)','gold')},
  upgrade(el){const f=findPart(el.dataset.uid);if(!f||f.p.lvl>=5)return;const cost=80*f.p.lvl*(f.p.tier+1);
   if(S.gold<cost)return toast('Not enough gold','bad');const ch=[0,90,80,70,60][f.p.lvl];const ok=ri(1,100)<=ch;
   const d=statChange(()=>{S.gold-=cost;if(ok)f.p.lvl++;else f.p.dur=clamp(f.p.dur-25,5,100)});
@@ -1189,7 +1430,7 @@ const ACT={
  'shop-tab'(el){APP.shopTab=el.dataset.tab;renderShop();SFX.click()},
  'buy-part'(el){const slot=el.dataset.slot,t=+el.dataset.tier;const useCr=t>=3&&PRICE_C[t]>0;const price=useCr?PRICE_C[t]:PRICE_G[t];
   if(useCr){if(S.crystals<price)return toast('Not enough crystals','bad');S.crystals-=price}else{if(S.gold<price)return toast('Not enough gold','bad');S.gold-=price}
-  S.inventory.push({uid:uid(),slot,tier:t,lvl:1,dur:100});save();updateTop();renderShop();SFX.coin();toast('🛒 '+TIERS[t]+' '+SLOTNAME[slot]+' → inventory. Install it in the garage!','gold')},
+  S.inventory.push({uid:uid(),slot,tier:t,lvl:1,dur:100});save();updateTop();renderShop();SFX.coin();toast('🛒 '+TIERS[t]+' '+SLOTNAME[slot]+' → inventory','gold')},
  'buy-boost'(el){const b=BOOSTERS.find(x=>x.id===el.dataset.id);if(S.gold<b.p)return toast('Not enough gold','bad');
   S.gold-=b.p;S.boosters[b.id]++;save();updateTop();renderShop();SFX.coin();toast(b.ic+' '+b.n+' purchased — arm it for the next race')},
  'arm-boost'(el){const id=el.dataset.id;if(S.boosters[id]<=0)return toast('Buy one first','bad');S.armed[id]=!S.armed[id];save();renderShop();SFX.click()},
@@ -1208,7 +1449,7 @@ const ACT={
   $('co-real').style.display=real?'flex':'none';$('co-real').textContent='⭐ Pay '+p.p+' Stars';
   $('co-test').style.display=real?'none':'flex';
   $('co-badge').textContent=real?'TELEGRAM STARS':'TEST MODE';$('co-badge').style.background=real?'#0e7f96':'var(--blood2)';
-  $('co-note').textContent=real?'Official Telegram Stars payment. Crystals are granted after payment.':'Free test grant. Real Stars payment works inside Telegram after setup.';
+  $('co-note').textContent=real?'Official Telegram Stars payment. Crystals are granted after payment.':'Free test grant. Real Stars payment works inside Telegram.';
   openModal('mdl-checkout')},
  'checkout-real'(){if(!APP.checkout||!APP.checkout.link)return;const c=APP.checkout;
   try{TG.openInvoice(c.link,st=>{if(st==='paid')grantCrystals(c.c,true);
@@ -1221,10 +1462,10 @@ const ACT={
   const yest=new Date(Date.now()-864e5).toDateString();S.streak=S.lastDaily===yest?S.streak+1:1;if(S.streak>7)S.streak=1;
   const d=DAILY[S.streak-1];S.gold+=d.g;S.crystals+=d.c;S.lastDaily=today;save();updateTop();renderDaily();SFX.win();hap('success');toast('🎁 Day '+S.streak+': +'+d.g+'🟡 +'+d.c+'💎','gold')},
  ad(){const today=new Date().toDateString();if(S.adsDate!==today){S.adsDate=today;S.adsUsed=0}
-  if(S.adsUsed>=5)return toast('Daily ad limit reached (5/5) — come back tomorrow','bad');
+  if(S.adsUsed>=5)return toast('Daily ad limit reached (5/5)','bad');
   openModal('mdl-ad');$('btn-ad-collect').disabled=true;let t=5;$('ad-timer').textContent=t;$('ad-left').textContent='Ads watched today: '+S.adsUsed+'/5';
   APP.adTimer=setInterval(()=>{t--;$('ad-timer').textContent=t;if(t<=0){clearInterval(APP.adTimer);APP.adTimer=null;$('btn-ad-collect').disabled=false;$('ad-timer').textContent='0'}},1000)},
- 'ad-collect'(){S.gold+=150;S.adsUsed++;save();updateTop();closeModals();SFX.coin();toast('📺 +150 🟡 — thanks for watching NECRO-COLA','gold')},
+ 'ad-collect'(){S.gold+=150;S.adsUsed++;save();updateTop();closeModals();SFX.coin();toast('📺 +150 🟡','gold')},
  market(el){$('mk-'+el.dataset.id).classList.toggle('open');SFX.click()},
  'bet-sel'(el){APP.sel={market:el.dataset.m,sel:el.dataset.s,label:el.dataset.l,odds:+el.dataset.o};renderBets();SFX.click()},
  'bet-cur'(el){APP.betCur=el.dataset.cur;renderSlip()},
@@ -1232,17 +1473,22 @@ const ACT={
   if(st<10)return toast('Minimum stake is 10','bad');
   const bal=APP.betCur==='gold'?S.gold:S.crystals;if(st>bal)return toast('Not enough '+(APP.betCur==='gold'?'gold':'crystals'),'bad');
   if(APP.betCur==='gold')S.gold-=st;else S.crystals-=st;S.career.wagered+=st;
-  S.bets.push({...APP.sel,stake:st,cur:APP.betCur});APP.sel=null;save();updateTop();renderBets();SFX.coin();hap('light');toast('🎟 Bet placed — good luck!')},
+  S.bets.push({...APP.sel,stake:st,cur:APP.betCur,lineKey:lineupKey(APP.lineup)});APP.sel=null;save();updateTop();renderBets();SFX.coin();hap('light');toast('🎟 Bet placed — good luck!')},
  'bet-cancel'(el){const b=S.bets[+el.dataset.i];if(!b)return;if(b.cur==='gold')S.gold+=b.stake;else S.crystals+=b.stake;
   S.bets.splice(+el.dataset.i,1);save();updateTop();renderBets();toast('Bet refunded')},
  newlineup(){for(const b of S.bets){if(b.cur==='gold')S.gold+=b.stake;else S.crystals+=b.stake}
-  if(S.bets.length)toast('Bets refunded — new opponents');S.bets=[];buildLineup();save();updateTop();renderBets();SFX.click()},
+  if(S.bets.length)toast('Bets refunded');S.bets=[];save();updateTop();
+  if(NET.on)refreshBetsLineup();else{buildLineup();renderBets()}SFX.click()},
  'race-speed'(){APP.speed=APP.speed===1?2:1;$('btn-speed').textContent='⏩ Speed ×'+APP.speed},
- 'race-pause'(){if(!R.state||R.state.settled)return;APP.paused=true;$('ov-pause').classList.add('active');if(AU.crowdGain)AU.crowdGain.gain.value=.015;syncBack()},
+ 'race-pause'(){if(!R.state||R.state.settled)return;if(APP.lineup&&APP.lineup.live)return toast('Live match cannot be paused','bad');
+  APP.paused=true;$('ov-pause').classList.add('active');if(AU.crowdGain)AU.crowdGain.gain.value=.015;syncBack()},
  resume(){APP.paused=false;$('ov-pause').classList.remove('active');if(AU.crowdGain)AU.crowdGain.gain.value=.045;syncBack()},
- restart(){if(APP.screen!=='race')return;$('ov-pause').classList.remove('active');initRace();toast('🔁 Fresh start — same runners, new fate')},
+ restart(){if(APP.screen!=='race')return;$('ov-pause').classList.remove('active');
+  if(APP.lineup&&APP.lineup.live){crowdStop();R.state=null;if(NET.on)queueMatch();else{buildLineup();nav('race')}return}
+  initRace();toast('🔁 Fresh start — same runners, new fate')},
  quit(){if(R.state&&!R.state.settled&&S.bets.length)quitRace(true);else quitRace(false)},
- rematch(){nav('race')},'res-garage'(){crowdStop();AU.pat='menu';R.state=null;nav('hub')},'res-hub'(){crowdStop();AU.pat='menu';R.state=null;nav('hub')},
+ rematch(){crowdStop();R.state=null;if(NET.on)queueMatch();else{buildLineup();nav('race')}},
+ 'res-garage'(){crowdStop();AU.pat='menu';R.state=null;nav('hub')},'res-hub'(){crowdStop();AU.pat='menu';R.state=null;nav('hub')},
  randlook(){S.cos.skin=pick(['#6a9c59','#7ba05b','#5d8a6e','#8aa06a','#6f9c8a','#9c5959']);S.cos.shirt=pick(['#4a3b6b','#6b3b3b','#3b5a6b','#5a6b3b','#e5383b','#28e0ff']);
   S.cos.pants=pick(['#2f2a45','#3a2f2f','#22303a','#1c1c2e']);S.cos.decal=pick(['','BC','NF','MO','66']);partCache.clear();save();renderHub();SFX.click()},
  resetlook(){S.cos={skin:'#6a9c59',shirt:'#4a3b6b',pants:'#2f2a45',aura:0,decal:''};partCache.clear();save();renderHub()},
@@ -1260,7 +1506,7 @@ const ACT={
  'reset-save'(el){if(!APP.resetArm){APP.resetArm=true;el.textContent='⚠️ Click again to WIPE';setTimeout(()=>{APP.resetArm=false;el.textContent='🗑 Reset save'},3000);return}
   try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()}
 };
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const fn=ACT[el.dataset.act];if(fn)fn(el)});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const fn=ACT[el.dataset.act];if(fn){try{fn(el)}catch(err){toast('Error: '+err.message,'bad')}}});
 document.addEventListener('input',e=>{const id=e.target.id;
  if(id==='cos-skin'||id==='cos-shirt'||id==='cos-pants'){S.cos[id.slice(4)]=e.target.value;partCache.clear();save()}
  else if(id==='inp-zname'){S.zname=e.target.value.toUpperCase().replace(/[^A-Z0-9 '\-]/g,'').slice(0,14)||'BOBBY';save()}
@@ -1270,32 +1516,36 @@ document.addEventListener('change',e=>{const id=e.target.id;
  if(id==='cos-aura'){S.cos.aura=e.target.value==='1'?1:0;save()}
  else if(id==='cos-decal'){S.cos.decal=e.target.value;partCache.clear();save()}
  else if(id==='f-slot'||id==='f-tier')renderShop();
- else if(id==='set-diff'){S.set.diff=+e.target.value;save();toast('🤖 Applies to the next generated opponents')}
+ else if(id==='set-diff'){S.set.diff=+e.target.value;save();toast('🤖 Applies to training bots')}
  else if(id==='file-import'){const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(d.v!==2)throw 0;S=normalize(d);prevStats=null;save();closeModals();buildLineup();nav('hub');toast('📂 Save imported!','acid')}catch(err){toast('Invalid save file','bad')}};r.readAsText(f);e.target.value=''}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(APP.screen==='race'&&R.state&&!R.state.settled){APP.paused?ACT.resume():ACT['race-pause']()}else closeModals()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(APP.screen==='race'&&R.state&&!R.state.settled&&!APP.paused)ACT['race-pause']();if(cloudAvailable())cloudPush(true)}});
-/* ---------- 14. BOOT / LOOP ---------- */
-buildSky();setMute();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(APP.screen==='race'&&R.state&&!R.state.settled){APP.paused?ACT.resume():ACT['race-pause']()}else closeModals()}
+ if(e.key==='Enter'&&APP.screen==='title')ACT.enter()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(APP.screen==='race'&&R.state&&!R.state.settled&&!APP.paused&&!(APP.lineup&&APP.lineup.live))ACT['race-pause']();if(cloudAvailable())cloudPush(true)}});
+window.addEventListener('beforeunload',()=>{if(NET.match&&NET.on){try{navigator.sendBeacon(wurl('/matches/'+NET.match.id+'/players/'+S.pid),'')}catch(e){}}});
+/* ---------- 15. BOOT / LOOP ---------- */
+buildSky();setMute();buildLineup();
 if(TG){try{TG.ready();TG.expand();TG.setHeaderColor('#08060f');TG.setBackgroundColor('#08060f')}catch(e){}
  try{if(TG.disableVerticalSwipeClosing)TG.disableVerticalSwipeClosing()}catch(e){}
  try{if(TG.BackButton)TG.BackButton.onClick(tgBack)}catch(e){}
  if(IN_TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&!S.name){$('inp-player').value=(TG.initDataUnsafe.user.first_name||'').slice(0,14)}}
 if(S.name){$('inp-player').value=S.name;$('btn-enter').innerHTML='🏁 Continue as '+S.name}
 (async()=>{
- if(!cloudAvailable()){cloudStatus('off','локально');return}
- cloudStatus('busy','проверяю облако…');$('sync-note').textContent='☁️ проверяю облачное сохранение…';
- const d=await cloudPull();
- if(d&&(d._ts||0)>(S._ts||0)){
-  S=d;prevStats=null;try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}
-  partCache.clear();if(S.name){$('inp-player').value=S.name;$('btn-enter').innerHTML='🏁 Continue as '+S.name}
-  cloudStatus('ok','загружено из облака');$('sync-note').textContent='☁️ прогресс загружен из облака Telegram';
-  if(APP.screen==='hub'){buildLineup();renderHub()}
- }else{
-  const ok=await cloudPush(true);
-  cloudStatus(ok?'ok':'err',ok?'синхронизировано':'ошибка записи');
-  $('sync-note').textContent=ok?'☁️ прогресс синхронизирован с Telegram':'';
- }
+ if(!cloudAvailable()){cloudStatus('off','локально')}
+ else{cloudStatus('busy','проверяю облако…');$('sync-note').textContent='☁️ проверяю облачное сохранение…';
+  const d=await cloudPull();
+  if(d&&(d._ts||0)>(S._ts||0)){S=d;prevStats=null;try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}
+   partCache.clear();if(S.name){$('inp-player').value=S.name;$('btn-enter').innerHTML='🏁 Continue as '+S.name}
+   cloudStatus('ok','загружено из облака');$('sync-note').textContent='☁️ прогресс загружен из облака Telegram';
+   if(APP.screen==='hub'){buildLineup();renderHub()}}
+  else{const ok=await cloudPush(true);cloudStatus(ok?'ok':'err',ok?'синхронизировано':'ошибка записи');
+   $('sync-note').textContent=ok?'☁️ прогресс синхронизирован с Telegram':''}}
+ if(S.db){$('w-url').value=S.db;
+  try{await wfetch('/users/'+S.pid);NET.on=true;heartbeat();startUsersStream();
+   clearInterval(NET.hb);NET.hb=setInterval(heartbeat,20000);updateTop();
+   $('sync-note').textContent='🌍 подключено к живому миру';}
+  catch(e){NET.on=false;updateTop()}}
+ updateTop();
 })();
 function loop(t){requestAnimationFrame(loop);const now=t/1000;const dt=Math.min(.05,(t-lastT)/1000||.016);lastT=t;
  if(APP.screen==='hub')renderPrev(now);
