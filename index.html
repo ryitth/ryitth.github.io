@@ -1,18 +1,24 @@
 <!DOCTYPE html>
 <!--
 ОБРАЩЕНИЕ К ИИ. КОММЕНТАРИЙ НЕ УДАЛЯТЬ.
-[ФАЙЛ]: Dead Heat v8 — ЕДИНЫЙ файл игры. Слияние двух последних версий по согласованному списку.
-[ВЗЯТО ИЗ v7]: SDK Telegram (реальная оплата), панель причин отказа + обход через чат,
-  регистрация только после входа, учёт своего онлайна, pid=tg<id>, автоимя из Telegram,
-  самодиагностика, чистка призраков, заезды/победы в лидерборде, брендинг Dead Heat.
-[ВОЗВРАЩЕНО ИЗ v6]: поле адреса базы + Connect/Disconnect, обучающие подсказки,
-  рабочая кнопка Hub на результатах, центрированный логотип с кровяной фишкой,
-  трёхслойный звук клетки, Q=0.6 у трибун, AWR в составе ставок, нормальная ширина селектов.
-[ПОЧИНЕНО СВЕРХ]: лидерборд и чат перерисовываются только при открытом окне; один heartbeat;
-  онлайн не больше общего числа; чистка не трогает реальных новичков; мёртвый код удалён.
-[ВЛАДЕЛЕЦ]: чтобы мир подключался у ВСЕХ сам — впиши адрес базы в const WORLD_DB ниже.
-  Поле в окне «Мир» подключает только твой браузер, но выдаёт готовую строку для вставки.
-[ПРАВИЛО СИНХРОНИЗАЦИИ]: любое изменение обновляет этот комментарий. Никаких вспомогательных файлов.
+[ФАЙЛ]: Dead Heat v9 — ЕДИНЫЙ файл игры. Правки только по двум заявленным проблемам.
+[ИСПРАВЛЕНО v9]:
+ 1) СОСТАВ СТАВОК: при первой ставке состав ФИКСИРУЕТСЯ (APP.pin: mid/startAt/line/key).
+    Экран ставок перестаёт обновлять состав при активной ставке или выбранном исходе.
+    Кнопка заезда использует зафиксированный состав, а не новую корзину.
+    Автовозврат ставок при старте убран — заезд детерминирован по сиду и составу,
+    поэтому поздний вход даёт тот же результат. Возврат только по явной кнопке.
+    Открытые рынки не сворачиваются при перерисовке.
+ 2) ИТОГИ СТАВОК: на экране результатов снова каждая ставка (исход, ставка, коэффициент,
+    выплата, чистая прибыль/убыток) + ИТОГ отдельно по золоту и кристаллам.
+[СОХРАНЕНО ИЗ v8]: SDK Telegram, реальная оплата + панель причин отказа и обход через чат,
+ регистрация после входа, учёт своего онлайна, pid=tg<id>, автоимя, самодиагностика,
+ чистка призраков, поле адреса базы + Connect/Disconnect, подсказки новичку,
+ рабочая кнопка Гараж на результатах, центрированный логотип с каплей и лужей,
+ трёхслойный удар клетки, Q=0.6 у трибун, AWR/STB в составе, ширина селектов,
+ перерисовка лидерборда и чата только при открытом окне, один heartbeat.
+[ВЛАДЕЛЕЦ]: чтобы мир включался у всех — впиши адрес в const WORLD_DB ниже.
+[ПРАВИЛО СИНХРОНИЗАЦИИ]: любое изменение обновляет этот комментарий. Вспомогательных файлов не создавать.
 -->
 <html lang="ru">
 <head>
@@ -130,8 +136,12 @@ input[type=color]{padding:2px;width:42px;height:30px}
 .rr .pa{color:var(--cy);font-family:var(--d);font-size:9.5px;width:52px;text-align:right}
 .rr.p1{border-color:#ffd700}.rr.p2{border-color:#c0c0c0}.rr.p3{border-color:#cd7f32}.rr.me .n{color:var(--ac);font-weight:700}
 .rl{display:flex;gap:11px;justify-content:center;margin:11px 0;font-family:var(--d);font-weight:700;font-size:13px;flex-wrap:wrap}
-.br2{font-size:10.5px;padding:5px 8px;border-radius:6px;margin:3px 0;background:var(--b1)}
-.br2.w{color:var(--ac);border:1px solid rgba(141,255,58,.4)}.br2.l{color:var(--mu);text-decoration:line-through}
+.br2{font-size:11px;padding:7px 9px;border-radius:7px;margin:4px 0;background:var(--b1);line-height:1.5}
+.br2.w{color:var(--ac);border:1px solid rgba(141,255,58,.45)}
+.br2.l{color:#ffb3b3;border:1px solid rgba(229,56,59,.4)}
+.br2.sum{font-family:var(--d);font-weight:700;font-size:12px}
+.br2 .lbl2{color:var(--bone);font-weight:700}
+.br2 .sub{color:var(--mu);font-size:10px}
 .rc{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:8px;align-items:center}
 .pl2{display:inline-flex;gap:4px;font-size:10.5px;padding:3px 8px;border-radius:6px;background:rgba(141,8,1,.25);border:1px solid var(--b2);margin:2px}
 .mode{font-family:var(--d);font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid var(--ln);color:var(--mu)}
@@ -160,6 +170,11 @@ input[type=color]{padding:2px;width:42px;height:30px}
 .seg button.on{background:var(--p2);color:var(--am)}.seg button.on.c{color:var(--cy)}
 .ab{display:flex;gap:7px;align-items:center;font-size:10.5px;padding:6px 8px;background:var(--b1);border:1px solid var(--ln);border-radius:8px;margin:4px 0}
 .ab .x{flex:1}
+#pinbar{border-radius:10px;padding:10px 12px;margin-bottom:11px;font-size:11.5px;line-height:1.5}
+#pinbar.free{background:rgba(255,183,3,.08);border:1px dashed var(--am);color:var(--am)}
+#pinbar.lock{background:rgba(141,255,58,.09);border:1px solid var(--ac);color:var(--ac)}
+#pinbar b{color:inherit}
+#pinbar .sm2{color:var(--mu);font-size:10.5px}
 .modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(8,6,15,.87);padding:12px}
 .modal.on{display:flex}
 .mb{background:linear-gradient(180deg,var(--p),var(--b1));border:2px solid var(--cy);border-radius:15px;padding:21px;width:min(560px,95vw);max-height:90vh;overflow-y:auto;position:relative}
@@ -307,7 +322,8 @@ code{background:var(--b1);border:1px solid var(--ln);border-radius:4px;padding:1
 <div id="tk"></div><div id="cd"></div>
 <div class="ov" id="ovr"><div class="ob"><h2>🏆 Результаты</h2><div id="rt"></div>
 <div style="font-size:9px;color:var(--mu);text-align:center;margin-top:3px">путь = реально пробежанные метры</div>
-<div class="rl" id="rw"></div><div id="rp" style="text-align:center"></div><div id="rb2" style="margin-top:7px"></div>
+<div class="rl" id="rw"></div><div id="rp" style="text-align:center"></div>
+<h3 style="margin-top:12px">🎟 Итоги ставок</h3><div id="rb2"></div>
 <div class="rc"><button class="btn ac" data-a="again">🔁 Ещё</button><button class="btn cy" data-a="chat">💬</button><button class="btn gh" data-a="reshub">🏠 Гараж</button></div></div></div>
 <div class="ov" id="ovp"><div class="ob"><h2>⏸ Пауза</h2><div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
 <button class="btn ac big" data-a="resume">▶ Продолжить</button><button class="btn cy big" data-a="restart">🔁 Заново</button><button class="btn rd big" data-a="quit">🚪 Выйти</button></div></div></div>
@@ -326,6 +342,7 @@ code{background:var(--b1);border:1px solid var(--ln);border-radius:4px;padding:1
 <div class="shop" id="shop"></div></div></div>
 
 <div class="scr" id="s-bets"><div class="wrap"><h2>💰 Тотализатор</h2>
+<div id="pinbar" class="free"></div>
 <div class="note" id="bn2"></div><div class="lu" id="lu"></div>
 <div class="bg"><div id="mks"></div>
 <div class="card"><h3>🎟 Купон</h3><div id="ssel" style="font-size:11.5px;color:var(--mu)">Выбери исход…</div>
@@ -334,7 +351,7 @@ code{background:var(--b1);border:1px solid var(--ln);border-radius:4px;padding:1
 <div style="display:flex;justify-content:space-between;font-size:11.5px;margin:7px 0"><span style="color:var(--mu)">Выплата</span><b id="pay" style="color:var(--ac);font-family:var(--d)">—</b></div>
 <button class="btn big am" data-a="place">Поставить</button>
 <h3 style="margin-top:14px">📋 Активные</h3><div id="abs" style="font-size:10.5px;color:var(--mu)">Ставок нет.</div>
-<div class="note" style="margin-top:11px;border-top:1px dashed var(--ln);padding-top:7px">Коэффициенты из <b id="mcn">160</b> симуляций · комиссия <b>7%</b><br>🏦 Owner Ledger: <b id="led">0</b> 🟡<br><button class="btn sm gh" data-a="newline" style="margin-top:7px">🔄 Обновить (возврат)</button></div>
+<div class="note" style="margin-top:11px;border-top:1px dashed var(--ln);padding-top:7px">Коэффициенты из <b id="mcn">160</b> симуляций · комиссия <b>7%</b><br>🏦 Owner Ledger: <b id="led">0</b> 🟡<br><button class="btn sm gh" data-a="newline" style="margin-top:7px">🔓 Снять фиксацию (возврат)</button></div>
 </div></div></div></div>
 </div>
 
@@ -444,8 +461,8 @@ const DAILY=[{g:100,c:10},{g:150,c:15},{g:200,c:20},{g:250,c:25},{g:300,c:30},{g
 const QUICK=['👋 Привет!','🔥 Гонка!','😂','GG','🧟 Мозги!','Удачи!'];
 const HINTS=['<b>Добро пожаловать.</b> У зомби не хватает ЛЕВОЙ СТОПЫ — открой слот «Стопа Л» и поставь запасную из инвентаря.',
 '<b>Заезды живые.</b> Жми FIND LIVE RACE — попадаешь к реальным людям. Боты занимают только пустые дорожки и помечены 🤖.',
-'<b>💬 Чат открыт.</b> Все, кто онлайн, видят один чат. Напиши, пока ждёшь зелёного света.',
-'<b>Оплата.</b> Кристаллы за Telegram Stars. Если платёж не пройдёт — игра сама напишет причину и даст кнопку «открыть счёт в чате».'];
+'<b>Ставки не спешат.</b> Как только поставил первую — состав фиксируется и больше не меняется. Заезд будет именно с ним.',
+'<b>💬 Чат открыт.</b> Все, кто онлайн, видят один чат. Напиши, пока ждёшь зелёного света.'];
 const SM=[{k:'speed',i:'🏃',n:'Скорость',mx:45,c:'var(--ac)',f:v=>v.toFixed(1),u:' км/ч',en:'Top speed. Legs, nerves.',ru:'Максимальная скорость. Ноги и нервы.'},
 {k:'stamina',i:'💪',n:'Выносливость',mx:150,c:'var(--cy)',f:v=>Math.round(v),u:'%',en:'Holds speed after 60m.',ru:'Держит скорость после 60 м. Сердце и торс.'},
 {k:'awareness',i:'🧠',n:'Осознанность',mx:150,c:'var(--mag)',f:v=>Math.round(v),u:'%',en:'Dodges accidents. Head.',ru:'Уклонение от поломок. Даёт голова.'},
@@ -479,7 +496,7 @@ const ks=[];for(let i=0;i<m.n;i++)ks.push('zd_c'+i);const o=await cMany(ks);let 
 const d=JSON.parse(s);if(!d||d.v!==2)return null;CL.n=m.n;return norm(d)}catch(e){return null}}
 function save(){S._ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(canStore){canStore=0;toast('⚠️ Хранилище недоступно','bad')}}
 if(clAv()){clearTimeout(clTimer);clTimer=setTimeout(()=>clPush(1),2500)}}
-const APP={scr:'title',line:null,odds:null,okey:'',sel:null,cur:'gold',tab:'parts',paused:0,speed:1,slot:'footL',buy:null,adt:null,wipe:0,armed:null,bt:null};
+const APP={scr:'title',line:null,odds:null,okey:'',sel:null,cur:'gold',tab:'parts',paused:0,speed:1,slot:'footL',buy:null,adt:null,wipe:0,armed:null,bt:null,pin:null};
 const league=()=>{let l=0;for(let i=0;i<LG.length;i++)if(S.trophies>=LG[i].t)l=i;return l},level=()=>1+Math.floor(S.xp/250);
 const AU={c:null,m:null,mg:null,cw:null,cwg:null,st:0,nx:0,pat:'menu'};
 function audio(){if(AU.c)return;try{AU.c=new(window.AudioContext||window.webkitAudioContext)();AU.m=AU.c.createGain();AU.m.gain.value=S.set.sound?.6:0;AU.m.connect(AU.c.destination);AU.mg=AU.c.createGain();AU.mg.gain.value=S.set.music?1:0;AU.mg.connect(AU.m);AU.nx=AU.c.currentTime+.1;setInterval(mtick,60)}catch(e){}}
@@ -693,8 +710,7 @@ $('lr').innerHTML=L.racers.map((r,i)=>'<div style="display:flex;gap:9px;align-it
 $('ls').textContent=L.humans+' живых · '+(LANES-L.humans)+' ботов';
 if(left<=0){clearInterval(NET.lt);const F=toLine(NET.roster,NET.match.id,NET.match.startAt);
 if(!F.racers.some(r=>r.me)){toast('Не успел — новый поиск','bad');NET.match=null;queue();return}
-refund(F);APP.line=F;APP.odds=null;APP.okey='';NET.match=null;nav('race')}}
-function refund(L){if(!S.bets.length)return;const k=lkey(L);if(S.bets[0].lk&&S.bets[0].lk!==k){S.bets.forEach(b=>{if(b.cur==='gold')S.gold+=b.stake;else S.cry+=b.stake});S.bets=[];save();toast('Состав изменился — ставки возвращены','gold')}}
+APP.line=F;APP.odds=null;APP.okey='';NET.match=null;nav('race')}}
 async function prune(){try{const all=await wf('/matches');if(!all)return;const n=Date.now();
 Object.keys(all).filter(k=>{const b=parseInt(k.slice(1),10);return !isNaN(b)&&(b+1)*BUCKET<n-180000}).slice(0,20).forEach(k=>fetch(wurl('/matches/'+k),{method:'DELETE'}).catch(()=>{}))}catch(e){}}
 async function cleanGhosts(){if(!NET.on)return toast('Мир не подключён','bad');
@@ -706,11 +722,19 @@ updateBar();renderWorld();$('wmsg').innerHTML='<b style="color:var(--ac)">Уда
 catch(e){toast('Не удалось почистить','bad')}}
 function submit(o){if(!NET.on||!APP.line||!APP.line.mid)return;S.liveRaces++;if(o.place===0)S.liveWins++;save();
 wput('/matches/'+APP.line.mid+'/results/'+S.pid,{place:o.place+1,t:+(o.mt||0).toFixed(2),at:Date.now()}).catch(()=>{});beat()}
-async function betsLine(){if(!NET.on){if(!APP.line)buildLine();renderBets();return}
+function pinLine(){if(!APP.line)return;APP.pin={mid:APP.line.mid||null,startAt:APP.line.startAt||0,line:APP.line,key:lkey(APP.line),live:APP.line.live}}
+function updatePin(){const el=$('pinbar');if(!el)return;
+if(APP.pin){const L=APP.pin.line;const left=APP.pin.startAt?Math.max(0,APP.pin.startAt-Date.now()):0;
+const t=APP.pin.startAt?(left>0?'старт окна через '+Math.ceil(left/1000)+' с':'окно открыто — можно бежать'):'тренировочный заезд';
+el.className='lock';el.innerHTML='🔒 <b>Состав зафиксирован.</b> Ставки в безопасности — заезд пойдёт ровно с этими участниками, коэффициенты не изменятся.<br><span class="sm2">'+(APP.pin.mid?'матч '+esc(APP.pin.mid)+' · ':'')+t+' · '+L.humans+' живых · '+(LANES-L.humans)+' ботов</span>'}
+else{el.className='free';el.innerHTML='⏳ <b>Предпросмотр состава.</b> Пока ставок нет, состав обновляется сам. <b>Поставь первую ставку — и он зафиксируется</b>, спешить больше не нужно.'}}
+async function betsLine(){
+if(APP.pin||APP.sel){updatePin();return}
+if(!NET.on){if(!APP.line)buildLine();renderBets();return}
 try{const b=bucket(),id='m'+b,sa=(b+1)*BUCKET;const pl=await wf('/matches/'+id+'/players').catch(()=>null);
 const L=toLine(pl||{},id,sa);
 if(!L.racers.some(r=>r.me)){L.racers[0]={id:'you',name:S.zname||'BOBBY',me:1,cos:{...S.cos},parts:myParts(),muts:[...S.mutsOn],armed:{...S.armed}};L.racers.forEach((r,i)=>{r.lane=i;r.stats=cstats(r.parts,r.muts)});L.humans=Math.max(1,L.humans)}
-refund(L);APP.line=L;APP.odds=null;APP.okey='';renderBets()}catch(e){renderBets()}}
+APP.line=L;APP.odds=null;APP.okey='';renderBets()}catch(e){renderBets()}}
 const CH={msgs:{},es:null,poll:null,un:0,last:0,open:0,ready:0};
 function chatStart(){if(!NET.on)return;chatFetch();if(CH.es){CH.es.close();CH.es=null}
 try{CH.es=new EventSource(wurl('/chat'));
@@ -750,7 +774,7 @@ const lcol=i=>['#ff2bd6','#28e0ff','#ffb703','#e5383b','#9d8fc0'][i%5];
 function initRace(){if(!APP.line)buildLine();const L=APP.line,me=L.racers.find(r=>r.me);
 APP.armed=me&&me.armed?{...me.armed}:{...S.armed};
 BOOST.forEach(b=>{if(APP.armed[b.id]&&S.boost[b.id]>0){S.boost[b.id]--;S.armed[b.id]=false}});save();
-buildWorld(L.live?L.seed:L.seed+ri(1,999));R.s=mkState(L,L.live?L.seed:ri(1,1e9));
+buildWorld(L.live?L.seed:L.seed+ri(1,999));R.s=mkState(L,L.seed);
 cam=0;shk=0;pxs=[];lbs=[];tks=[];acc=0;APP.paused=0;
 $('tk').innerHTML='';$('ovr').classList.remove('on');$('ovp').classList.remove('on');
 $('cd').style.display='flex';$('cd').className='';$('cd').textContent='3';
@@ -818,19 +842,28 @@ S.gold+=gold;S.xp+=xp;S.trophies=Math.max(0,S.trophies+tro);S.career.races++;if(
 const me=s.rs.find(r=>r.me),lost=[];
 for(const slot of me.lost){const p=S.installed[slot];if(p){p.dur=0;S.inv.push(p);delete S.installed[slot]}lost.push(SN[slot])}
 for(const sl in S.installed){const p=S.installed[sl];p.dur=clamp(p.dur-ri(3,9),5,100)}
-let bh='',won=0;for(const b of S.bets){const h=hit(b.m,b.s,o),pay=h?Math.floor(b.stake*b.o):0;
-if(h){if(b.cur==='gold')S.gold+=pay;else S.cry+=pay;won+=pay;S.career.won+=pay}
-bh+='<div class="br2 '+(h?'w':'l')+'">'+(h?'✅':'❌')+' '+esc(b.label)+' · '+b.stake+(b.cur==='gold'?'🟡':'💎')+' ×'+b.o+' → '+(h?'+'+pay:'0')+'</div>'}
-S.ledger+=Math.round(S.bets.reduce((a,b)=>a+(b.cur==='gold'?b.stake:0),0)*.07);S.bets=[];
+const bets=S.bets.slice();const tot={gold:{s:0,p:0,n:0,w:0},cry:{s:0,p:0,n:0,w:0}};let bh='';
+for(const b of bets){const h=hit(b.m,b.s,o),pay=h?Math.floor(b.stake*b.o):0,net=pay-b.stake,cs=b.cur==='gold'?'🟡':'💎';
+tot[b.cur].s+=b.stake;tot[b.cur].p+=pay;tot[b.cur].n++;if(h)tot[b.cur].w++;
+if(h){if(b.cur==='gold')S.gold+=pay;else S.cry+=pay;S.career.won+=pay}
+bh+='<div class="br2 '+(h?'w':'l')+'">'+(h?'✅ СЫГРАЛА':'❌ НЕ СЫГРАЛА')+' · <span class="lbl2">'+esc(b.label)+'</span><br>'+
+'<span class="sub">ставка '+b.stake+cs+' × '+b.o.toFixed(2)+'</span> → '+
+(h?'выплата <b>'+pay+cs+'</b> · прибыль <b>+'+net+cs+'</b>':'убыток <b>−'+b.stake+cs+'</b>')+'</div>'}
+if(bets.length){['gold','cry'].forEach(c=>{const t=tot[c];if(!t.n)return;const net=t.p-t.s,cs=c==='gold'?'🟡':'💎';
+bh+='<div class="br2 sum" style="border:1px solid '+(net>=0?'var(--ac)':'var(--bl)')+';color:'+(net>=0?'var(--ac)':'#ff9b9b')+'">ИТОГ '+(c==='gold'?'ЗОЛОТО':'КРИСТАЛЛЫ')+': '+(net>=0?'+':'')+net+cs+
+'<br><span class="sub">ставок '+t.n+' · сыграло '+t.w+' · поставлено '+t.s+cs+' · выплачено '+t.p+cs+'</span></div>'})}
+else bh='<div class="br2" style="color:var(--mu);border:1px dashed var(--ln)">В этом заезде ставок не было.</div>';
+S.ledger+=Math.round(tot.gold.s*.07);S.bets=[];APP.pin=null;
 const nl=league();save();updateBar();if(live)submit(o);
 $('rt').innerHTML=o.ord.map((r,i)=>'<div class="rr p'+(i+1)+(r.me?' me':'')+'"><span class="p">'+(i+1)+'</span><span class="n">'+esc(r.name)+(r.me?' (ТЫ)':(r.bot?' 🤖':' 🟢'))+'</span><span class="t">'+(r.fin?r.ft.toFixed(2)+'с':'DNF')+'</span><span class="pa">'+(r.dist/12).toFixed(1)+'м</span></div>').join('');
+const rwon=tot.gold.p+tot.cry.p;
 $('rw').innerHTML='<span style="color:var(--am)">+'+gold+' 🟡</span><span style="color:var(--cy)">+'+xp+' XP</span><span style="color:'+(tro>=0?'var(--ac)':'var(--bl)')+'">'+(tro>=0?'+':'')+tro+' 🏆</span>'+(live?'<span style="color:var(--ac)">LIVE ×1.35</span>':'')+(nl>lg?'<span style="color:var(--mag)">⬆ '+LG[nl].n+'</span>':'');
 $('rp').innerHTML=lost.length?lost.map(n=>'<span class="pl2">🦴 '+n+' → инвентарь</span>').join(''):'<span style="font-size:11px;color:var(--ac)">✨ Без потерь!</span>';
 $('rb2').innerHTML=bh;$('ovr').classList.add('on');
 if(o.place===0)SFX.win();else if(o.place<3)SFX.coin();else SFX.lose();
-if(won>0)toast('💰 Ставки выплатили +'+fmt(won),'gold');swell(.2);if(!live)buildLine()}
+if(rwon>0)toast('💰 Ставки выплатили '+fmt(rwon),'gold');swell(.2);if(!live)buildLine()}
 function quitRace(f){if(f&&S.bets.length){S.ledger+=S.bets.reduce((a,b)=>a+(b.cur==='gold'?b.stake:0),0);S.bets=[];toast('🚪 Ставки сгорели','bad');save()}
-crowdOff();AU.pat='menu';R.s=null;nav('hub')}
+APP.pin=null;crowdOff();AU.pat='menu';R.s=null;nav('hub')}
 const pv=$('pv'),pc=pv.getContext('2d');pc.imageSmoothingEnabled=false;
 var pulse=0,prevSt=null,sEls=null,wA=5.5,wW=6;
 function renderPrev(now){pc.clearRect(0,0,176,205);const r=rig(S.cos,myParts()),an=$('c-anim').value,fr=Math.floor(now*(an==='run'?10:3))%4;
@@ -873,8 +906,8 @@ $('zn').value=S.zname;$('c-skin').value=S.cos.skin;$('c-shirt').value=S.cos.shir
 $('c-aura').value=+S.cos.aura===1?'1':'0';$('c-decal').value=S.cos.decal;
 const lg=league();$('lgn').textContent=LG[lg].n;$('lgn').style.color=LG[lg].c;$('lgi').textContent=LG[lg].i;
 $('lv').textContent=level();$('tr').textContent=S.trophies;$('xp').style.width=(S.xp%250)/250*100+'%';
-$('rb').textContent=NET.on?'🏁 FIND LIVE RACE':'🏁 ЗАЕЗД (ТРЕНИРОВКА)';
-const c=counts();$('rm').innerHTML=NET.on?('<b style="color:var(--ac)">'+c.on+' гонщиков онлайн</b> · боты только на пустых дорожках'):'Мир не подключён — <b style="color:var(--am)">тренировка с ботами</b>';
+$('rb').textContent=APP.pin?'🏁 БЕЖЬ ЗАФИКСИРОВАННЫЙ ЗАЕЗД':(NET.on?'🏁 FIND LIVE RACE':'🏁 ЗАЕЗД (ТРЕНИРОВКА)');
+const c=counts();$('rm').innerHTML=APP.pin?'<b style="color:var(--ac)">Ставки приняты, состав зафиксирован</b> — жми и беги':(NET.on?('<b style="color:var(--ac)">'+c.on+' гонщиков онлайн</b> · боты только на пустых дорожках'):'Мир не подключён — <b style="color:var(--am)">тренировка с ботами</b>');
 if(S.hint<HINTS.length){$('hint').style.display='flex';$('hintt').innerHTML=HINTS[S.hint]}else $('hint').style.display='none'}
 function findP(u){for(const s in S.installed)if(S.installed[s].uid===u)return S.installed[s];return S.inv.find(x=>x.uid===u)||null}
 function thumb(slot,tier){const c=mk(56,56),x=c.getContext('2d');x.imageSmoothingEnabled=false;const sp=psp(slot,tier,{skin:'#6a9c59',shirt:'#4a3b6b',pants:'#2f2a45',decal:''});
@@ -895,32 +928,34 @@ c.innerHTML='<div style="font-size:32px">'+m.ic+'</div><div class="in" style="co
 else{PACKS.forEach(p=>{const c=document.createElement('div');c.className='ic';
 c.innerHTML='<div style="font-size:32px">💎</div><div class="in">'+fmt(p.c)+' кристаллов</div><div class="id">премиум-валюта</div><button class="btn sm cy buy" data-a="pack" data-k="'+p.k+'">⭐ '+p.p+' Stars</button>';g.appendChild(c)})}}
 function renderBets(){if(!APP.line)buildLine();odds();const L=APP.line;
-$('bn2').innerHTML=L.live?'<b style="color:var(--ac)">ЖИВОЙ состав</b> — реальные люди ближайшего окна. Смена состава = возврат ставок.':'Тренировочный состав — подключи мир для ставок на живых.';
+const open=[];document.querySelectorAll('.mk.open').forEach(e=>open.push(e.id));
+updatePin();
+$('bn2').innerHTML=APP.pin?'Состав зафиксирован под твои ставки. Коэффициенты больше не меняются.':(L.live?'<b style="color:var(--ac)">ЖИВОЙ состав</b> ближайшего окна. Поставь ставку — и он зафиксируется.':'Тренировочный состав. Поставь ставку — и он зафиксируется.');
 $('lu').innerHTML='';L.racers.forEach(r=>{const d=document.createElement('div');d.className='ru'+(r.me?' me':'')+(r.bot?' bot':'');
 const c=mk(34,44),x=c.getContext('2d');x.imageSmoothingEnabled=false;drawZ(x,1,0,rig(r.cos,r.parts),0,{scale:2});d.appendChild(c);
 const i=document.createElement('div');i.innerHTML='<b>'+esc(r.name)+'</b>'+(r.me?' <span style="color:var(--ac)">ТЫ</span>':(r.bot?' 🤖':' 🟢'))+'<div style="color:var(--mu);font-size:9.5px">SPD '+r.stats.speed.toFixed(1)+' · AWR '+Math.round(r.stats.awareness)+' · STB '+Math.round(r.stats.stability)+'</div>';d.appendChild(i);$('lu').appendChild(d)});
-$('mks').innerHTML=MK.map(m=>'<div class="mk" id="mk-'+m.id+'"><button data-a="mk" data-id="'+m.id+'"><span>'+m.t+'</span><span style="color:var(--mu)">▾</span></button><div class="ss">'+m.s(L).map(s=>{const o=APP.odds[m.id][s.id],on=APP.sel&&APP.sel.m===m.id&&APP.sel.s===s.id;
+$('mks').innerHTML=MK.map(m=>'<div class="mk'+(open.indexOf('mk-'+m.id)>=0?' open':'')+'" id="mk-'+m.id+'"><button data-a="mk" data-id="'+m.id+'"><span>'+m.t+'</span><span style="color:var(--mu)">▾</span></button><div class="ss">'+m.s(L).map(s=>{const o=APP.odds[m.id][s.id],on=APP.sel&&APP.sel.m===m.id&&APP.sel.s===s.id;
 return'<button class="sl '+(on?'on':'')+'" data-a="bsel" data-m="'+m.id+'" data-s="'+s.id+'" data-l="'+esc(m.t.replace(/^[^ ]+ /,'')+': '+s.l)+'" data-o="'+o.o+'"><span>'+esc(s.l)+'</span><span class="od">×'+o.o.toFixed(2)+'</span><span class="pp">'+Math.round(o.p*100)+'%</span></button>'}).join('')+'</div></div>').join('');
 $('mcn').textContent=MCS;$('led').textContent=fmt(S.ledger);renderSlip();renderAbs()}
 function renderSlip(){if(APP.sel){$('ssel').innerHTML='<b style="color:var(--bone)">'+esc(APP.sel.label)+'</b> <span style="color:var(--am)">×'+APP.sel.o.toFixed(2)+'</span>';
 $('pay').textContent=fmt(Math.floor((+$('stake').value||0)*APP.sel.o))+(APP.cur==='gold'?' 🟡':' 💎')}else{$('ssel').textContent='Выбери исход…';$('pay').textContent='—'}
 $('cg').classList.toggle('on',APP.cur==='gold');$('cc').classList.toggle('on',APP.cur==='cry')}
-function renderAbs(){$('abs').innerHTML=S.bets.length?S.bets.map((b,i)=>'<div class="ab"><span class="x">'+esc(b.label)+'<br><b style="color:var(--am)">×'+b.o+'</b> · '+b.stake+(b.cur==='gold'?'🟡':'💎')+'</span><button class="btn sm gh" data-a="bcancel" data-i="'+i+'">✕</button></div>').join(''):'Ставок нет.'}
-const HELP={ru:[['🌍 Живые заезды','Жми <b>FIND LIVE RACE</b> — попадаешь в матч с реальными людьми, нажавшими то же в эти секунды. Все видят одну гонку. <b>Боты только на пустых дорожках</b>, помечены 🤖. Живой заезд платит ×1.35.'],
-['💬 Чат','Кнопка 💬 — общий чат всех, кто онлайн. Работает в лобби, в гараже и после финиша. Быстрые фразы в один тап.'],
-['🔄 Круговорот','Гараж → ставки → заезд → ремонт и апгрейд → снова. Каждая деталь меняет цифры сразу.'],
+function renderAbs(){$('abs').innerHTML=S.bets.length?S.bets.map((b,i)=>'<div class="ab"><span class="x">'+esc(b.label)+'<br><b style="color:var(--am)">×'+b.o.toFixed(2)+'</b> · '+b.stake+(b.cur==='gold'?'🟡':'💎')+' → '+fmt(Math.floor(b.stake*b.o))+'</span><button class="btn sm gh" data-a="bcancel" data-i="'+i+'">✕</button></div>').join(''):'Ставок нет.'}
+const HELP={ru:[['🌍 Живые заезды','Жми <b>FIND LIVE RACE</b> — попадаешь в матч с реальными людьми. Все видят одну гонку. <b>Боты только на пустых дорожках</b>, помечены 🤖. Живой заезд платит ×1.35.'],
+['🔒 Фиксация ставок','Как только ты поставил первую ставку, состав и коэффициенты <b>фиксируются</b>. Спешить не нужно: заезд пойдёт ровно с этими участниками, ставки не отменятся. Снять фиксацию можно кнопкой с возвратом.'],
+['🎟 Итоги ставок','После финиша видно каждую ставку: сыграла или нет, ставка, коэффициент, выплата и чистая прибыль или убыток, плюс итог отдельно по золоту и кристаллам.'],
+['💬 Чат','Кнопка 💬 — общий чат всех, кто онлайн. Работает в лобби, в гараже и после финиша.'],
 ['📊 Характеристики','<div style="display:grid;grid-template-columns:22px 96px 1fr;gap:4px 7px;margin-top:5px">'+SM.map(m=>'<span>'+m.i+'</span><b style="font-family:var(--d);font-size:10.5px">'+m.n+'</b><span style="color:var(--mu);font-size:10.5px">'+m.ru+'</span>').join('')+'</div>'],
-['🔩 Детали','12 слотов, 5 тиров, уровни +1…+5 (+12% каждый). Прочность −3–9% за гонку, отвалившаяся возвращается сломанной. Апгрейд 90/80/70/60%, провал −25%. Кристаллы дают гарантию.'],
-['💰 Ставки','9 рынков, коэффициенты из 160 симуляций, комиссия 7%. Смена состава = автоматический возврат.'],
+['🔩 Детали','12 слотов, 5 тиров, уровни +1…+5 (+12% каждый). Прочность −3–9% за гонку. Апгрейд 90/80/70/60%, провал −25%. Кристаллы дают гарантию.'],
 ['💎 Оплата','Кристаллы за Telegram Stars. Если платёж не проходит — игра покажет причину и даст кнопку «открыть счёт в чате». Владелец бота обычно не может платить своему же боту.'],
 ['☁️ Облако','Внутри Telegram прогресс синхронизируется между телефоном и ПК автоматически.']],
-en:[['🌍 Live races','Press <b>FIND LIVE RACE</b> — you join real people who pressed it in the same seconds. Everyone sees the same race. <b>Bots only fill empty lanes</b>, marked 🤖. Live pays ×1.35.'],
-['💬 Chat','💬 opens one shared chat for everyone online. Works in lobby, garage and after the finish.'],
-['🔄 Loop','Garage → bets → race → repair and upgrade → repeat.'],
+en:[['🌍 Live races','Press <b>FIND LIVE RACE</b> — you join real people. Everyone sees the same race. <b>Bots only fill empty lanes</b>, marked 🤖. Live pays ×1.35.'],
+['🔒 Bet lock','Your first bet <b>locks the lineup and odds</b>. No rush: the race runs with exactly these runners and bets are never cancelled. Unlock with a refund button.'],
+['🎟 Bet results','After the finish every bet is shown: won or lost, stake, odds, payout and net profit or loss, plus totals per currency.'],
+['💬 Chat','💬 opens one shared chat for everyone online.'],
 ['📊 Stats','<div style="display:grid;grid-template-columns:22px 96px 1fr;gap:4px 7px;margin-top:5px">'+SM.map(m=>'<span>'+m.i+'</span><b style="font-family:var(--d);font-size:10.5px">'+m.n+'</b><span style="color:var(--mu);font-size:10.5px">'+m.en+'</span>').join('')+'</div>'],
 ['🔩 Parts','12 slots, 5 tiers, levels +1…+5 (+12% each). Durability −3–9% per race. Upgrades 90/80/70/60%, fail −25%.'],
-['💰 Bets','9 markets, 160 simulations, 7% fee. Roster change = refund.'],
-['💎 Payment','Crystals for Telegram Stars. If payment fails the game shows why and offers a chat fallback. Bot owners usually cannot pay their own bot.'],
+['💎 Payment','Crystals for Telegram Stars. If payment fails the game shows why and offers a chat fallback.'],
 ['☁️ Cloud','Inside Telegram progress syncs across devices automatically.']]};
 function renderHelp(){$('hlt').textContent=S.hl==='ru'?'📖 Инструкция':'📖 Guide';
 $('hru').classList.toggle('on',S.hl==='ru');$('hen').classList.toggle('on',S.hl==='en');
@@ -934,7 +969,8 @@ function diag(){const l=STARS_LINKS.p100,ok=v=>'<span class="ok">✅ '+v+'</span
 $('diag').innerHTML=[IN_TG?ok('Мост Telegram поднят'):wn('Обычный браузер — оплата тестовая'),
 (l&&l.indexOf('__')<0&&l.length>10)?ok('Ссылки Stars настоящие'):no('Ссылки Stars — заглушки'),
 S.db?(NET.on?ok('Мир подключён'):no('Адрес есть, соединения нет')):wn('Адрес базы пуст — только тренировка'),
-S.name?ok('Имя: '+esc(S.name)):wn('Имя не задано'),'ID: '+esc(S.pid),clAv()?ok('Облако доступно'):wn('Облако только внутри Telegram')].join('<br>')}
+S.name?ok('Имя: '+esc(S.name)):wn('Имя не задано'),'ID: '+esc(S.pid),
+APP.pin?ok('Состав зафиксирован под ставки'):wn('Фиксации нет'),clAv()?ok('Облако доступно'):wn('Облако только внутри Telegram')].join('<br>')}
 function renderSet(){$('s1').textContent=S.set.sound?'ON':'OFF';$('s2').textContent=S.set.music?'ON':'OFF';$('s3').textContent=S.set.shake?'ON':'OFF';$('s4').value=S.set.diff;
 $('shl').value=shareLink();diag();clSt(CL.st,CL.st==='ok'?'синхронизировано':'локально');
 $('car').innerHTML=[['Заездов',S.career.races],['Побед',S.career.wins],['Живых заездов',S.liveRaces],['Живых побед',S.liveWins],['Частей потеряно',S.career.parts],['Поставлено',fmt(S.career.wager)],['Выиграно',fmt(S.career.won)],['🏦 Комиссия',fmt(S.ledger)]].map(r=>'<div>'+r[0]+'<br><b>'+r[1]+'</b></div>').join('')}
@@ -946,7 +982,7 @@ function nav(s){APP.scr=s;document.querySelectorAll('.scr').forEach(x=>x.classLi
 $('title').classList.remove('on');$('bar').style.display='flex';
 if(s==='hub'){$('s-hub').classList.add('on');renderHub();AU.pat='menu'}
 else if(s==='shop'){$('s-shop').classList.add('on');renderShop();AU.pat='menu'}
-else if(s==='bets'){$('s-bets').classList.add('on');betsLine();AU.pat='menu';APP.bt=setInterval(()=>{if(APP.scr==='bets')betsLine()},5000)}
+else if(s==='bets'){$('s-bets').classList.add('on');betsLine();AU.pat='menu';APP.bt=setInterval(()=>{if(APP.scr==='bets')betsLine()},4000)}
 else if(s==='lobby'){$('s-lobby').classList.add('on');AU.pat='menu'}
 else if(s==='race'){$('s-race').classList.add('on');initRace()}back()}
 function shareLink(){return S.shl&&/^https:\/\/t\.me\//.test(S.shl)?S.shl:'https://t.me/'+BOT_USERNAME}
@@ -970,7 +1006,9 @@ buildLine();nav('hub');SFX.click();hap('light');toast('🧟 Добро пожа�
 hub(){if(APP.scr==='race')return;nav('hub')},
 reshub(){crowdOff();AU.pat='menu';R.s=null;nav('hub')},
 shop(){nav('shop')},bets(){nav('bets')},
-race(){audio();if(NET.on)queue();else{buildLine();nav('race')}SFX.click()},
+race(){audio();
+if(APP.pin){APP.line=APP.pin.line;APP.odds=null;APP.okey='';nav('race');SFX.click();return}
+if(NET.on)queue();else{if(!S.bets.length||!APP.line)buildLine();nav('race')}SFX.click()},
 hintx(){S.hint++;save();renderHub()},
 chat(){audio();openChat()},send(){const i=$('cin');chatSend(i.value);i.value=''},quick(e){chatSend(e.dataset.t)},
 world(){$('wurl').value=S.db||'';renderWorld();openM('m-world')},
@@ -993,7 +1031,7 @@ music(){S.set.music=!S.set.music;save();if(AU.mg)AU.mg.gain.value=S.set.music?1:
 shake(){S.set.shake=!S.set.shake;save();renderSet()},
 push(){if(!clAv())return toast('Только внутри Telegram','bad');clPush(0)},
 async pull(){if(!clAv())return toast('Только внутри Telegram','bad');clSt('busy','загружаю…');const d=await clPull();
-if(!d){clSt('err','пусто');return toast('В облаке пусто','bad')}S=d;prevSt=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+if(!d){clSt('err','пусто');return toast('В облаке пусто','bad')}S=d;prevSt=null;APP.pin=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 pcache.clear();buildLine();closeM();nav('hub');connect(1);clSt('ok','загружено');SFX.up();toast('☁️ Загружено','acid')},
 invite(){const l=shareLink(),t=new Date().toDateString();let rw=0;if(S.shDate!==t){S.shDate=t;rw=500;S.gold+=rw;save();updateBar()}
 const tx='🧟 Dead Heat — zombie sprint racing. Ставь на части тела. Живой мультиплеер:';
@@ -1050,15 +1088,20 @@ cur(e){APP.cur=e.dataset.c;renderSlip()},
 place(){if(!APP.sel)return toast('Выбери исход','bad');const st=Math.floor(+$('stake').value||0);if(st<10)return toast('Минимум 10','bad');
 const bal=APP.cur==='gold'?S.gold:S.cry;if(st>bal)return toast('Мало средств','bad');
 if(APP.cur==='gold')S.gold-=st;else S.cry-=st;S.career.wager+=st;
-S.bets.push({...APP.sel,stake:st,cur:APP.cur,lk:lkey(APP.line)});APP.sel=null;save();updateBar();renderBets();SFX.coin();hap('light');toast('🎟 Ставка принята')},
-bcancel(e){const b=S.bets[+e.dataset.i];if(!b)return;if(b.cur==='gold')S.gold+=b.stake;else S.cry+=b.stake;S.bets.splice(+e.dataset.i,1);save();updateBar();renderBets();toast('Возврат')},
-newline(){S.bets.forEach(b=>{if(b.cur==='gold')S.gold+=b.stake;else S.cry+=b.stake});if(S.bets.length)toast('Ставки возвращены');S.bets=[];save();updateBar();
+S.bets.push({...APP.sel,stake:st,cur:APP.cur,lk:lkey(APP.line)});APP.sel=null;pinLine();
+save();updateBar();renderBets();SFX.coin();hap('light');toast('🎟 Ставка принята · состав зафиксирован 🔒','acid')},
+bcancel(e){const b=S.bets[+e.dataset.i];if(!b)return;if(b.cur==='gold')S.gold+=b.stake;else S.cry+=b.stake;
+S.bets.splice(+e.dataset.i,1);if(!S.bets.length)APP.pin=null;save();updateBar();renderBets();toast('Возврат')},
+newline(){S.bets.forEach(b=>{if(b.cur==='gold')S.gold+=b.stake;else S.cry+=b.stake});
+if(S.bets.length)toast('Ставки возвращены, фиксация снята');S.bets=[];APP.pin=null;APP.sel=null;save();updateBar();
 if(NET.on)betsLine();else{buildLine();renderBets()}SFX.click()},
 speed(){APP.speed=APP.speed===1?2:1;$('spb').textContent='⏩ ×'+APP.speed},
 pause(){if(!R.s||R.s.done)return;if(APP.line&&APP.line.live)return toast('Живой заезд нельзя паузить','bad');APP.paused=1;$('ovp').classList.add('on');if(AU.cwg)AU.cwg.gain.value=.015;back()},
 resume(){APP.paused=0;$('ovp').classList.remove('on');if(AU.cwg)AU.cwg.gain.value=.045;back()},
 restart(){if(APP.scr!=='race')return;$('ovp').classList.remove('on');
-if(APP.line&&APP.line.live){crowdOff();R.s=null;if(NET.on)queue();else{buildLine();nav('race')}return}initRace();toast('🔁 Заново')},
+if(APP.pin){APP.line=APP.pin.line;initRace();toast('🔁 Тот же заезд заново');return}
+if(APP.line&&APP.line.live){crowdOff();R.s=null;if(NET.on)queue();else{buildLine();nav('race')}return}
+buildLine();initRace();toast('🔁 Новый тренировочный состав')},
 quit(){if(R.s&&!R.s.done&&S.bets.length)quitRace(1);else quitRace(0)},
 again(){crowdOff();R.s=null;if(NET.on)queue();else{buildLine();nav('race')}},
 rand(){S.cos.skin=pick(['#6a9c59','#7ba05b','#5d8a6e','#8aa06a','#9c5959']);S.cos.shirt=pick(['#4a3b6b','#6b3b3b','#3b5a6b','#5a6b3b','#e5383b']);
@@ -1087,7 +1130,7 @@ else if(id==='c-decal'){S.cos.decal=e.target.value;pcache.clear();save()}
 else if(id==='fs'||id==='ft')renderShop();
 else if(id==='s4'){S.set.diff=+e.target.value;save()}
 else if(id==='impf'){const f=e.target.files[0];if(!f)return;const r=new FileReader();
-r.onload=()=>{try{const d=JSON.parse(r.result);if(d.v!==2)throw 0;S=norm(d);prevSt=null;save();closeM();buildLine();nav('hub');connect(1);toast('📂 Загружено','acid')}catch(x){toast('Неверный файл','bad')}};r.readAsText(f);e.target.value=''}});
+r.onload=()=>{try{const d=JSON.parse(r.result);if(d.v!==2)throw 0;S=norm(d);prevSt=null;APP.pin=null;save();closeM();buildLine();nav('hub');connect(1);toast('📂 Загружено','acid')}catch(x){toast('Неверный файл','bad')}};r.readAsText(f);e.target.value=''}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&APP.scr==='title'){A.enter();return}
 if(e.key==='Enter'&&CH.open){A.send();return}
 if(e.key==='Escape'){if(APP.scr==='race'&&R.s&&!R.s.done){APP.paused?A.resume():A.pause()}else closeM()}});
@@ -1100,7 +1143,7 @@ if(TGU&&!S.name)$('pn').value=(TGU.first_name||'').slice(0,14)}
 if(S.name){$('pn').value=S.name;$('eb').innerHTML='🏁 Продолжить как '+S.name}
 (async()=>{if(!clAv())clSt('off','локально');
 else{clSt('busy','проверяю облако…');$('sync').textContent='☁️ проверяю облако…';const d=await clPull();
-if(d&&(d._ts||0)>(S._ts||0)){S=d;prevSt=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pcache.clear();
+if(d&&(d._ts||0)>(S._ts||0)){S=d;prevSt=null;APP.pin=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pcache.clear();
 if(S.name){$('pn').value=S.name;$('eb').innerHTML='🏁 Продолжить как '+S.name}clSt('ok','загружено');$('sync').textContent='☁️ прогресс из облака'}
 else{const ok=await clPush(1);clSt(ok?'ok':'err',ok?'синхронизировано':'ошибка');$('sync').textContent=ok?'☁️ синхронизировано':''}}
 if(WORLD_DB)S.db=WORLD_DB;
