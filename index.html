@@ -1,19 +1,20 @@
 <!DOCTYPE html>
 <!--
 ОБРАЩЕНИЕ К ИИ. КОММЕНТАРИЙ НЕ УДАЛЯТЬ.
-[ФАЙЛ]: Dead Heat v7 — ЕДИНЫЙ файл игры. Заменяет все предыдущие версии и вспомогательные файлы.
-[ИСПРАВЛЕНО v7]: SDK Telegram возвращён (реальная оплата); регистрация только после входа
-  (призраки RACER не создаются); pid=tg<id> внутри Telegram (один человек=один аккаунт);
-  уникальность имени; SSE patch с подпутями + своё присутствие сразу (онлайн не врёт);
-  чистка призраков одной кнопкой; автоимя из Telegram; брендинг Dead Heat;
-  при failed — понятная причина + обход «оплатить в чате»; самодиагностика в настройках.
-[СОХРАНЕНО]: 12 слотов, 5 тиров, уровни, прочность, риск-апгрейды, 6 характеристик с дельтами,
-  магазин, 9 рынков ставок (MC 160, HOUSE .93), лиги, XP, дейлики, реклама, приглашение,
-  CloudStorage, справка RU/EN, карточка PNG, живой мультиплеер, чат.
-[ЗАПРЕТ]: не создавать вспомогательных файлов. Всё внутри этого файла.
-[ПРАВИЛО СИНХРОНИЗАЦИИ]: любое изменение обновляет этот комментарий.
+[ФАЙЛ]: Dead Heat v8 — ЕДИНЫЙ файл игры. Слияние двух последних версий по согласованному списку.
+[ВЗЯТО ИЗ v7]: SDK Telegram (реальная оплата), панель причин отказа + обход через чат,
+  регистрация только после входа, учёт своего онлайна, pid=tg<id>, автоимя из Telegram,
+  самодиагностика, чистка призраков, заезды/победы в лидерборде, брендинг Dead Heat.
+[ВОЗВРАЩЕНО ИЗ v6]: поле адреса базы + Connect/Disconnect, обучающие подсказки,
+  рабочая кнопка Hub на результатах, центрированный логотип с кровяной фишкой,
+  трёхслойный звук клетки, Q=0.6 у трибун, AWR в составе ставок, нормальная ширина селектов.
+[ПОЧИНЕНО СВЕРХ]: лидерборд и чат перерисовываются только при открытом окне; один heartbeat;
+  онлайн не больше общего числа; чистка не трогает реальных новичков; мёртвый код удалён.
+[ВЛАДЕЛЕЦ]: чтобы мир подключался у ВСЕХ сам — впиши адрес базы в const WORLD_DB ниже.
+  Поле в окне «Мир» подключает только твой браузер, но выдаёт готовую строку для вставки.
+[ПРАВИЛО СИНХРОНИЗАЦИИ]: любое изменение обновляет этот комментарий. Никаких вспомогательных файлов.
 -->
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -31,7 +32,8 @@ h2,h3,.dsp{font-family:var(--d);font-weight:700;text-transform:uppercase;letter-
 h2{font-size:17px;color:var(--mag);text-shadow:0 0 12px rgba(255,43,214,.6)}
 h3{font-size:11.5px;color:var(--cy);margin-bottom:8px}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
-input,select{font:inherit;color:var(--tx);background:var(--b1);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;outline:none;width:100%}
+input,select{font:inherit;color:var(--tx);background:var(--b1);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;outline:none}
+input.full{width:100%}
 input:focus,select:focus{border-color:var(--cy)}
 input[type=color]{padding:2px;width:42px;height:30px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 15px;border-radius:10px;font-family:var(--d);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;color:#fff;background:linear-gradient(135deg,var(--mag),#7a1fff);box-shadow:0 0 15px rgba(255,43,214,.34);transition:.12s}
@@ -62,14 +64,18 @@ input[type=color]{padding:2px;width:42px;height:30px}
 .wrap{max-width:1300px;margin:0 auto}
 .grid{display:grid;grid-template-columns:285px 1fr 325px;gap:14px;align-items:start}
 .card{background:linear-gradient(180deg,var(--p),rgba(26,17,48,.65));border:1px solid var(--ln);border-radius:13px;padding:15px;box-shadow:0 8px 28px rgba(0,0,0,.4);margin-bottom:13px}
+.hint{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,rgba(40,224,255,.12),rgba(255,43,214,.12));border:1px solid var(--cy);border-radius:10px;padding:9px 12px;margin-bottom:13px;font-size:12px}
+.hint b{color:var(--cy)}
 #title{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:radial-gradient(1000px 600px at 50% 20%,#241740,#08060f 70%)}
 #title.on{display:flex}
 #title .city{position:absolute;bottom:0;left:0;right:0;height:36%;opacity:.5;background:linear-gradient(180deg,transparent,#0d0a18),repeating-linear-gradient(90deg,#171029 0 40px,#1d1433 40px 70px,#120b22 70px 120px)}
-#big{width:min(660px,94vw);filter:drop-shadow(0 0 14px var(--mag)) drop-shadow(0 0 36px rgba(122,31,255,.7));z-index:2;animation:fk 6s infinite}
+#big{width:min(600px,94vw);filter:drop-shadow(0 0 14px var(--mag)) drop-shadow(0 0 36px rgba(122,31,255,.7));z-index:2;animation:fk 6s infinite}
 @keyframes fk{0%,88%,92%,96%,100%{opacity:1}90%{opacity:.5}94%{opacity:.75}}
-#big text{font-family:var(--d);font-weight:900;font-size:58px;fill:#fff;letter-spacing:4px}
+#big text{font-family:var(--d);font-weight:900;font-size:56px;fill:#fff;letter-spacing:5px}
 #big .drop{fill:var(--bl);animation:dp 5s infinite}
-@keyframes dp{0%,40%{transform:translateY(0);opacity:0}48%{opacity:1}66%,84%{transform:translateY(30px);opacity:1}94%,100%{opacity:0}}
+#big .pool{fill:var(--bl);transform-origin:280px 100px;animation:pl 5s infinite}
+@keyframes dp{0%,34%{transform:translateY(0);opacity:0}42%{opacity:1}62%,86%{transform:translateY(46px);opacity:1}94%,100%{opacity:0}}
+@keyframes pl{0%,60%{transform:scaleX(0);opacity:0}70%{transform:scaleX(.5);opacity:.9}86%{transform:scaleX(1);opacity:.9}96%,100%{transform:scaleX(1);opacity:0}}
 .tsub{font-family:var(--d);letter-spacing:.3em;color:var(--cy);font-size:11px;text-transform:uppercase;z-index:2;text-align:center}
 .tbox{display:flex;flex-direction:column;gap:11px;align-items:center;z-index:2;width:min(300px,90vw)}
 .tnote{color:var(--mu);font-size:11px;max-width:430px;text-align:center;z-index:2;padding:0 12px}
@@ -136,14 +142,14 @@ input[type=color]{padding:2px;width:42px;height:30px}
 .shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:11px}
 .ic{background:linear-gradient(180deg,var(--p),var(--b1));border:1px solid var(--ln);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:6px}
 .ic:hover{border-color:var(--cy)}.ic.bm{border-color:var(--b2);background:linear-gradient(180deg,rgba(141,8,1,.2),var(--b1))}
-.ic canvas{width:54px;height:54px;image-rendering:pixelated;background:var(--b1);border-radius:8px;border:1px solid var(--ln)}
+.ic canvas{width:56px;height:56px;image-rendering:pixelated;background:var(--b1);border-radius:8px;border:1px solid var(--ln)}
 .ic .in{font-weight:700;font-size:12px}.ic .id{font-size:10px;color:var(--mu)}.ic .buy{margin-top:auto}
 .pr{font-family:var(--d);font-weight:700;font-size:11.5px}.pr.g{color:var(--am)}.pr.c{color:var(--cy)}
 .bg{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start}
 .lu{display:flex;gap:7px;overflow-x:auto;padding-bottom:7px;margin-bottom:11px}
 .ru{flex:0 0 auto;display:flex;gap:7px;align-items:center;background:var(--p2);border:1px solid var(--ln);border-radius:9px;padding:6px 10px;font-size:10.5px}
 .ru.me{border-color:var(--ac)}.ru.bot{opacity:.72;border-style:dashed}
-.ru canvas{width:32px;height:42px;image-rendering:pixelated}
+.ru canvas{width:34px;height:44px;image-rendering:pixelated}
 .mk{border:1px solid var(--ln);border-radius:10px;margin-bottom:8px;overflow:hidden;background:var(--p)}
 .mk>button{width:100%;display:flex;justify-content:space-between;padding:10px 12px;font-family:var(--d);font-size:11px;font-weight:700;text-transform:uppercase;color:var(--bone)}
 .mk .ss{display:none;padding:0 9px 9px;gap:5px;flex-wrap:wrap}.mk.open .ss{display:flex}
@@ -194,6 +200,12 @@ input[type=color]{padding:2px;width:42px;height:30px}
 .diag .ok{color:var(--ac)}.diag .no{color:#ff9b9b}.diag .wn{color:var(--am)}
 .fail{background:rgba(229,56,59,.1);border:1px solid var(--bl);border-radius:10px;padding:11px;font-size:11.5px;margin-top:10px;line-height:1.55}
 .fail b{color:#ff9b9b}
+details.owner{background:var(--b1);border:1px dashed var(--ln);border-radius:10px;padding:10px 12px;margin-top:11px}
+details.owner summary{cursor:pointer;font-family:var(--d);font-size:10.5px;color:var(--mu);text-transform:uppercase}
+.steps{counter-reset:s;list-style:none;font-size:11.5px;margin:9px 0 0}
+.steps li{counter-increment:s;position:relative;padding:6px 0 6px 28px;border-bottom:1px dashed rgba(58,42,94,.5)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:20px;height:20px;border-radius:50%;background:var(--p2);border:1px solid var(--cy);color:var(--cy);display:flex;align-items:center;justify-content:center;font-family:var(--d);font-size:10px;font-weight:700}
+code{background:var(--b1);border:1px solid var(--ln);border-radius:4px;padding:1px 5px;font-size:10.5px;color:var(--cy);font-family:var(--d);word-break:break-all}
 @media(max-width:1020px){.grid{grid-template-columns:1fr 1fr}.grid>.c3{grid-column:1/-1}.bg{grid-template-columns:1fr}}
 @media(max-width:680px){.grid{grid-template-columns:1fr}.scr{padding:11px}#bar{gap:7px;padding:6px 9px}.tb{font-size:11px}#hp{font-size:15px}#mm{display:none}.rc .btn{padding:8px 10px;font-size:10px}}
 </style>
@@ -220,171 +232,191 @@ input[type=color]{padding:2px;width:42px;height:30px}
 
 <div id="title" class="on">
 <div class="city"></div>
-<svg id="big" viewBox="0 0 620 110"><text x="14" y="72">DEAD</text><text x="250" y="72">HEAT</text><circle class="drop" cx="238" cy="30" r="5"/></svg>
+<svg id="big" viewBox="0 0 560 120">
+<text x="280" y="70" text-anchor="middle">DEAD HEAT</text>
+<circle class="drop" cx="280" cy="34" r="5"/>
+<ellipse class="pool" cx="280" cy="100" rx="46" ry="5"/>
+</svg>
 <div class="tsub">Zombie Sprint · Race &amp; Bet</div>
 <div class="tbox">
-<input id="pn" maxlength="14" placeholder="YOUR RACER NAME">
+<input id="pn" class="full" maxlength="14" placeholder="YOUR RACER NAME">
 <button class="btn big" data-a="enter" id="eb">🏁 Enter the track</button>
 <div id="sync"></div>
 </div>
-<div class="tnote">Zombies sprint 100m. Body parts fall off. Bet on which one. Race real people — bots only fill empty lanes.</div>
+<div class="tnote">Зомби бегут 100 м. Части тела отваливаются. Ставь на какую. Гонки с живыми людьми — боты только на пустых дорожках.</div>
 </div>
 
-<div class="scr" id="s-hub"><div class="wrap"><div class="grid">
+<div class="scr" id="s-hub"><div class="wrap">
+<div class="hint" id="hint" style="display:none"><span id="hintt"></span><button class="btn sm gh" data-a="hintx" style="margin-left:auto">Понял ✕</button></div>
+<div class="grid">
 <div>
 <div class="card">
 <div class="row" style="margin:0 0 9px"><span style="font-size:20px" id="lgi">🥉</span><div><div class="dsp" id="lgn" style="font-size:13px">BRONZE</div><div style="font-size:9.5px;color:var(--mu)">LVL <b id="lv" style="color:var(--cy)">1</b> · 🏆 <span id="tr">0</span></div></div></div>
 <div class="barw" style="margin-bottom:11px"><i id="xp" style="width:0%;background:linear-gradient(90deg,var(--cy),var(--mag))"></i></div>
-<h3>📊 Performance</h3><div class="note">Every part changes these bars <b>instantly</b>.</div>
+<h3>📊 Характеристики</h3><div class="note">Каждая деталь меняет полоски <b>мгновенно</b>.</div>
 <div id="stats"></div>
-<h3 style="margin-top:13px">🧪 Armed</h3><div id="armed" style="font-size:10.5px;color:var(--mu)">Nothing armed.</div>
+<h3 style="margin-top:13px">🧪 Заряжено</h3><div id="armed" style="font-size:10.5px;color:var(--mu)">Ничего.</div>
 <div id="muts"></div>
-<h3 style="margin-top:13px">🩹 Condition</h3><div style="font-size:10.5px;color:var(--mu)" id="dur"></div>
-<button class="btn am sm" data-a="repairall" style="margin-top:8px">💎 Full repair</button>
+<h3 style="margin-top:13px">🩹 Состояние</h3><div style="font-size:10.5px;color:var(--mu)" id="dur"></div>
+<button class="btn am sm" data-a="repairall" style="margin-top:8px">💎 Полный ремонт</button>
 </div>
 </div>
 <div>
 <div class="card">
-<h3>🧟 <input id="zn" maxlength="14" style="width:160px;padding:4px 7px;font-family:var(--d);font-weight:700;display:inline-block"></h3>
+<h3>🧟 <input id="zn" maxlength="14" style="width:160px;padding:4px 7px;font-family:var(--d);font-weight:700"></h3>
 <canvas id="pv" width="176" height="205"></canvas>
 <div class="note" id="weave"></div>
 <div class="row">
-<label>Skin<input type="color" id="c-skin"></label>
-<label>Shirt<input type="color" id="c-shirt"></label>
-<label>Pants<input type="color" id="c-pants"></label>
-<label>Aura<select id="c-aura"><option value="0">Off</option><option value="1">On</option></select></label>
-<label>Decal<select id="c-decal"><option value="">None</option><option value="BC">BC</option><option value="NF">NF</option><option value="MO">MO</option><option value="66">66</option></select></label>
-<label>Pose<select id="c-anim"><option value="idle">Idle</option><option value="run" selected>Run</option><option value="crawl">Crawl</option></select></label>
+<label>Кожа<input type="color" id="c-skin"></label>
+<label>Рубаха<input type="color" id="c-shirt"></label>
+<label>Штаны<input type="color" id="c-pants"></label>
+<label>Аура<select id="c-aura"><option value="0">нет</option><option value="1">есть</option></select></label>
+<label>Наклейка<select id="c-decal"><option value="">нет</option><option value="BC">BC</option><option value="NF">NF</option><option value="MO">MO</option><option value="66">66</option></select></label>
+<label>Поза<select id="c-anim"><option value="idle">стоит</option><option value="run" selected>бежит</option><option value="crawl">ползёт</option></select></label>
 </div>
-<div class="row"><button class="btn cy sm" data-a="rand">🎲 Random</button><button class="btn gh sm" data-a="reset">Reset</button><button class="btn am sm" data-a="card">📸 Card</button></div>
+<div class="row"><button class="btn cy sm" data-a="rand">🎲 Случайно</button><button class="btn gh sm" data-a="reset">Сброс</button><button class="btn am sm" data-a="card">📸 Карточка</button></div>
 </div>
 </div>
 <div class="c3">
 <div class="card">
 <button class="btn big ac" data-a="race" id="rb">🏁 FIND LIVE RACE</button>
 <div class="note" id="rm" style="text-align:center;margin-top:6px"></div>
-<button class="btn big cy" data-a="chat" style="margin:8px 0">💬 Track chat</button>
-<div class="row" style="margin:8px 0"><button class="btn sm" data-a="shop" style="flex:1">🛒 Shop</button><button class="btn sm cy" data-a="bets" style="flex:1">💰 Bets</button><button class="btn sm am" data-a="world" style="flex:1">🌍 World</button></div>
-<div class="row" style="margin:0 0 9px"><button class="btn sm gh" data-a="daily" style="flex:1">🎁 Daily</button><button class="btn sm gh" data-a="ad" style="flex:1">📺 +150🟡</button></div>
-<button class="btn big cy" data-a="invite" style="margin-bottom:10px">👥 Invite · +500🟡</button>
-<h3>🔩 Body slots</h3><div class="sg" id="slots"></div><div id="det"></div>
+<button class="btn big cy" data-a="chat" style="margin:8px 0">💬 Чат трассы</button>
+<div class="row" style="margin:8px 0"><button class="btn sm" data-a="shop" style="flex:1">🛒 Магазин</button><button class="btn sm cy" data-a="bets" style="flex:1">💰 Ставки</button><button class="btn sm am" data-a="world" style="flex:1">🌍 Мир</button></div>
+<div class="row" style="margin:0 0 9px"><button class="btn sm gh" data-a="daily" style="flex:1">🎁 Дейлик</button><button class="btn sm gh" data-a="ad" style="flex:1">📺 +150🟡</button></div>
+<button class="btn big cy" data-a="invite" style="margin-bottom:10px">👥 Пригласить · +500🟡</button>
+<h3>🔩 Слоты тела</h3><div class="sg" id="slots"></div><div id="det"></div>
 </div>
 </div>
 </div></div></div>
 
 <div class="scr" id="s-lobby"><div class="wrap" style="max-width:600px;text-align:center">
-<div class="card"><h2 style="margin-bottom:6px">🌍 Live matchmaking</h2>
-<div id="ls" style="font-family:var(--d);font-size:11px;color:var(--cy);letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px">searching…</div>
+<div class="card"><h2 style="margin-bottom:6px">🌍 Поиск живого заезда</h2>
+<div id="ls" style="font-family:var(--d);font-size:11px;color:var(--cy);letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px">ищем…</div>
 <div id="lc" style="font-family:var(--d);font-size:clamp(52px,13vw,88px);font-weight:900;color:var(--ac);text-shadow:0 0 22px rgba(141,255,58,.7),3px 3px 0 #000;line-height:1">--</div>
-<div class="note" style="text-align:center;margin:8px 0 11px">Empty lanes get bots at the green light. Everyone sees the same race.</div>
+<div class="note" style="text-align:center;margin:8px 0 11px">Пустые дорожки займут боты. Все участники видят одну и ту же гонку.</div>
 <div id="lr"></div>
-<div class="rc" style="margin-top:13px"><button class="btn cy" data-a="chat">💬 Chat</button><button class="btn rd" data-a="lcancel">✕ Cancel</button><button class="btn gh" data-a="lsolo">🤖 Train</button></div>
+<div class="rc" style="margin-top:13px"><button class="btn cy" data-a="chat">💬 Чат</button><button class="btn rd" data-a="lcancel">✕ Отмена</button><button class="btn gh" data-a="lsolo">🤖 Тренировка</button></div>
 <div class="note" id="lm" style="text-align:center;margin-top:9px"></div>
 </div></div></div>
 
 <div class="scr" id="s-race"><div class="wrap" style="max-width:1160px">
 <div id="stage"><canvas id="cv" width="480" height="300"></canvas>
 <div class="hud" id="hp">P–</div><div class="hud" id="mm"><span class="f">🏁</span></div>
-<div class="hud" id="hr"><b id="hs">0</b> km/h<br><span id="ht">0.00s</span><br><span id="hpa">PATH 100%</span></div>
+<div class="hud" id="hr"><b id="hs">0</b> км/ч<br><span id="ht">0.00с</span><br><span id="hpa">ПУТЬ 100%</span></div>
 <div id="tk"></div><div id="cd"></div>
-<div class="ov" id="ovr"><div class="ob"><h2>🏆 Results</h2><div id="rt"></div>
-<div style="font-size:9px;color:var(--mu);text-align:center;margin-top:3px">path = meters actually run</div>
+<div class="ov" id="ovr"><div class="ob"><h2>🏆 Результаты</h2><div id="rt"></div>
+<div style="font-size:9px;color:var(--mu);text-align:center;margin-top:3px">путь = реально пробежанные метры</div>
 <div class="rl" id="rw"></div><div id="rp" style="text-align:center"></div><div id="rb2" style="margin-top:7px"></div>
-<div class="rc"><button class="btn ac" data-a="again">🔁 Next</button><button class="btn cy" data-a="chat">💬</button><button class="btn gh" data-a="hub">🏠 Hub</button></div></div></div>
-<div class="ov" id="ovp"><div class="ob"><h2>⏸ Paused</h2><div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
-<button class="btn ac big" data-a="resume">▶ Resume</button><button class="btn cy big" data-a="restart">🔁 Restart</button><button class="btn rd big" data-a="quit">🚪 Quit</button></div></div></div>
+<div class="rc"><button class="btn ac" data-a="again">🔁 Ещё</button><button class="btn cy" data-a="chat">💬</button><button class="btn gh" data-a="reshub">🏠 Гараж</button></div></div></div>
+<div class="ov" id="ovp"><div class="ob"><h2>⏸ Пауза</h2><div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
+<button class="btn ac big" data-a="resume">▶ Продолжить</button><button class="btn cy big" data-a="restart">🔁 Заново</button><button class="btn rd big" data-a="quit">🚪 Выйти</button></div></div></div>
 </div>
-<div class="rc"><span class="mode" id="mode">TRAINING</span>
+<div class="rc"><span class="mode" id="mode">ТРЕНИРОВКА</span>
 <button class="btn sm gh" data-a="speed" id="spb">⏩ ×1</button>
 <button class="btn sm gh" data-a="pause" id="pbtn">⏸</button>
 <button class="btn sm gh" data-a="restart" id="rbtn">🔁</button>
 <button class="btn sm gh" data-a="quit">🚪</button></div>
 </div></div>
 
-<div class="scr" id="s-shop"><div class="wrap"><h2>🛒 Chop Shop</h2>
-<div class="note">Each card shows the exact change <b>vs installed part</b>.</div>
-<div class="tabs"><button class="tab on" data-a="tab" data-t="parts">🔩 Parts</button><button class="tab" data-a="tab" data-t="boost">💉 Boosters</button><button class="tab" data-a="tab" data-t="black">☠️ Black</button><button class="tab" data-a="tab" data-t="cry">💎 Crystals</button></div>
-<div class="row" id="filt" style="display:none;margin-bottom:11px"><select id="fs" style="max-width:180px"><option value="">All slots</option></select><select id="ft" style="max-width:150px"><option value="">All tiers</option><option value="0">Common</option><option value="1">Rare</option><option value="2">Epic</option><option value="3">Legend</option><option value="4">Mythic</option></select></div>
+<div class="scr" id="s-shop"><div class="wrap"><h2>🛒 Магазин и чёрный рынок</h2>
+<div class="note">Каждая карточка показывает точное изменение <b>против установленной детали</b>.</div>
+<div class="tabs"><button class="tab on" data-a="tab" data-t="parts">🔩 Детали</button><button class="tab" data-a="tab" data-t="boost">💉 Бустеры</button><button class="tab" data-a="tab" data-t="black">☠️ Чёрный рынок</button><button class="tab" data-a="tab" data-t="cry">💎 Кристаллы</button></div>
+<div class="row" id="filt" style="display:none;margin-bottom:11px"><select id="fs"><option value="">Все слоты</option></select><select id="ft"><option value="">Все тиры</option><option value="0">Common</option><option value="1">Rare</option><option value="2">Epic</option><option value="3">Legend</option><option value="4">Mythic</option></select></div>
 <div class="shop" id="shop"></div></div></div>
 
-<div class="scr" id="s-bets"><div class="wrap"><h2>💰 Totalizator</h2>
+<div class="scr" id="s-bets"><div class="wrap"><h2>💰 Тотализатор</h2>
 <div class="note" id="bn2"></div><div class="lu" id="lu"></div>
 <div class="bg"><div id="mks"></div>
-<div class="card"><h3>🎟 Slip</h3><div id="ssel" style="font-size:11.5px;color:var(--mu)">Pick an outcome…</div>
-<div class="seg"><button data-a="cur" data-c="gold" class="on" id="cg">🟡 Gold</button><button data-a="cur" data-c="cry" class="c" id="cc">💎 Crystals</button></div>
-<input type="number" id="stake" min="10" value="100">
-<div style="display:flex;justify-content:space-between;font-size:11.5px;margin:7px 0"><span style="color:var(--mu)">Payout</span><b id="pay" style="color:var(--ac);font-family:var(--d)">—</b></div>
-<button class="btn big am" data-a="place">Place bet</button>
-<h3 style="margin-top:14px">📋 Active</h3><div id="abs" style="font-size:10.5px;color:var(--mu)">No bets.</div>
-<div class="note" style="margin-top:11px;border-top:1px dashed var(--ln);padding-top:7px">Odds ×<b id="mcn">160</b> sims · fee <b>7%</b><br>🏦 Ledger: <b id="led">0</b> 🟡<br><button class="btn sm gh" data-a="newline" style="margin-top:7px">🔄 Refresh (refund)</button></div>
+<div class="card"><h3>🎟 Купон</h3><div id="ssel" style="font-size:11.5px;color:var(--mu)">Выбери исход…</div>
+<div class="seg"><button data-a="cur" data-c="gold" class="on" id="cg">🟡 Золото</button><button data-a="cur" data-c="cry" class="c" id="cc">💎 Кристаллы</button></div>
+<input type="number" id="stake" class="full" min="10" value="100">
+<div style="display:flex;justify-content:space-between;font-size:11.5px;margin:7px 0"><span style="color:var(--mu)">Выплата</span><b id="pay" style="color:var(--ac);font-family:var(--d)">—</b></div>
+<button class="btn big am" data-a="place">Поставить</button>
+<h3 style="margin-top:14px">📋 Активные</h3><div id="abs" style="font-size:10.5px;color:var(--mu)">Ставок нет.</div>
+<div class="note" style="margin-top:11px;border-top:1px dashed var(--ln);padding-top:7px">Коэффициенты из <b id="mcn">160</b> симуляций · комиссия <b>7%</b><br>🏦 Owner Ledger: <b id="led">0</b> 🟡<br><button class="btn sm gh" data-a="newline" style="margin-top:7px">🔄 Обновить (возврат)</button></div>
 </div></div></div></div>
 </div>
 
-<div class="modal" id="m-chat"><div class="mb"><button class="xb" data-a="close">✕</button><h2>💬 Track chat</h2>
+<div class="modal" id="m-chat"><div class="mb"><button class="xb" data-a="close">✕</button><h2>💬 Чат трассы</h2>
 <div class="note" id="csub" style="text-align:center">—</div><div id="chatl"></div><div class="cq" id="cq"></div>
-<div class="crow"><input id="cin" maxlength="140" placeholder="Say something…"><button class="btn ac sm" data-a="send">➤</button></div>
-<div class="note" style="margin-top:7px">Everyone online sees this. 140 chars, 1 msg/sec.</div></div></div>
+<div class="crow"><input id="cin" maxlength="140" placeholder="Напиши что-нибудь…"><button class="btn ac sm" data-a="send">➤</button></div>
+<div class="note" style="margin-top:7px">Видят все, кто онлайн. 140 символов, 1 сообщение в секунду.</div></div></div>
 
-<div class="modal" id="m-world"><div class="mb w"><button class="xb" data-a="close">✕</button><h2>🌍 World</h2>
-<div class="ws"><div class="wst live"><div class="n" id="won">—</div><div class="l">online now</div></div><div class="wst"><div class="n" id="wtot">—</div><div class="l">registered</div></div></div>
+<div class="modal" id="m-world"><div class="mb w"><button class="xb" data-a="close">✕</button><h2>🌍 Мир</h2>
+<div class="ws"><div class="wst live"><div class="n" id="won">—</div><div class="l">сейчас онлайн</div></div><div class="wst"><div class="n" id="wtot">—</div><div class="l">всего игроков</div></div></div>
 <div class="note" id="wst"></div>
-<div class="row"><button class="btn cy" data-a="chat">💬 Chat</button><button class="btn gh sm" data-a="wref">🔄 Refresh</button><button class="btn rd sm" data-a="wclean">🧹 Убрать призраков</button></div>
+<div class="row"><button class="btn cy" data-a="chat">💬 Чат</button><button class="btn gh sm" data-a="wref">🔄 Обновить</button><button class="btn rd sm" data-a="wclean">🧹 Убрать призраков</button></div>
 <div class="note" id="wmsg" style="margin-top:8px"></div>
-<h3 style="margin-top:13px">🏆 Leaderboard</h3><div id="wlb"></div></div></div>
+<h3 style="margin-top:13px">🏆 Лидерборд</h3><div id="wlb"></div>
+<details class="owner"><summary>🔌 Подключение мира — для владельца, один раз</summary>
+<ol class="steps">
+<li>Открой <b>console.firebase.google.com</b>, войди через Google.</li>
+<li><b>Add project</b> → имя <code>deadheat</code> → Analytics выключить → Create.</li>
+<li><b>Build → Realtime Database</b> → <b>Create Database</b> → <b>Start in test mode</b>.</li>
+<li>Скопируй адрес вида <code>https://deadheat-xxxx-default-rtdb.firebaseio.com</code></li>
+<li>Вставь ниже и нажми «Подключить». Потом скопируй готовую строку в файл — и мир включится у всех сам.</li>
+</ol>
+<input id="wurl" class="full" placeholder="https://…firebaseio.com" style="margin-top:9px">
+<div class="row"><button class="btn ac sm" data-a="wconn">🔌 Подключить</button><button class="btn rd sm" data-a="wdisc">⏏ Отключить</button></div>
+<div id="wline" style="display:none;margin-top:9px"><input id="wcode" class="full" readonly><button class="btn cy sm" data-a="wcopy" style="margin-top:7px">📋 Скопировать строку в файл</button>
+<div class="note">В файле игры найди <code>const WORLD_DB</code> и замени строку целиком на эту. Тогда у всех игроков мир подключится автоматически.</div></div>
+</details>
+</div></div>
 
-<div class="modal" id="m-help"><div class="mb mg w"><button class="xb" data-a="close">✕</button><h2 id="hlt">📖 Guide</h2>
+<div class="modal" id="m-help"><div class="mb mg w"><button class="xb" data-a="close">✕</button><h2 id="hlt">📖 Инструкция</h2>
 <div class="ht"><button data-a="hl" data-l="ru" id="hru">РУССКИЙ</button><button data-a="hl" data-l="en" id="hen">ENGLISH</button></div><div id="hbody"></div></div></div>
 
-<div class="modal" id="m-daily"><div class="mb mg"><button class="xb" data-a="close">✕</button><h2>🎁 Daily</h2>
-<div style="text-align:center;font-size:11.5px;color:var(--mu)">Streak: <b id="stk" style="color:var(--ac)">0</b></div>
-<div class="dr" id="days"></div><button class="btn big ac" data-a="claim" id="clb">Claim</button></div></div>
+<div class="modal" id="m-daily"><div class="mb mg"><button class="xb" data-a="close">✕</button><h2>🎁 Ежедневная награда</h2>
+<div style="text-align:center;font-size:11.5px;color:var(--mu)">Серия: <b id="stk" style="color:var(--ac)">0</b></div>
+<div class="dr" id="days"></div><button class="btn big ac" data-a="claim" id="clb">Забрать</button></div></div>
 
-<div class="modal" id="m-ad"><div class="mb"><button class="xb" data-a="close">✕</button><h2>📺 Ad</h2>
+<div class="modal" id="m-ad"><div class="mb"><button class="xb" data-a="close">✕</button><h2>📺 Реклама</h2>
 <div style="height:150px;border-radius:11px;background:linear-gradient(135deg,#2b0a3d,#0d0a18);border:1px solid var(--mag);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;margin:11px 0">
 <span style="font-size:46px">🧟</span><span style="font-family:var(--d);font-weight:900;color:var(--am);letter-spacing:.18em">NECRO-COLA</span>
-<span style="font-size:11px;color:var(--mu)">Reward in <b id="adt" style="color:var(--am)">5</b>s</span></div>
-<button class="btn big am" data-a="adget" id="adb" disabled>Collect +150 🟡</button>
+<span style="font-size:11px;color:var(--mu)">Награда через <b id="adt" style="color:var(--am)">5</b>с</span></div>
+<button class="btn big am" data-a="adget" id="adb" disabled>Забрать +150 🟡</button>
 <div style="font-size:10px;color:var(--mu);text-align:center;margin-top:7px" id="adl"></div></div></div>
 
-<div class="modal" id="m-buy"><div class="mb"><button class="xb" data-a="close">✕</button><h2>💎 Checkout</h2>
+<div class="modal" id="m-buy"><div class="mb"><button class="xb" data-a="close">✕</button><h2>💎 Покупка кристаллов</h2>
 <div style="position:relative;background:var(--b1);border:1px solid var(--ln);border-radius:11px;padding:15px;text-align:center">
 <span id="cob" style="position:absolute;top:7px;right:7px;font-size:9px;font-family:var(--d);padding:3px 7px;border-radius:4px;background:var(--b2);color:#fff">TEST</span>
 <div style="font-size:36px;margin:5px">💎</div><div class="dsp" id="coa" style="font-size:19px;color:var(--cy)">100</div>
 <div style="color:var(--mu);font-size:11.5px;margin-top:3px">Telegram Stars · <b id="cop" style="color:var(--am)">99★</b></div></div>
-<button class="btn big cy" data-a="payreal" id="cor" style="margin-top:12px;display:none">⭐ Pay</button>
-<button class="btn big gh" data-a="paytest" id="cot" style="margin-top:12px">🧪 Test grant</button>
+<button class="btn big cy" data-a="payreal" id="cor" style="margin-top:12px;display:none">⭐ Оплатить</button>
+<button class="btn big gh" data-a="paytest" id="cot" style="margin-top:12px">🧪 Тестовое начисление</button>
 <div class="note" id="con" style="text-align:center;margin-top:7px"></div>
 <div class="fail" id="cof" style="display:none"></div>
 <div class="row" id="cofb" style="display:none"><button class="btn cy sm" data-a="paychat">💬 Открыть счёт в чате</button><button class="btn ac sm" data-a="paydone">✅ Я оплатил — начислить</button></div>
 </div></div>
 
-<div class="modal" id="m-set"><div class="mb"><button class="xb" data-a="close">✕</button><h2>⚙️ Settings</h2>
-<div class="strow"><span>💬 Chat</span><button class="btn sm cy" data-a="chat">Open</button></div>
-<div class="strow"><span>🌍 World</span><button class="btn sm gh" data-a="world">Open</button></div>
-<div class="strow"><span>🔊 Sound</span><button class="btn sm gh" data-a="mute" id="s1">ON</button></div>
-<div class="strow"><span>🎵 Music</span><button class="btn sm gh" data-a="music" id="s2">ON</button></div>
-<div class="strow"><span>📳 Shake</span><button class="btn sm gh" data-a="shake" id="s3">ON</button></div>
-<div class="strow"><span>🤖 Bot skill</span><select id="s4" style="max-width:130px"><option value="0">Casual</option><option value="1">Pro</option><option value="2">Nightmare</option></select></div>
+<div class="modal" id="m-set"><div class="mb"><button class="xb" data-a="close">✕</button><h2>⚙️ Настройки</h2>
+<div class="strow"><span>💬 Чат</span><button class="btn sm cy" data-a="chat">Открыть</button></div>
+<div class="strow"><span>🌍 Мир</span><button class="btn sm gh" data-a="world">Открыть</button></div>
+<div class="strow"><span>🔊 Звук</span><button class="btn sm gh" data-a="mute" id="s1">ON</button></div>
+<div class="strow"><span>🎵 Музыка</span><button class="btn sm gh" data-a="music" id="s2">ON</button></div>
+<div class="strow"><span>📳 Тряска</span><button class="btn sm gh" data-a="shake" id="s3">ON</button></div>
+<div class="strow"><span>🤖 Сила ботов</span><select id="s4"><option value="0">Casual</option><option value="1">Pro</option><option value="2">Nightmare</option></select></div>
 <h3 style="margin-top:13px">🔎 Самодиагностика</h3><div class="diag" id="diag">—</div>
-<h3 style="margin-top:13px">☁️ Cloud</h3><div style="font-size:10.5px;color:var(--mu)" id="cli">—</div>
-<div class="row"><button class="btn sm ac" data-a="push">⬆️ Save</button><button class="btn sm cy" data-a="pull">⬇️ Load</button></div>
-<h3 style="margin-top:13px">👥 Invite link</h3><input id="shl" placeholder="https://t.me/your_bot">
-<h3 style="margin-top:13px">📈 Career</h3><div class="car" id="car"></div>
-<div class="row" style="margin-top:13px"><button class="btn sm cy" data-a="exp">💾 Export</button><button class="btn sm gh" data-a="imp">📂 Import</button><input type="file" id="impf" accept=".json" style="display:none"><button class="btn sm rd" data-a="wipe" id="wp">🗑 Reset</button></div>
+<h3 style="margin-top:13px">☁️ Облако</h3><div style="font-size:10.5px;color:var(--mu)" id="cli">—</div>
+<div class="row"><button class="btn sm ac" data-a="push">⬆️ Сохранить</button><button class="btn sm cy" data-a="pull">⬇️ Загрузить</button></div>
+<h3 style="margin-top:13px">👥 Ссылка приглашения</h3><input id="shl" class="full" placeholder="https://t.me/your_bot">
+<h3 style="margin-top:13px">📈 Карьера</h3><div class="car" id="car"></div>
+<div class="row" style="margin-top:13px"><button class="btn sm cy" data-a="exp">💾 Выгрузить</button><button class="btn sm gh" data-a="imp">📂 Загрузить</button><input type="file" id="impf" accept=".json" style="display:none"><button class="btn sm rd" data-a="wipe" id="wp">🗑 Сброс</button></div>
 </div></div>
 <div id="to"></div>
 
 <script>
 'use strict';
-/* ⬇ ВЛАДЕЛЕЦ: адрес базы уже вписан. Если сменишь базу — поменяй только эту строку. ⬇ */
+/* ⬇⬇ ВЛАДЕЛЕЦ: впиши адрес базы между кавычками — и мир включится у ВСЕХ игроков сам. ⬇⬇ */
 const WORLD_DB='';
-/* ⬆ больше ничего трогать не нужно ⬆ */
+/* ⬆⬆ больше ничего трогать не нужно ⬆⬆ */
 const STARS_LINKS={p100:'https://t.me/$w2lgeem4AEifIAAArbEat_-4XtU',p550:'https://t.me/$o6c0aum4AEiiIAAALc1kOSzWO0Y',p1400:'https://t.me/$sIAXr-m4AEikIAAAFMBzY9rURFo'};
 const BOT_USERNAME='zomdash_play_bot';
 const $=i=>document.getElementById(i);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),
 ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],
-fmt=n=>Math.round(n).toLocaleString('en-US'),
+fmt=n=>Math.round(n).toLocaleString('ru-RU'),
 esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)||1}
@@ -398,24 +430,28 @@ const VW=480,VH=300,WW=1400,SX=70,RL=1200,FX=SX+RL,CX=FX+22,LANES=5,LH=34,TY=80,
 const BUCKET=12000,MINW=4000,CUT=1200,ONMS=45000,CHATMAX=60;
 const TIERS=['COMMON','RARE','EPIC','LEGEND','MYTHIC'],TC=['#9aa3b2','#28e0ff','#ff2bd6','#ffb703','#8dff3a'];
 const SLOTS=['head','torso','armL','armR','thighL','calfL','footL','thighR','calfR','footR','heart','nerves'];
-const SN={head:'Head',torso:'Torso',armL:'Arm L',armR:'Arm R',thighL:'Thigh L',calfL:'Calf L',footL:'Foot L',thighR:'Thigh R',calfR:'Calf R',footR:'Foot R',heart:'Heart',nerves:'Nerves'};
+const SN={head:'Голова',torso:'Торс',armL:'Рука Л',armR:'Рука П',thighL:'Бедро Л',calfL:'Голень Л',footL:'Стопа Л',thighR:'Бедро П',calfR:'Голень П',footR:'Стопа П',heart:'Сердце',nerves:'Нервы'};
 const SD={head:[['awareness',[6,9,13,18,24]]],torso:[['integrity',[8,12,17,23,30]],['stamina',[3,4,6,8,11]]],armL:[['stability',[3,4.5,6,8,10]],['integrity',[2,3,4,5,7]]],armR:[['stability',[3,4.5,6,8,10]],['integrity',[2,3,4,5,7]]],thighL:[['speed',[2.2,3.4,4.8,6.5,8.5]]],thighR:[['speed',[2.2,3.4,4.8,6.5,8.5]]],calfL:[['speed',[1.6,2.4,3.4,4.6,6]]],calfR:[['speed',[1.6,2.4,3.4,4.6,6]]],footL:[['speed',[.9,1.4,2,2.8,3.6]]],footR:[['speed',[.9,1.4,2,2.8,3.6]]],heart:[['stamina',[8,12,17,23,30]]],nerves:[['speed',[1.2,1.8,2.6,3.6,4.8]],['boost',[3,5,8,12,17]]]};
 const DET=['head','armL','armR','thighL','calfL','footL','thighR','calfR','footR'],DW={head:.6,armL:2,armR:2,thighL:1,calfL:2,footL:3,thighR:1,calfR:2,footR:3};
 const kindOf=s=>s==='head'?'head':s.indexOf('arm')===0?'arm':'leg';
 const PG=[60,240,900,3200,0],PC=[0,0,0,90,220];
 const BN=['Rotgut Bob','Limping Joe','Mr. Brains','Corpse Sprinter','Uncle Fred','Zom-Clown','Grave Dancer','Sir Rots-a-Lot','Moldy Mike','Deadbeat Dan','Shambler Sam','Crypt Kicker'];
 const LG=[{n:'BRONZE',i:'🥉',t:0,m:1,c:'#cd7f32'},{n:'SILVER',i:'🥈',t:100,m:1.3,c:'#c0c0c0'},{n:'GOLD',i:'🥇',t:250,m:1.7,c:'#ffd700'},{n:'PLATINUM',i:'💠',t:500,m:2.2,c:'#28e0ff'},{n:'NECRO',i:'☠️',t:900,m:3,c:'#8dff3a'}];
-const BOOST=[{id:'nitro',n:'Nitro Syrup',d:'+15% speed',p:180,ic:'⚡'},{id:'adren',n:'Adrenal Gland',d:'+30 stamina',p:150,ic:'💪'},{id:'brain',n:'Brain Juice',d:'+25 awareness',p:150,ic:'🧠'}];
-const MUTS=[{id:'vamp',n:'Vampire Blood',d:'+18% speed · −15 awareness',p:60,ic:'🩸',f:{sm:1.18,awareness:-15}},{id:'rad',n:'Chernobyl Dust',d:'+25% speed · −20 integrity',p:90,ic:'☢️',f:{sm:1.25,integrity:-20}},{id:'curse',n:'Cursed Amulet',d:'+35% speed · −25 stamina · parts ×1.5',p:150,ic:'🔮',f:{sm:1.35,stamina:-25,am:1.5}}];
+const BOOST=[{id:'nitro',n:'Нитро-сироп',d:'+15% скорости',p:180,ic:'⚡'},{id:'adren',n:'Надпочечник',d:'+30 выносливости',p:150,ic:'💪'},{id:'brain',n:'Мозговой сок',d:'+25 осознанности',p:150,ic:'🧠'}];
+const MUTS=[{id:'vamp',n:'Кровь вампира',d:'+18% скорости · −15 осознанности',p:60,ic:'🩸',f:{sm:1.18,awareness:-15}},{id:'rad',n:'Чернобыльская пыль',d:'+25% скорости · −20 прочности',p:90,ic:'☢️',f:{sm:1.25,integrity:-20}},{id:'curse',n:'Проклятый амулет',d:'+35% скорости · −25 выносливости · поломки ×1.5',p:150,ic:'🔮',f:{sm:1.35,stamina:-25,am:1.5}}];
 const PACKS=[{c:100,p:99,k:'p100'},{c:550,p:399,k:'p550'},{c:1400,p:899,k:'p1400'}];
 const DAILY=[{g:100,c:10},{g:150,c:15},{g:200,c:20},{g:250,c:25},{g:300,c:30},{g:400,c:40},{g:600,c:60}];
-const QUICK=['👋 Hi!','🔥 Race!','😂','GG','🧟 Brains!','Good luck!'];
-const SM=[{k:'speed',i:'🏃',n:'Speed',mx:45,c:'var(--ac)',f:v=>v.toFixed(1),u:' km/h',en:'Top speed. Legs, nerves.',ru:'Максимальная скорость. Ноги, нервы.'},
-{k:'stamina',i:'💪',n:'Stamina',mx:150,c:'var(--cy)',f:v=>Math.round(v),u:'%',en:'Holds speed after 60m.',ru:'Держит скорость после 60 м.'},
-{k:'awareness',i:'🧠',n:'Awareness',mx:150,c:'var(--mag)',f:v=>Math.round(v),u:'%',en:'Dodges accidents. Head.',ru:'Уклонение от поломок. Голова.'},
-{k:'integrity',i:'🛡️',n:'Integrity',mx:160,c:'var(--am)',f:v=>Math.round(v),u:'%',en:'Toughness, fewer breaks.',ru:'Прочность, меньше поломок.'},
-{k:'stability',i:'⚖️',n:'Stability',mx:80,c:'var(--bone)',f:v=>Math.round(v),u:'',en:'Less weave = shorter path. Arms.',ru:'Меньше виляет — короче путь. Руки.'},
-{k:'boost',i:'🚀',n:'Launch',mx:25,c:'var(--bl)',f:v=>Math.round(v*100),u:'%',en:'Burst first 1.5s. Nerves.',ru:'Рывок первые 1.5 с. Нервы.'}];
+const QUICK=['👋 Привет!','🔥 Гонка!','😂','GG','🧟 Мозги!','Удачи!'];
+const HINTS=['<b>Добро пожаловать.</b> У зомби не хватает ЛЕВОЙ СТОПЫ — открой слот «Стопа Л» и поставь запасную из инвентаря.',
+'<b>Заезды живые.</b> Жми FIND LIVE RACE — попадаешь к реальным людям. Боты занимают только пустые дорожки и помечены 🤖.',
+'<b>💬 Чат открыт.</b> Все, кто онлайн, видят один чат. Напиши, пока ждёшь зелёного света.',
+'<b>Оплата.</b> Кристаллы за Telegram Stars. Если платёж не пройдёт — игра сама напишет причину и даст кнопку «открыть счёт в чате».'];
+const SM=[{k:'speed',i:'🏃',n:'Скорость',mx:45,c:'var(--ac)',f:v=>v.toFixed(1),u:' км/ч',en:'Top speed. Legs, nerves.',ru:'Максимальная скорость. Ноги и нервы.'},
+{k:'stamina',i:'💪',n:'Выносливость',mx:150,c:'var(--cy)',f:v=>Math.round(v),u:'%',en:'Holds speed after 60m.',ru:'Держит скорость после 60 м. Сердце и торс.'},
+{k:'awareness',i:'🧠',n:'Осознанность',mx:150,c:'var(--mag)',f:v=>Math.round(v),u:'%',en:'Dodges accidents. Head.',ru:'Уклонение от поломок. Даёт голова.'},
+{k:'integrity',i:'🛡️',n:'Прочность',mx:160,c:'var(--am)',f:v=>Math.round(v),u:'%',en:'Toughness, fewer breaks.',ru:'Крепость тела, меньше поломок.'},
+{k:'stability',i:'⚖️',n:'Стабильность',mx:80,c:'var(--bone)',f:v=>Math.round(v),u:'',en:'Less weave = shorter path. Arms.',ru:'Меньше виляет — короче путь. Руки.'},
+{k:'boost',i:'🚀',n:'Старт',mx:25,c:'var(--bl)',f:v=>Math.round(v*100),u:'%',en:'Burst first 1.5s. Nerves.',ru:'Рывок первые 1.5 с. Нервы.'}];
 const KEY='zomdash_v2';let uN=1;const uid=()=>'p'+(uN++)+'_'+Date.now().toString(36);
 function def(){const ins={};for(const s of SLOTS)ins[s]={uid:uid(),slot:s,tier:0,lvl:1,dur:ri(78,95)};delete ins.footL;
 return{v:2,_ts:0,name:'',zname:'BOBBY',hl:'ru',shl:'',shDate:'',cos:{skin:'#6a9c59',shirt:'#4a3b6b',pants:'#2f2a45',aura:0,decal:''},
@@ -429,7 +465,7 @@ var S;try{S=JSON.parse(localStorage.getItem(KEY))||def();if(S.v!==2)S=def();S=no
 var canStore=1,clTimer=null,clBusy=0;const CL={st:'off',n:0};
 function clAv(){return !!(IN_TG&&TG.CloudStorage&&TG.CloudStorage.setItem)}
 function clSt(st,t){CL.st=st;const p=$('bcl');p.style.display=clAv()?'inline-flex':'none';p.className='pill '+(st==='ok'?'on':'');p.textContent='☁️ '+t;
-const i=$('cli');if(i)i.innerHTML=clAv()?('Статус: <b style="color:var(--ac)">'+t+'</b> · частей '+CL.n):'Облако только внутри Telegram.'}
+const i=$('cli');if(i)i.innerHTML=clAv()?('Статус: <b style="color:var(--ac)">'+t+'</b> · частей '+CL.n):'Облако доступно только внутри Telegram.'}
 function cSet(k,v){return new Promise(r=>{try{TG.CloudStorage.setItem(k,v,e=>r(!e))}catch(x){r(0)}})}
 function cGet(k){return new Promise(r=>{try{TG.CloudStorage.getItem(k,(e,v)=>r(e?null:(v||null)))}catch(x){r(null)}})}
 function cMany(ks){return new Promise(r=>{try{if(TG.CloudStorage.getItems)TG.CloudStorage.getItems(ks,(e,o)=>r(e?{}:o||{}));else Promise.all(ks.map(cGet)).then(vs=>{const o={};ks.forEach((k,i)=>{if(vs[i]!=null)o[k]=vs[i]});r(o)})}catch(x){r({})}})}
@@ -437,11 +473,11 @@ async function clPush(q){if(!clAv()||clBusy)return;clBusy=1;clSt('busy','сох�
 try{S._ts=Date.now();const pl=JSON.stringify(S),ps=[];for(let i=0;i<pl.length;i+=3500)ps.push(pl.slice(i,i+3500));
 let ok=1;for(let i=0;i<ps.length;i++){if(!await cSet('zd_c'+i,ps[i])){ok=0;break}}
 if(ok)ok=await cSet('zd_meta',JSON.stringify({n:ps.length,ts:S._ts,v:2}));
-CL.n=ps.length;clBusy=0;clSt(ok?'ok':'err',ok?'синхронизировано':'ошибка');if(!q&&ok)toast('☁️ Сохранено','acid')}catch(e){clBusy=0;clSt('err','ошибка')}}
+CL.n=ps.length;clBusy=0;clSt(ok?'ok':'err',ok?'синхронизировано':'ошибка');if(!q&&ok)toast('☁️ Сохранено в облако','acid')}catch(e){clBusy=0;clSt('err','ошибка')}}
 async function clPull(){if(!clAv())return null;try{const m0=await cGet('zd_meta');if(!m0)return null;const m=JSON.parse(m0);if(!m.n)return null;
 const ks=[];for(let i=0;i<m.n;i++)ks.push('zd_c'+i);const o=await cMany(ks);let s='';for(const k of ks){if(typeof o[k]!=='string')return null;s+=o[k]}
 const d=JSON.parse(s);if(!d||d.v!==2)return null;CL.n=m.n;return norm(d)}catch(e){return null}}
-function save(){S._ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(canStore){canStore=0;toast('⚠️ Storage blocked','bad')}}
+function save(){S._ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(canStore){canStore=0;toast('⚠️ Хранилище недоступно','bad')}}
 if(clAv()){clearTimeout(clTimer);clTimer=setTimeout(()=>clPush(1),2500)}}
 const APP={scr:'title',line:null,odds:null,okey:'',sel:null,cur:'gold',tab:'parts',paused:0,speed:1,slot:'footL',buy:null,adt:null,wipe:0,armed:null,bt:null};
 const league=()=>{let l=0;for(let i=0;i<LG.length;i++)if(S.trophies>=LG[i].t)l=i;return l},level=()=>1+Math.floor(S.xp/250);
@@ -451,7 +487,8 @@ function setMute(){if(AU.m)AU.m.gain.value=S.set.sound?.6:0;$('mut').textContent
 function tone(f,d,t,v,sl,w){if(!AU.c)return;const T=AU.c.currentTime+(w||0),o=AU.c.createOscillator(),g=AU.c.createGain();o.type=t||'sine';o.frequency.setValueAtTime(f,T);if(sl)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+sl),T+d);g.gain.setValueAtTime(v||.13,T);g.gain.exponentialRampToValueAtTime(.001,T+d);o.connect(g);g.connect(AU.m);o.start(T);o.stop(T+d+.02)}
 function nz(d,v,fc,t,w){if(!AU.c)return;const T=AU.c.currentTime+(w||0),n=Math.max(1,AU.c.sampleRate*d|0),b=AU.c.createBuffer(1,n,AU.c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;const s=AU.c.createBufferSource();s.buffer=b;const f=AU.c.createBiquadFilter();f.type=t||'lowpass';f.frequency.value=fc||1000;const g=AU.c.createGain();g.gain.setValueAtTime(v||.2,T);g.gain.exponentialRampToValueAtTime(.001,T+d);s.connect(f);f.connect(g);g.connect(AU.m);s.start(T)}
 const SFX={click:()=>tone(1200,.05,'square',.05),beep:()=>tone(660,.14,'square',.12),go:()=>{tone(990,.3,'square',.14);nz(.25,.5,900);tone(120,.25,'sine',.4,-80)},
-crack:()=>{nz(.08,.35,2500,'highpass');tone(300,.12,'sawtooth',.12,-200)},splat:()=>nz(.15,.2,400),slam:()=>{tone(75,.5,'sine',.5,-40);nz(.4,.4,600)},
+crack:()=>{nz(.08,.35,2500,'highpass');tone(300,.12,'sawtooth',.12,-200)},splat:()=>nz(.15,.2,400),
+slam:()=>{tone(75,.5,'sine',.5,-40);tone(210,.4,'square',.12,-120);nz(.4,.4,600);nz(.6,.15,3000,'highpass',.05)},
 coin:()=>{tone(880,.08,'sine',.12);tone(1320,.12,'sine',.12,0,.07)},win:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.18,'triangle',.14,0,i*.09)),
 lose:()=>{tone(330,.25,'triangle',.12,-60);tone(220,.35,'triangle',.12,-40,.18)},up:()=>{tone(440,.1,'square',.1);tone(660,.12,'square',.1,0,.08);tone(880,.16,'square',.1,0,.16)},
 fail:()=>{tone(200,.3,'sawtooth',.14,-120);nz(.2,.2,800)},msg:()=>{tone(1050,.06,'sine',.07);tone(1400,.07,'sine',.05,0,.05)}};
@@ -461,7 +498,7 @@ while(AU.nx<AU.c.currentTime+.15){const st=AU.st%8,t=Math.max(0,AU.nx-AU.c.curre
 if(b){const o=AU.c.createOscillator(),g=AU.c.createGain(),f=AU.c.createBiquadFilter();o.type=AU.pat==='race'?'square':'triangle';o.frequency.value=440*Math.pow(2,(b-69)/12);f.type='lowpass';f.frequency.value=AU.pat==='race'?700:400;g.gain.setValueAtTime(AU.pat==='race'?.09:.07,AU.c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AU.c.currentTime+t+sp*.9);o.connect(f);f.connect(g);g.connect(AU.mg);o.start(AU.c.currentTime+t);o.stop(AU.c.currentTime+t+sp)}
 const a=p.ar[AU.st%p.ar.length];if(a&&AU.st%2===0)tone(440*Math.pow(2,(a-69)/12),sp*1.6,'sine',.035,0,t);
 if(p.l&&AU.st%4===2)nz(.03,.04,6000,'highpass',t);AU.nx+=sp;AU.st++}}
-function crowdOn(){if(!AU.c||AU.cw)return;const n=AU.c.sampleRate*2,b=AU.c.createBuffer(1,n,AU.c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;const s=AU.c.createBufferSource();s.buffer=b;s.loop=1;const f=AU.c.createBiquadFilter();f.type='bandpass';f.frequency.value=800;const g=AU.c.createGain();g.gain.value=.045;const l=AU.c.createOscillator(),lg=AU.c.createGain();l.frequency.value=.35;lg.gain.value=.02;l.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(AU.m);s.start();l.start();AU.cw={s,l};AU.cwg=g}
+function crowdOn(){if(!AU.c||AU.cw)return;const n=AU.c.sampleRate*2,b=AU.c.createBuffer(1,n,AU.c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;const s=AU.c.createBufferSource();s.buffer=b;s.loop=1;const f=AU.c.createBiquadFilter();f.type='bandpass';f.frequency.value=800;f.Q.value=.6;const g=AU.c.createGain();g.gain.value=.045;const l=AU.c.createOscillator(),lg=AU.c.createGain();l.frequency.value=.35;lg.gain.value=.02;l.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(AU.m);s.start();l.start();AU.cw={s,l};AU.cwg=g}
 function crowdOff(){if(AU.cw){try{AU.cw.s.stop();AU.cw.l.stop()}catch(e){}AU.cw=null}}
 function swell(v){if(AU.cwg){const t=AU.c.currentTime;AU.cwg.gain.cancelScheduledValues(t);AU.cwg.gain.setValueAtTime(v||.13,t);AU.cwg.gain.linearRampToValueAtTime(.045,t+1.6)}}
 const pcache=new Map();
@@ -472,10 +509,10 @@ const cv=mk(sz[0],sz[1]),c=cv.getContext('2d'),sk=cos.skin,sh=cos.shirt,pa=cos.p
 const F=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
 if(slot==='head'){F(1,0,6,7,fl);F(0,1,8,5,fl);F(1,0,6,1,shade(fl,.7));F(5,2,2,2,tier>=3?TC[tier]:'#ffd23f');F(5,2,1,1,'#111');F(1,5,2,1,'#8d0801');if(tier===1){F(2,1,1,4,'#333');F(1,3,3,1,'#333')}if(tier===2)F(0,0,8,2,'#8892a0');if(tier>=3){F(0,0,8,1,ed);F(7,1,1,5,ed)}}
 else if(slot==='torso'){F(0,0,10,7,sh);F(0,0,10,1,shade(sh,1.3));F(0,6,10,1,shade(sh,.6));if(tier===1){F(3,1,1,5,'#2b2b2b');F(2,3,3,1,'#2b2b2b')}if(tier===2){F(1,1,8,3,'#8892a0');F(2,2,1,1,'#ddd')}if(tier>=3){F(0,0,10,1,ed);F(0,6,10,1,ed);F(4,2,2,2,TC[tier])}if(cos.decal)pt(c,cos.decal,2,2,tier>=2?'#111':'#f2ead8',1)}
-else if(slot.indexOf('arm')===0){F(0,0,3,5,tier>=2?'#8892a0':sh);F(0,5,3,2,fl);if(tier>=3)F(0,0,1,7,ed)}
+else if(slot.indexOf('arm')===0){F(0,0,3,5,tier>=2?'#8892a0':sh);F(0,5,3,2,fl);if(tier>=3)F(0,0,1,7,ed);if(tier===4)F(2,0,1,7,ed)}
 else if(slot.indexOf('thigh')===0){F(0,0,4,3,tier>=2?'#8892a0':pa);if(tier>=3)F(0,0,4,1,ed)}
 else if(slot.indexOf('calf')===0){F(0,0,3,3,tier>=2?'#6b7482':shade(pa,1.15));if(tier>=3)F(2,0,1,3,ed)}
-else{F(0,0,4,2,tier>=2?'#454c59':'#2b2135');F(4,1,1,1,shade(fl,.8));if(tier>=3)F(0,0,5,1,ed)}
+else{F(0,0,4,2,tier>=2?'#454c59':'#2b2135');F(4,1,1,1,shade(fl,.8));if(tier>=3)F(0,0,5,1,ed);if(tier===4)F(0,1,5,1,ed)}
 pcache.set(k,cv);return cv}
 function drawZ(c,x,y,r,fr,o){o=o||{};const cos=r.cos,P=r.pl||r.parts,sc=o.scale||1,bob=[0,-1,0,-1][fr],la=[[-1,2],[0,0],[2,-1],[0,0]][fr],aa=[1,-1,-1,1][fr];
 const D=(s,px,py)=>{if(!P[s])return;const sp=psp(s,P[s].tier,cos);c.drawImage(sp,x+px*sc,y+py*sc,sp.width*sc,sp.height*sc)};
@@ -506,8 +543,11 @@ for(let i=0;i<26;i++){const x=rr()*WW,y=rr()*4;c.globalAlpha=.5;if(rr()<.55)pt(c
 for(let i=0;i<14;i++){const x=rr()*WW,y=rr()*5;c.fillStyle='rgba(141,8,1,.55)';c.beginPath();c.arc(x,y,rr()*3+1,0,7);c.fill();for(let d=0;d<3;d++)c.fillRect(x-1+d*2,y+2,1,rr()*4+2)}return cv}
 function standTex(rr,h){const cv=mk(WW,h),c=cv.getContext('2d'),g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1d1433');g.addColorStop(1,'#120b22');c.fillStyle=g;c.fillRect(0,0,WW,h);
 for(let r=0;r<3;r++){const y=r*(h/3)+1;c.fillStyle='rgba(0,0,0,.3)';c.fillRect(0,y+9,WW,2);for(let x=2;x<WW;x+=11)c.drawImage(cspr(Math.floor(rr()*999)+r*31,0),x,y)}return cv}
-function cageTex(w,h,col){const cv=mk(w+16,h+14),c=cv.getContext('2d');c.fillStyle=col;for(let x=8;x<=8+w;x+=5)c.fillRect(x,10,2,h);for(let y=10;y<=10+h;y+=13)c.fillRect(8,y,w,2);
-c.fillStyle='#ffb703';c.fillRect(4,6,w+8,5);c.fillStyle='#111';for(let x=4;x<4+w+8;x+=8)c.fillRect(x,6,4,5);c.fillStyle=shade(col,.6);c.fillRect(4,10,4,h);c.fillRect(8+w,10,4,h);return cv}
+function cageTex(w,h,col){const cv=mk(w+16,h+14),c=cv.getContext('2d');c.fillStyle='rgba(40,224,255,.05)';c.fillRect(8,10,w,h);c.fillStyle=col;
+for(let x=8;x<=8+w;x+=5)c.fillRect(x,10,2,h);for(let y=10;y<=10+h;y+=13)c.fillRect(8,y,w,2);
+c.fillStyle='#ffb703';c.fillRect(4,6,w+8,5);c.fillStyle='#111';for(let x=4;x<4+w+8;x+=8)c.fillRect(x,6,4,5);
+c.fillStyle=shade(col,.6);c.fillRect(4,10,4,h);c.fillRect(8+w,10,4,h);
+c.fillStyle=shade(col,1.3);c.beginPath();c.moveTo(8,10);c.lineTo(16,2);c.lineTo(w+16,2);c.lineTo(8+w,10);c.closePath();c.fill();return cv}
 function buildWorld(seed){const rr=rng(seed);W.tr=mk(WW,TH);const c=W.tr.getContext('2d');c.fillStyle='#241b33';c.fillRect(0,0,WW,TH);
 for(let i=0;i<LANES;i++){const y=i*LH;if(i%2){c.fillStyle='rgba(255,255,255,.035)';c.fillRect(0,y,WW,LH)}
 c.fillStyle='rgba(242,234,216,.4)';for(let x=0;x<WW;x+=14)c.fillRect(x,y+LH-1,7,1);
@@ -575,15 +615,15 @@ if(s.rs.every(r=>r.stop)){s.ph='done';s.dT=0}}
 else if(s.ph==='done'){s.dT+=dt;if(s.dT>1.1&&!s.done){s.done=1;fx.push({t:'settle'})}}}
 function outcomes(s){const ord=[...s.rs].sort((a,b)=>(a.fin&&b.fin)?a.ft-b.ft:a.fin?-1:b.fin?1:b.x-a.x);const me=s.rs.find(r=>r.me);
 return{ord,place:ord.indexOf(me),ml:me.lost.length,md:me.dist/12,mt:me.ft,tot:s.tot,heads:s.heads,fk:s.fl?s.fl.kind:'none',fid:s.fl?s.fl.id:'none',dbl:s.rs.some(r=>legDead(r.pl,'L')&&legDead(r.pl,'R'))}}
-const MK=[{id:'win',t:'🏆 Winner',s:L=>L.racers.map(r=>({id:r.id,l:r.name+(r.me?' (YOU)':(r.bot?' 🤖':''))}))},
-{id:'pod',t:'🥉 You on podium?',s:()=>[{id:'y',l:'YES'},{id:'n',l:'NO'}]},
-{id:'tot',t:'🦴 Total parts lost',s:()=>[{id:'0',l:'0'},{id:'12',l:'1–2'},{id:'34',l:'3–4'},{id:'5',l:'5+'}]},
-{id:'ml',t:'🧟 Your parts lost',s:()=>[{id:'0',l:'0'},{id:'1',l:'1'},{id:'2',l:'2'},{id:'3',l:'3'}]},
-{id:'fk',t:'🩸 First part type',s:()=>[{id:'arm',l:'ARM'},{id:'leg',l:'LEG'},{id:'head',l:'HEAD'},{id:'none',l:'Nothing'}]},
-{id:'fid',t:'🎯 Who loses first',s:L=>[...L.racers.map(r=>({id:r.id,l:r.name+(r.me?' (YOU)':'')})),{id:'none',l:'Nobody'}]},
-{id:'dbl',t:'🦵 Both legs anyone?',s:()=>[{id:'y',l:'YES'},{id:'n',l:'NO'}]},
-{id:'hd',t:'💀 Heads lost',s:()=>[{id:'0',l:'0'},{id:'1',l:'1'},{id:'2',l:'2+'}]},
-{id:'path',t:'📏 Your real path',s:()=>[{id:'lt',l:'under 103m'},{id:'mid',l:'103–108m'},{id:'gt',l:'over 108m'}]}];
+const MK=[{id:'win',t:'🏆 Победитель',s:L=>L.racers.map(r=>({id:r.id,l:r.name+(r.me?' (ТЫ)':(r.bot?' 🤖':''))}))},
+{id:'pod',t:'🥉 Ты на подиуме?',s:()=>[{id:'y',l:'ДА'},{id:'n',l:'НЕТ'}]},
+{id:'tot',t:'🦴 Всего частей отвалится',s:()=>[{id:'0',l:'0'},{id:'12',l:'1–2'},{id:'34',l:'3–4'},{id:'5',l:'5+'}]},
+{id:'ml',t:'🧟 Сколько у тебя',s:()=>[{id:'0',l:'0'},{id:'1',l:'1'},{id:'2',l:'2'},{id:'3',l:'3'}]},
+{id:'fk',t:'🩸 Первая часть по типу',s:()=>[{id:'arm',l:'РУКА'},{id:'leg',l:'НОГА'},{id:'head',l:'ГОЛОВА'},{id:'none',l:'ничего'}]},
+{id:'fid',t:'🎯 Кто первым потеряет',s:L=>[...L.racers.map(r=>({id:r.id,l:r.name+(r.me?' (ТЫ)':'')})),{id:'none',l:'никто'}]},
+{id:'dbl',t:'🦵 Обе ноги у кого-то?',s:()=>[{id:'y',l:'ДА'},{id:'n',l:'НЕТ'}]},
+{id:'hd',t:'💀 Голов отвалится',s:()=>[{id:'0',l:'0'},{id:'1',l:'1'},{id:'2',l:'2+'}]},
+{id:'path',t:'📏 Твой реальный путь',s:()=>[{id:'lt',l:'до 103 м'},{id:'mid',l:'103–108 м'},{id:'gt',l:'свыше 108 м'}]}];
 function hit(m,sel,o){switch(m){case'win':return o.ord[0].id===sel;case'pod':return sel==='y'?o.place<3:o.place>=3;
 case'tot':return sel==='0'?o.tot===0:sel==='12'?o.tot>=1&&o.tot<=2:sel==='34'?o.tot>=3&&o.tot<=4:o.tot>=5;
 case'ml':return o.ml===+sel;case'fk':return o.fk===sel;case'fid':return o.fid===sel;case'dbl':return sel==='y'?o.dbl:!o.dbl;
@@ -618,34 +658,38 @@ function startStream(){if(NET.es){NET.es.close();NET.es=null}
 try{NET.es=new EventSource(wurl('/users'));
 NET.es.addEventListener('put',e=>{try{const d=JSON.parse(e.data);if(!d)return;
 if(d.path==='/')NET.users=d.data||{};else{const k=d.path.split('/')[1];if(k){if(d.data===null)delete NET.users[k];else NET.users[k]=d.data}}
-if(NET.users[S.pid])NET.users[S.pid].seen=Math.max(NET.users[S.pid].seen||0,0);updateBar();renderWorld();chatHead()}catch(x){}});
+updateBar();renderWorld()}catch(x){}});
 NET.es.addEventListener('patch',e=>{try{const d=JSON.parse(e.data);if(!d)return;
 if(d.path==='/'){for(const k in d.data)NET.users[k]=Object.assign(NET.users[k]||{},d.data[k])}
 else{const k=d.path.split('/')[1];if(k&&d.data)NET.users[k]=Object.assign(NET.users[k]||{},d.data)}
-updateBar();renderWorld();chatHead()}catch(x){}});
+updateBar();renderWorld()}catch(x){}});
 NET.es.onerror=()=>{}}catch(e){}
-clearInterval(NET.poll);NET.poll=setInterval(()=>{if(NET.on)wf('/users').then(d=>{NET.users=d||{};if(S.name)beat();updateBar();renderWorld()}).catch(()=>{})},25000)}
-function counts(){const n=Date.now();let on=0,tot=0;const arr=[];
-for(const k in NET.users){const u=NET.users[k];if(!u||!u.name)continue;tot++;const live=n-(u.seen||0)<ONMS;if(live)on++;arr.push({id:k,name:u.name,z:u.z,tr:u.tr||0,races:u.races||0,wins:u.wins||0,live})}
-if(S.name&&NET.on&&!arr.some(a=>a.id===S.pid&&a.live))on++;
-arr.sort((a,b)=>b.tr-a.tr||b.wins-a.wins||b.races-a.races);return{on,tot,arr}}
+clearInterval(NET.poll);NET.poll=setInterval(()=>{if(NET.on)wf('/users').then(d=>{NET.users=d||{};updateBar();renderWorld()}).catch(()=>{})},30000)}
+function counts(){const n=Date.now();const arr=[];
+for(const k in NET.users){const u=NET.users[k];if(!u||!u.name)continue;arr.push({id:k,name:u.name,z:u.z,tr:u.tr||0,races:u.races||0,wins:u.wins||0,live:n-(u.seen||0)<ONMS})}
+if(S.name&&NET.on){const own=arr.find(a=>a.id===S.pid);
+if(own){own.live=1;own.races=S.career.races;own.wins=S.career.wins;own.tr=S.trophies}
+else arr.push({id:S.pid,name:S.name,z:S.zname,tr:S.trophies,races:S.career.races,wins:S.career.wins,live:1})}
+arr.sort((a,b)=>b.tr-a.tr||b.wins-a.wins||b.races-a.races);
+return{on:arr.filter(a=>a.live).length,tot:arr.length,arr}}
 function renderWorld(){const c=counts();$('won').textContent=NET.on?c.on:'—';$('wtot').textContent=NET.on?c.tot:'—';
-$('wst').innerHTML=NET.on?'<b style="color:var(--ac)">Подключено автоматически.</b> Жми FIND LIVE RACE — попадёшь к живым людям. Боты только на пустых дорожках.':'Мир не подключён — тренировка с ботами.';
+$('wst').innerHTML=NET.on?'<b style="color:var(--ac)">Подключено.</b> Жми FIND LIVE RACE — попадёшь к живым людям. Боты только на пустых дорожках.':'Мир не подключён — тренировка с ботами. Владелец может подключить его ниже.';
+if(!$('m-world').classList.contains('on'))return;
 const lb=$('wlb');if(!NET.on||!c.arr.length){lb.innerHTML='<div style="font-size:11px;color:var(--mu)">'+(NET.on?'Пока никого.':'Подключи мир.')+'</div>';return}
 lb.innerHTML=c.arr.slice(0,20).map((u,i)=>'<div class="lb'+(u.id===S.pid?' me':'')+'"><span class="dot'+(u.live?' on':'')+'"></span><span class="p">'+(i+1)+'</span><span class="n">'+esc(u.name)+(u.id===S.pid?' (ты)':'')+' · '+esc(u.z||'')+' <span style="color:var(--mu);font-size:10px">'+u.races+'з/'+u.wins+'п</span></span><span class="t">🏆'+u.tr+'</span></div>').join('')}
 async function queue(){if(!NET.on){buildLine();nav('race');return}
-nav('lobby');$('ls').textContent='searching…';$('lc').textContent='--';$('lr').innerHTML='';
+nav('lobby');$('ls').textContent='ищем…';$('lc').textContent='--';$('lr').innerHTML='';
 try{const b=bucket();let id='m'+b,tr=0;
 while(tr<5){const pl=await wf('/matches/'+id+'/players').catch(()=>null);if((pl?Object.keys(pl).length:0)<LANES)break;tr++;id='m'+b+'o'+(tr+1)}
 await wput('/matches/'+id+'/players/'+S.pid,myProfile());
-NET.match={id,startAt:(b+1)*BUCKET};NET.roster={};$('lm').textContent='match '+id;
+NET.match={id,startAt:(b+1)*BUCKET};NET.roster={};$('lm').textContent='матч '+id;
 clearInterval(NET.lt);NET.lt=setInterval(lobbyTick,700);lobbyTick();prune()}
 catch(e){toast('Мир недоступен — тренировка','bad');buildLine();nav('race')}}
 async function lobbyTick(){if(!NET.match){clearInterval(NET.lt);return}
 const left=Math.max(0,NET.match.startAt-Date.now());$('lc').textContent=Math.ceil(left/1000);
 try{NET.roster=await wf('/matches/'+NET.match.id+'/players')||{}}catch(e){}
 const L=toLine(NET.roster,NET.match.id,NET.match.startAt+CUT+1);
-$('lr').innerHTML=L.racers.map((r,i)=>'<div style="display:flex;gap:9px;align-items:center;padding:8px 10px;border-radius:9px;background:var(--b1);border:1px solid '+(r.me?'var(--mag)':'var(--ln)')+';margin:5px 0;font-size:12px'+(r.bot?';opacity:.65':'')+'"><span style="font-family:var(--d);font-weight:900;color:var(--mu);width:18px">'+(i+1)+'</span><span style="flex:1">'+esc(r.name)+(r.me?' (ты)':'')+'</span><span class="tc" style="color:'+(r.bot?'var(--am)':'var(--ac)')+'">'+(r.bot?'🤖 BOT':'🟢 LIVE')+'</span></div>').join('');
+$('lr').innerHTML=L.racers.map((r,i)=>'<div style="display:flex;gap:9px;align-items:center;padding:8px 10px;border-radius:9px;background:var(--b1);border:1px solid '+(r.me?'var(--mag)':'var(--ln)')+';margin:5px 0;font-size:12px'+(r.bot?';opacity:.65':'')+'"><span style="font-family:var(--d);font-weight:900;color:var(--mu);width:18px">'+(i+1)+'</span><span style="flex:1">'+esc(r.name)+(r.me?' (ты)':'')+'</span><span class="tc" style="color:'+(r.bot?'var(--am)':'var(--ac)')+'">'+(r.bot?'🤖 БОТ':'🟢 ЖИВОЙ')+'</span></div>').join('');
 $('ls').textContent=L.humans+' живых · '+(LANES-L.humans)+' ботов';
 if(left<=0){clearInterval(NET.lt);const F=toLine(NET.roster,NET.match.id,NET.match.startAt);
 if(!F.racers.some(r=>r.me)){toast('Не успел — новый поиск','bad');NET.match=null;queue();return}
@@ -655,11 +699,10 @@ async function prune(){try{const all=await wf('/matches');if(!all)return;const n
 Object.keys(all).filter(k=>{const b=parseInt(k.slice(1),10);return !isNaN(b)&&(b+1)*BUCKET<n-180000}).slice(0,20).forEach(k=>fetch(wurl('/matches/'+k),{method:'DELETE'}).catch(()=>{}))}catch(e){}}
 async function cleanGhosts(){if(!NET.on)return toast('Мир не подключён','bad');
 try{const all=await wf('/users')||{};const n=Date.now();let killed=0;
-for(const k in all){const u=all[k];if(!u){continue}
-const ghost=(/^RACER/i.test(u.name||'')||!u.name)&&!(u.races>0);
-const stale=(n-(u.seen||0))>7*864e5&&!(u.races>0);
-if((ghost||stale)&&k!==S.pid){await fetch(wurl('/users/'+k),{method:'DELETE'}).catch(()=>{});delete NET.users[k];killed++}}
-updateBar();renderWorld();$('wmsg').innerHTML='<b style="color:var(--ac)">Удалено призраков: '+killed+'</b>';toast('🧹 Убрано '+killed,'acid')}
+for(const k in all){const u=all[k];if(!u||k===S.pid)continue;
+const ghostName=!u.name||/^RACER/i.test(u.name);
+if(ghostName&&!(u.races>0)&&(n-(u.seen||0))>3600000){await fetch(wurl('/users/'+k),{method:'DELETE'}).catch(()=>{});delete NET.users[k];killed++}}
+updateBar();renderWorld();$('wmsg').innerHTML='<b style="color:var(--ac)">Удалено призраков: '+killed+'</b> · реальные игроки не тронуты';toast('🧹 Убрано '+killed,'acid')}
 catch(e){toast('Не удалось почистить','bad')}}
 function submit(o){if(!NET.on||!APP.line||!APP.line.mid)return;S.liveRaces++;if(o.place===0)S.liveWins++;save();
 wput('/matches/'+APP.line.mid+'/results/'+S.pid,{place:o.place+1,t:+(o.mt||0).toFixed(2),at:Date.now()}).catch(()=>{});beat()}
@@ -674,24 +717,24 @@ try{CH.es=new EventSource(wurl('/chat'));
 CH.es.addEventListener('put',e=>{try{const d=JSON.parse(e.data);if(!d)return;if(d.path==='/')CH.msgs=d.data||{};else{const k=d.path.split('/')[1];if(k){if(d.data===null)delete CH.msgs[k];else CH.msgs[k]=d.data}}chatChanged()}catch(x){}});
 CH.es.addEventListener('patch',e=>{try{const d=JSON.parse(e.data);if(!d)return;if(d.path==='/'){for(const k in d.data)CH.msgs[k]=d.data[k]}else{const k=d.path.split('/')[1];if(k&&d.data)CH.msgs[k]=d.data}chatChanged()}catch(x){}});
 CH.es.onerror=()=>{}}catch(e){}
-clearInterval(CH.poll);CH.poll=setInterval(chatFetch,5000)}
+clearInterval(CH.poll);CH.poll=setInterval(chatFetch,6000)}
 function chatFetch(){if(!NET.on)return;wf('/chat').then(d=>{CH.msgs=d||{};chatChanged()}).catch(()=>{})}
 function chatList(){return Object.keys(CH.msgs).map(k=>CH.msgs[k]).filter(m=>m&&m.t&&m.at).sort((a,b)=>a.at-b.at).slice(-40)}
 function chatChanged(){const L=chatList();
-if(!CH.ready){CH.ready=1;S.chatSeen=L.length?L[L.length-1].at:Date.now();chatBadge();chatRender();return}
+if(!CH.ready){CH.ready=1;S.chatSeen=L.length?L[L.length-1].at:Date.now();chatBadge();if(CH.open)chatRender();return}
 const fr=L.filter(m=>m.at>S.chatSeen&&m.p!==S.pid);
 if(fr.length&&!CH.open){CH.un+=fr.length;SFX.msg();toast('💬 <b>'+esc(fr[fr.length-1].n)+'</b>: '+esc(fr[fr.length-1].t).slice(0,55))}
-if(CH.open){S.chatSeen=L.length?L[L.length-1].at:Date.now();CH.un=0;save()}
-chatBadge();chatRender()}
+if(CH.open){S.chatSeen=L.length?L[L.length-1].at:Date.now();CH.un=0;save();chatRender()}
+chatBadge()}
 function chatBadge(){const b=$('cb');b.textContent=CH.un>9?'9+':CH.un;b.classList.toggle('on',CH.un>0)}
 function chatHead(){const c=counts();$('csub').innerHTML=NET.on?('<b style="color:var(--ac)">'+c.on+' онлайн</b> · всего '+c.tot):'Мир не подключён'}
-function chatRender(){const b=$('chatl');if(!b)return;
+function chatRender(){const b=$('chatl');if(!b||!CH.open)return;
 if(!NET.on){b.innerHTML='<div class="cm sys">Чат работает при подключённом мире.</div>';return}
 const L=chatList();if(!L.length){b.innerHTML='<div class="cm sys">Пока пусто. Напиши — увидят все онлайн.</div>';return}
 const bot=b.scrollHeight-b.scrollTop-b.clientHeight<40;
 b.innerHTML=L.map(m=>{const mine=m.p===S.pid,col=TC[hash(m.p||'x')%5],tm=new Date(m.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
 return'<div class="cm'+(mine?' me':'')+'"><span class="w" style="color:'+(mine?'var(--ac)':col)+'">'+esc(m.n)+'</span><span class="tm">'+tm+'</span><br>'+esc(m.t)+'</div>'}).join('');
-if(bot||CH.open)b.scrollTop=b.scrollHeight}
+if(bot)b.scrollTop=b.scrollHeight}
 function chatSend(txt){if(!NET.on)return toast('Мир не подключён','bad');const t=String(txt||'').trim().slice(0,140);if(!t)return;
 const n=Date.now();if(n-CH.last<1200)return toast('Не чаще 1 сообщения в секунду','bad');CH.last=n;
 const id='c'+n.toString(36)+Math.random().toString(36).slice(2,5),msg={n:(S.name||'RACER').slice(0,14),p:S.pid,t,at:n};
@@ -699,7 +742,7 @@ wput('/chat/'+id,msg).then(()=>{CH.msgs[id]=msg;S.chatSeen=n;chatChanged();
 const ks=Object.keys(CH.msgs);if(ks.length>CHATMAX)ks.map(k=>({k,at:CH.msgs[k].at||0})).sort((a,b)=>a.at-b.at).slice(0,ks.length-CHATMAX).forEach(o=>{fetch(wurl('/chat/'+o.k),{method:'DELETE'}).catch(()=>{});delete CH.msgs[o.k]})}).catch(()=>toast('Не отправлено','bad'));SFX.click()}
 function openChat(){CH.open=1;CH.un=0;chatBadge();chatHead();
 $('cq').innerHTML=QUICK.map(q=>'<button data-a="quick" data-t="'+esc(q)+'">'+esc(q)+'</button>').join('');
-chatRender();openM('m-chat');const L=chatList();S.chatSeen=L.length?L[L.length-1].at:Date.now();save();
+openM('m-chat');chatRender();const L=chatList();S.chatSeen=L.length?L[L.length-1].at:Date.now();save();
 setTimeout(()=>{const b=$('chatl');if(b)b.scrollTop=b.scrollHeight},60)}
 const cv=$('cv'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
 var cam=0,shk=0,pxs=[],lbs=[],tks=[],lhud=0,acc=0,lt=0;const R={s:null};
@@ -711,7 +754,7 @@ buildWorld(L.live?L.seed:L.seed+ri(1,999));R.s=mkState(L,L.live?L.seed:ri(1,1e9)
 cam=0;shk=0;pxs=[];lbs=[];tks=[];acc=0;APP.paused=0;
 $('tk').innerHTML='';$('ovr').classList.remove('on');$('ovp').classList.remove('on');
 $('cd').style.display='flex';$('cd').className='';$('cd').textContent='3';
-const m=$('mode');if(L.live){m.className='mode live';m.textContent='🟢 LIVE · '+L.humans+' живых';$('pbtn').disabled=1;$('rbtn').textContent='🔁 New'}else{m.className='mode tr';m.textContent='🤖 TRAINING';$('pbtn').disabled=0;$('rbtn').textContent='🔁'}
+const m=$('mode');if(L.live){m.className='mode live';m.textContent='🟢 LIVE · '+L.humans+' живых';$('pbtn').disabled=1;$('rbtn').textContent='🔁 Новый'}else{m.className='mode tr';m.textContent='🤖 ТРЕНИРОВКА';$('pbtn').disabled=0;$('rbtn').textContent='🔁'}
 const mm=$('mm');mm.querySelectorAll('.md').forEach(d=>d.remove());
 R.s.rs.forEach(r=>{const d=document.createElement('div');d.className='md';d.id='mm-'+r.id;d.style.background=r.me?'#8dff3a':lcol(r.lane);mm.appendChild(d)});
 AU.pat='race';crowdOn();SFX.beep();hap('light');if(L.live)tick('🌍 LIVE · '+L.humans+' живых гонщиков','g')}
@@ -754,7 +797,7 @@ r.frame=Math.floor(now*(r.crawl?5:10)+r.ph)%4;const x=Math.round(r.x);
 if(r.me&&+S.cos.aura===1){const gl=cx.createRadialGradient(x+8,y+11,2,x+8,y+11,20);gl.addColorStop(0,'rgba(141,255,58,.25)');gl.addColorStop(1,'transparent');cx.fillStyle=gl;cx.fillRect(x-14,y-10,44,44)}
 cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(x+2,Math.round(by+21+r.yo*.4),12,2);
 drawZ(cx,x,y,r,r.frame,{crawl:r.crawl,press:r.press&&Math.floor(now*6)%2===0});
-const tag=r.me?'YOU':(r.bot?'BOT ':'')+r.name.slice(0,10),tw=tag.length*4+4;
+const tag=r.me?'ТЫ':(r.bot?'БОТ ':'')+r.name.slice(0,10),tw=tag.length*4+4;
 cx.fillStyle='rgba(8,6,15,.8)';cx.fillRect(x+8-tw/2,y-9,tw,8);pt(cx,tag,x+8-tw/2+2,y-7,r.me?'#8dff3a':(r.bot?'#ffb703':'#f2ead8'),1)}
 for(const l of lbs)if(!l.rest){l.vy+=240*dt;l.x+=l.vx*dt;l.y+=l.vy*dt;l.fl+=dt*10;
 if(l.y>TY+TH-6){l.y=TY+TH-6;l.vy*=-.35;l.vx*=.6;l.b++;const st=W.stain.getContext('2d');st.fillStyle='rgba(141,8,1,.5)';st.beginPath();st.arc(l.x+2,l.y-TY+2,rnd(2,4),0,7);st.fill();if(l.b>=2)l.rest=1}
@@ -765,8 +808,8 @@ if(s.cage>0||s.cgT>=0)cx.drawImage(W.cage,CX-4,TY-5-(1-s.cage)*(TH+40));
 cx.drawImage(W.wb,0,TY+TH);cx.restore();
 if(now-lhud>.12){lhud=now;const me=s.rs.find(r=>r.me);
 const rank=1+s.rs.filter(r=>r!==me&&(r.fin&&me.fin?r.ft<me.ft:r.fin&&!me.fin?1:!r.fin&&r.x>me.x)).length;
-$('hp').textContent='P'+rank+'/'+s.rs.length;$('hs').textContent=Math.round(me.v/3.2);$('ht').textContent=(me.fin?me.ft:s.t).toFixed(2)+'s';
-$('hpa').textContent='PATH '+Math.round(me.dist/Math.max(1,me.x-SX)*100)+'%';
+$('hp').textContent='P'+rank+'/'+s.rs.length;$('hs').textContent=Math.round(me.v/3.2);$('ht').textContent=(me.fin?me.ft:s.t).toFixed(2)+'с';
+$('hpa').textContent='ПУТЬ '+Math.round(me.dist/Math.max(1,me.x-SX)*100)+'%';
 for(const r of s.rs){const d=$('mm-'+r.id);if(d)d.style.left=(4+clamp((r.x-SX)/RL,0,1)*92)+'%'}}
 for(let i=tks.length-1;i>=0;i--)if(performance.now()-tks[i].t>4200){tks[i].e.remove();tks.splice(i,1)}}
 function settle(){const s=R.s,o=outcomes(s),lg=league(),live=APP.line&&APP.line.live;
@@ -780,7 +823,7 @@ if(h){if(b.cur==='gold')S.gold+=pay;else S.cry+=pay;won+=pay;S.career.won+=pay}
 bh+='<div class="br2 '+(h?'w':'l')+'">'+(h?'✅':'❌')+' '+esc(b.label)+' · '+b.stake+(b.cur==='gold'?'🟡':'💎')+' ×'+b.o+' → '+(h?'+'+pay:'0')+'</div>'}
 S.ledger+=Math.round(S.bets.reduce((a,b)=>a+(b.cur==='gold'?b.stake:0),0)*.07);S.bets=[];
 const nl=league();save();updateBar();if(live)submit(o);
-$('rt').innerHTML=o.ord.map((r,i)=>'<div class="rr p'+(i+1)+(r.me?' me':'')+'"><span class="p">'+(i+1)+'</span><span class="n">'+esc(r.name)+(r.me?' (ТЫ)':(r.bot?' 🤖':' 🟢'))+'</span><span class="t">'+(r.fin?r.ft.toFixed(2)+'s':'DNF')+'</span><span class="pa">'+(r.dist/12).toFixed(1)+'m</span></div>').join('');
+$('rt').innerHTML=o.ord.map((r,i)=>'<div class="rr p'+(i+1)+(r.me?' me':'')+'"><span class="p">'+(i+1)+'</span><span class="n">'+esc(r.name)+(r.me?' (ТЫ)':(r.bot?' 🤖':' 🟢'))+'</span><span class="t">'+(r.fin?r.ft.toFixed(2)+'с':'DNF')+'</span><span class="pa">'+(r.dist/12).toFixed(1)+'м</span></div>').join('');
 $('rw').innerHTML='<span style="color:var(--am)">+'+gold+' 🟡</span><span style="color:var(--cy)">+'+xp+' XP</span><span style="color:'+(tro>=0?'var(--ac)':'var(--bl)')+'">'+(tro>=0?'+':'')+tro+' 🏆</span>'+(live?'<span style="color:var(--ac)">LIVE ×1.35</span>':'')+(nl>lg?'<span style="color:var(--mag)">⬆ '+LG[nl].n+'</span>':'');
 $('rp').innerHTML=lost.length?lost.map(n=>'<span class="pl2">🦴 '+n+' → инвентарь</span>').join(''):'<span style="font-size:11px;color:var(--ac)">✨ Без потерь!</span>';
 $('rb2').innerHTML=bh;$('ovr').classList.add('on');
@@ -806,7 +849,7 @@ if(an&&prevSt){const d=v-prevSt[m.k];if(Math.abs(d)>(m.k==='speed'?.04:.4)){e.r.
 const s=document.createElement('span');s.className='dl '+(d>0?'u':'d');s.textContent=(d>0?'+':'−')+(m.k==='speed'?Math.abs(d).toFixed(1):m.k==='boost'?Math.round(Math.abs(d)*100)+'%':Math.round(Math.abs(d)));
 e.r.appendChild(s);setTimeout(()=>{s.remove();e.r.classList.remove('up','dn')},1450)}}});
 prevSt=st;const k=(w.A*w.W)/(st.speed*3.2);
-$('weave').innerHTML='🌀 Виляние <b>±'+w.A.toFixed(1)+'px</b> · лишний путь <b>≈ +'+Math.round(k*k/4*100)+'%</b>';
+$('weave').innerHTML='🌀 Виляние <b>±'+w.A.toFixed(1)+'px</b> · лишний путь <b>≈ +'+Math.round(k*k/4*100)+'%</b>. Руки получше — линия прямее.';
 const ds=Object.values(S.installed),avg=ds.length?ds.reduce((a,p)=>a+p.dur,0)/ds.length:0;
 $('dur').innerHTML='Средняя прочность <b style="color:'+(avg>60?'var(--ac)':avg>30?'var(--am)':'var(--bl)')+'">'+Math.round(avg)+'%</b> · пустых слотов '+(SLOTS.length-ds.length);
 const ar=BOOST.filter(b=>S.armed[b.id]&&S.boost[b.id]>0);
@@ -815,7 +858,7 @@ $('muts').innerHTML=S.muts.map(id=>{const m=MUTS.find(x=>x.id===id),on=S.mutsOn.
 return'<div class="mut"><span>'+m.ic+'</span><span style="flex:1"><b>'+m.n+'</b><br><span style="color:var(--mu)">'+m.d+'</span></span><button class="btn sm '+(on?'rd':'gh')+'" data-a="mut" data-id="'+id+'">'+(on?'ON':'OFF')+'</button></div>'}).join('')}
 function change(fn){const b=cur();fn();const d=diff(b,cur());save();renderHub();pulse=1;return d}
 function renderSlots(){$('slots').innerHTML=SLOTS.map(s=>{const p=S.installed[s];
-return'<button class="sb '+(APP.slot===s?'sel':'')+(p?'':' empty')+'" data-a="slot" data-s="'+s+'"><span class="sn">'+SN[s]+'</span>'+(p?'<span class="sv t'+p.tier+'">'+TIERS[p.tier]+' +'+p.lvl+'</span><div class="db"><i style="width:'+p.dur+'%;background:'+(p.dur>60?'var(--ac)':p.dur>30?'var(--am)':'var(--bl)')+'"></i></div>':'<span class="sv">EMPTY</span>')+'</button>'}).join('')}
+return'<button class="sb '+(APP.slot===s?'sel':'')+(p?'':' empty')+'" data-a="slot" data-s="'+s+'"><span class="sn">'+SN[s]+'</span>'+(p?'<span class="sv t'+p.tier+'">'+TIERS[p.tier]+' +'+p.lvl+'</span><div class="db"><i style="width:'+p.dur+'%;background:'+(p.dur>60?'var(--ac)':p.dur>30?'var(--am)':'var(--bl)')+'"></i></div>':'<span class="sv">ПУСТО</span>')+'</button>'}).join('')}
 function rc(p){return Math.ceil((100-p.dur)*(PG[p.tier]||300)*.002)+10}
 function renderDet(){const s=APP.slot,p=S.installed[s],base=cur();let h='<h3>'+SN[s]+'</h3>';
 if(p){h+='<div class="iv"><span class="nm t'+p.tier+'"><b>'+TIERS[p.tier]+'</b> +'+p.lvl+' · '+p.dur+'%</span></div>';
@@ -830,11 +873,12 @@ $('zn').value=S.zname;$('c-skin').value=S.cos.skin;$('c-shirt').value=S.cos.shir
 $('c-aura').value=+S.cos.aura===1?'1':'0';$('c-decal').value=S.cos.decal;
 const lg=league();$('lgn').textContent=LG[lg].n;$('lgn').style.color=LG[lg].c;$('lgi').textContent=LG[lg].i;
 $('lv').textContent=level();$('tr').textContent=S.trophies;$('xp').style.width=(S.xp%250)/250*100+'%';
-$('rb').textContent=NET.on?'🏁 FIND LIVE RACE':'🏁 RACE (TRAINING)';
-const c=counts();$('rm').innerHTML=NET.on?('<b style="color:var(--ac)">'+c.on+' гонщиков онлайн</b> · боты только на пустых дорожках'):'Мир не подключён — <b style="color:var(--am)">тренировка с ботами</b>'}
+$('rb').textContent=NET.on?'🏁 FIND LIVE RACE':'🏁 ЗАЕЗД (ТРЕНИРОВКА)';
+const c=counts();$('rm').innerHTML=NET.on?('<b style="color:var(--ac)">'+c.on+' гонщиков онлайн</b> · боты только на пустых дорожках'):'Мир не подключён — <b style="color:var(--am)">тренировка с ботами</b>';
+if(S.hint<HINTS.length){$('hint').style.display='flex';$('hintt').innerHTML=HINTS[S.hint]}else $('hint').style.display='none'}
 function findP(u){for(const s in S.installed)if(S.installed[s].uid===u)return S.installed[s];return S.inv.find(x=>x.uid===u)||null}
-function thumb(slot,tier){const c=mk(54,54),x=c.getContext('2d');x.imageSmoothingEnabled=false;const sp=psp(slot,tier,{skin:'#6a9c59',shirt:'#4a3b6b',pants:'#2f2a45',decal:''});
-const sc=Math.min(5,Math.floor(46/Math.max(sp.width,sp.height)));x.drawImage(sp,27-sp.width*sc/2,27-sp.height*sc/2,sp.width*sc,sp.height*sc);return c}
+function thumb(slot,tier){const c=mk(56,56),x=c.getContext('2d');x.imageSmoothingEnabled=false;const sp=psp(slot,tier,{skin:'#6a9c59',shirt:'#4a3b6b',pants:'#2f2a45',decal:''});
+const sc=Math.min(5,Math.floor(48/Math.max(sp.width,sp.height)));x.drawImage(sp,28-sp.width*sc/2,28-sp.height*sc/2,sp.width*sc,sp.height*sc);return c}
 function renderShop(){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===APP.tab));
 $('filt').style.display=APP.tab==='parts'?'flex':'none';
 const fs=$('fs');if(fs.options.length<=1)SLOTS.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=SN[s];fs.appendChild(o)});
@@ -853,8 +897,8 @@ c.innerHTML='<div style="font-size:32px">💎</div><div class="in">'+fmt(p.c)+' 
 function renderBets(){if(!APP.line)buildLine();odds();const L=APP.line;
 $('bn2').innerHTML=L.live?'<b style="color:var(--ac)">ЖИВОЙ состав</b> — реальные люди ближайшего окна. Смена состава = возврат ставок.':'Тренировочный состав — подключи мир для ставок на живых.';
 $('lu').innerHTML='';L.racers.forEach(r=>{const d=document.createElement('div');d.className='ru'+(r.me?' me':'')+(r.bot?' bot':'');
-const c=mk(32,42),x=c.getContext('2d');x.imageSmoothingEnabled=false;drawZ(x,1,0,rig(r.cos,r.parts),0,{scale:2});d.appendChild(c);
-const i=document.createElement('div');i.innerHTML='<b>'+esc(r.name)+'</b>'+(r.me?' <span style="color:var(--ac)">ТЫ</span>':(r.bot?' 🤖':' 🟢'))+'<div style="color:var(--mu);font-size:9.5px">SPD '+r.stats.speed.toFixed(1)+'</div>';d.appendChild(i);$('lu').appendChild(d)});
+const c=mk(34,44),x=c.getContext('2d');x.imageSmoothingEnabled=false;drawZ(x,1,0,rig(r.cos,r.parts),0,{scale:2});d.appendChild(c);
+const i=document.createElement('div');i.innerHTML='<b>'+esc(r.name)+'</b>'+(r.me?' <span style="color:var(--ac)">ТЫ</span>':(r.bot?' 🤖':' 🟢'))+'<div style="color:var(--mu);font-size:9.5px">SPD '+r.stats.speed.toFixed(1)+' · AWR '+Math.round(r.stats.awareness)+' · STB '+Math.round(r.stats.stability)+'</div>';d.appendChild(i);$('lu').appendChild(d)});
 $('mks').innerHTML=MK.map(m=>'<div class="mk" id="mk-'+m.id+'"><button data-a="mk" data-id="'+m.id+'"><span>'+m.t+'</span><span style="color:var(--mu)">▾</span></button><div class="ss">'+m.s(L).map(s=>{const o=APP.odds[m.id][s.id],on=APP.sel&&APP.sel.m===m.id&&APP.sel.s===s.id;
 return'<button class="sl '+(on?'on':'')+'" data-a="bsel" data-m="'+m.id+'" data-s="'+s.id+'" data-l="'+esc(m.t.replace(/^[^ ]+ /,'')+': '+s.l)+'" data-o="'+o.o+'"><span>'+esc(s.l)+'</span><span class="od">×'+o.o.toFixed(2)+'</span><span class="pp">'+Math.round(o.p*100)+'%</span></button>'}).join('')+'</div></div>').join('');
 $('mcn').textContent=MCS;$('led').textContent=fmt(S.ledger);renderSlip();renderAbs()}
@@ -862,20 +906,22 @@ function renderSlip(){if(APP.sel){$('ssel').innerHTML='<b style="color:var(--bon
 $('pay').textContent=fmt(Math.floor((+$('stake').value||0)*APP.sel.o))+(APP.cur==='gold'?' 🟡':' 💎')}else{$('ssel').textContent='Выбери исход…';$('pay').textContent='—'}
 $('cg').classList.toggle('on',APP.cur==='gold');$('cc').classList.toggle('on',APP.cur==='cry')}
 function renderAbs(){$('abs').innerHTML=S.bets.length?S.bets.map((b,i)=>'<div class="ab"><span class="x">'+esc(b.label)+'<br><b style="color:var(--am)">×'+b.o+'</b> · '+b.stake+(b.cur==='gold'?'🟡':'💎')+'</span><button class="btn sm gh" data-a="bcancel" data-i="'+i+'">✕</button></div>').join(''):'Ставок нет.'}
-const HELP={ru:[['🌍 Живые заезды','Жми <b>FIND LIVE RACE</b> — попадаешь в матч с реальными людьми. Все видят одну гонку. <b>Боты только на пустых дорожках</b>. Живой заезд платит ×1.35.'],
-['💬 Чат','Кнопка 💬 — общий чат всех онлайн. Работает в лобби, гараже и после финиша.'],
-['📊 Характеристики','<div style="display:grid;grid-template-columns:22px 90px 1fr;gap:4px 7px;margin-top:5px">'+SM.map(m=>'<span>'+m.i+'</span><b style="font-family:var(--d);font-size:10.5px">'+m.n+'</b><span style="color:var(--mu);font-size:10.5px">'+m.ru+'</span>').join('')+'</div>'],
-['🔩 Детали','12 слотов, 5 тиров, уровни +1…+5 (+12% каждый). Прочность −3–9% за гонку. Апгрейд 90/80/70/60%, провал −25%. Кристаллы дают гарантию.'],
-['💰 Ставки','9 рынков, коэффициенты из 160 симуляций, комиссия 7%. Смена состава = возврат.'],
-['💎 Оплата','Кристаллы за Telegram Stars. Если платёж не проходит — игра покажет причину и даст кнопку «открыть счёт в чате».'],
-['☁️ Облако','Внутри Telegram прогресс синхронизируется между телефоном и ПК.']],
-en:[['🌍 Live races','Press <b>FIND LIVE RACE</b> — you join real people. Everyone sees the same race. <b>Bots only fill empty lanes</b>. Live pays ×1.35.'],
-['💬 Chat','💬 opens one shared chat for everyone online.'],
-['📊 Stats','<div style="display:grid;grid-template-columns:22px 90px 1fr;gap:4px 7px;margin-top:5px">'+SM.map(m=>'<span>'+m.i+'</span><b style="font-family:var(--d);font-size:10.5px">'+m.n+'</b><span style="color:var(--mu);font-size:10.5px">'+m.en+'</span>').join('')+'</div>'],
+const HELP={ru:[['🌍 Живые заезды','Жми <b>FIND LIVE RACE</b> — попадаешь в матч с реальными людьми, нажавшими то же в эти секунды. Все видят одну гонку. <b>Боты только на пустых дорожках</b>, помечены 🤖. Живой заезд платит ×1.35.'],
+['💬 Чат','Кнопка 💬 — общий чат всех, кто онлайн. Работает в лобби, в гараже и после финиша. Быстрые фразы в один тап.'],
+['🔄 Круговорот','Гараж → ставки → заезд → ремонт и апгрейд → снова. Каждая деталь меняет цифры сразу.'],
+['📊 Характеристики','<div style="display:grid;grid-template-columns:22px 96px 1fr;gap:4px 7px;margin-top:5px">'+SM.map(m=>'<span>'+m.i+'</span><b style="font-family:var(--d);font-size:10.5px">'+m.n+'</b><span style="color:var(--mu);font-size:10.5px">'+m.ru+'</span>').join('')+'</div>'],
+['🔩 Детали','12 слотов, 5 тиров, уровни +1…+5 (+12% каждый). Прочность −3–9% за гонку, отвалившаяся возвращается сломанной. Апгрейд 90/80/70/60%, провал −25%. Кристаллы дают гарантию.'],
+['💰 Ставки','9 рынков, коэффициенты из 160 симуляций, комиссия 7%. Смена состава = автоматический возврат.'],
+['💎 Оплата','Кристаллы за Telegram Stars. Если платёж не проходит — игра покажет причину и даст кнопку «открыть счёт в чате». Владелец бота обычно не может платить своему же боту.'],
+['☁️ Облако','Внутри Telegram прогресс синхронизируется между телефоном и ПК автоматически.']],
+en:[['🌍 Live races','Press <b>FIND LIVE RACE</b> — you join real people who pressed it in the same seconds. Everyone sees the same race. <b>Bots only fill empty lanes</b>, marked 🤖. Live pays ×1.35.'],
+['💬 Chat','💬 opens one shared chat for everyone online. Works in lobby, garage and after the finish.'],
+['🔄 Loop','Garage → bets → race → repair and upgrade → repeat.'],
+['📊 Stats','<div style="display:grid;grid-template-columns:22px 96px 1fr;gap:4px 7px;margin-top:5px">'+SM.map(m=>'<span>'+m.i+'</span><b style="font-family:var(--d);font-size:10.5px">'+m.n+'</b><span style="color:var(--mu);font-size:10.5px">'+m.en+'</span>').join('')+'</div>'],
 ['🔩 Parts','12 slots, 5 tiers, levels +1…+5 (+12% each). Durability −3–9% per race. Upgrades 90/80/70/60%, fail −25%.'],
 ['💰 Bets','9 markets, 160 simulations, 7% fee. Roster change = refund.'],
-['💎 Payment','Crystals for Telegram Stars. If payment fails the game shows why and offers a chat fallback.'],
-['☁️ Cloud','Inside Telegram progress syncs across devices.']]};
+['💎 Payment','Crystals for Telegram Stars. If payment fails the game shows why and offers a chat fallback. Bot owners usually cannot pay their own bot.'],
+['☁️ Cloud','Inside Telegram progress syncs across devices automatically.']]};
 function renderHelp(){$('hlt').textContent=S.hl==='ru'?'📖 Инструкция':'📖 Guide';
 $('hru').classList.toggle('on',S.hl==='ru');$('hen').classList.toggle('on',S.hl==='en');
 $('hbody').innerHTML=HELP[S.hl].map(s=>'<div class="hs"><h4>'+s[0]+'</h4>'+s[1]+'</div>').join('')}
@@ -885,11 +931,10 @@ function renderDaily(){const t=new Date().toDateString(),cl=S.lastDaily===t;$('s
 $('days').innerHTML=DAILY.map((d,i)=>'<div class="dy '+(i<S.streak?'done':'')+' '+(i===S.streak&&!cl?'now':'')+'"><div style="color:var(--mu);font-family:var(--d)">ДЕНЬ '+(i+1)+'</div><div class="a" style="color:var(--am)">'+d.g+'🟡</div><div class="a" style="color:var(--cy)">'+d.c+'💎</div></div>').join('');
 $('clb').disabled=cl;$('clb').textContent=cl?'Уже забрано':'Забрать'}
 function diag(){const l=STARS_LINKS.p100,ok=v=>'<span class="ok">✅ '+v+'</span>',no=v=>'<span class="no">❌ '+v+'</span>',wn=v=>'<span class="wn">⚠️ '+v+'</span>';
-$('diag').innerHTML=[IN_TG?ok('Мост Telegram поднят'):wn('Мост Telegram не поднят — ты в обычном браузере, оплата тестовая'),
+$('diag').innerHTML=[IN_TG?ok('Мост Telegram поднят'):wn('Обычный браузер — оплата тестовая'),
 (l&&l.indexOf('__')<0&&l.length>10)?ok('Ссылки Stars настоящие'):no('Ссылки Stars — заглушки'),
-S.db?(NET.on?ok('Мир подключён'):no('Адрес базы есть, но соединения нет')):wn('Адрес базы пуст — только тренировка'),
-S.name?ok('Имя: '+esc(S.name)):wn('Имя ещё не задано'),
-'ID: '+esc(S.pid),clAv()?ok('Облако доступно'):wn('Облако только внутри Telegram')].join('<br>')}
+S.db?(NET.on?ok('Мир подключён'):no('Адрес есть, соединения нет')):wn('Адрес базы пуст — только тренировка'),
+S.name?ok('Имя: '+esc(S.name)):wn('Имя не задано'),'ID: '+esc(S.pid),clAv()?ok('Облако доступно'):wn('Облако только внутри Telegram')].join('<br>')}
 function renderSet(){$('s1').textContent=S.set.sound?'ON':'OFF';$('s2').textContent=S.set.music?'ON':'OFF';$('s3').textContent=S.set.shake?'ON':'OFF';$('s4').value=S.set.diff;
 $('shl').value=shareLink();diag();clSt(CL.st,CL.st==='ok'?'синхронизировано':'локально');
 $('car').innerHTML=[['Заездов',S.career.races],['Побед',S.career.wins],['Живых заездов',S.liveRaces],['Живых побед',S.liveWins],['Частей потеряно',S.career.parts],['Поставлено',fmt(S.career.wager)],['Выиграно',fmt(S.career.won)],['🏦 Комиссия',fmt(S.ledger)]].map(r=>'<div>'+r[0]+'<br><b>'+r[1]+'</b></div>').join('')}
@@ -909,24 +954,36 @@ function hap(t){try{if(TG&&TG.HapticFeedback){if(t==='success'||t==='error'||t==
 function back(){try{if(!TG||!TG.BackButton)return;if(document.querySelector('.modal.on')||['race','shop','bets','lobby'].includes(APP.scr))TG.BackButton.show();else TG.BackButton.hide()}catch(e){}}
 function tgBack(){if(document.querySelector('.modal.on')){closeM();return}
 if(APP.scr==='lobby'){A.lcancel();return}
-if(APP.scr==='race'){if($('ovr').classList.contains('on'))A.hub();else A.pause();return}
+if(APP.scr==='race'){if($('ovr').classList.contains('on'))A.reshub();else A.pause();return}
 if(APP.scr!=='hub'&&APP.scr!=='title')nav('hub')}
 function grant(c,real){S.cry+=c;save();updateBar();closeM();renderShop();SFX.win();hap('success');toast('💎 +'+fmt(c)+(real?' — оплачено ⭐':' (тест)'),'gold');APP.buy=null}
 function payFail(){const f=$('cof'),b=$('cofb');
-f.innerHTML='<b>Telegram отказал в списании.</b> Игра тут не при чём — отказ пришёл от Telegram. Три частые причины:<br>1. Не хватает звёзд на счету (нужно ≥ '+(APP.buy?APP.buy.p:99)+').<br>2. Владелец бота не может платить своему же боту — попроси другого человека нажать один раз.<br>3. Мини-аппа открыта по прямой ссылке, а не кнопкой в чате бота.<br><br>Обход: открой счёт в чате и оплати там.';
+f.innerHTML='<b>Telegram отказал в списании.</b> Отказ пришёл от Telegram, не из игры. Три частые причины:<br>1. Не хватает звёзд (нужно ≥ '+(APP.buy?APP.buy.p:99)+').<br>2. Владелец бота не может платить своему же боту — попроси другого человека нажать один раз.<br>3. Мини-аппа открыта по прямой ссылке, а не кнопкой в чате бота.<br><br>Обход: открой счёт в чате и оплати там.';
 f.style.display='block';b.style.display='flex';hap('error')}
 const A={
 enter(){let n=$('pn').value.trim();if(!n&&TGU)n=(TGU.first_name||'').slice(0,14);
-if(!S.name)S.name=n||('Racer-'+S.pid.slice(-4).toUpperCase());
-save();audio();if(AU.c&&AU.c.state==='suspended')AU.c.resume();
+if(!S.name)S.name=n||('Racer-'+S.pid.slice(-4).toUpperCase());save();audio();
+if(AU.c&&AU.c.state==='suspended')AU.c.resume();
 if(NET.on){const taken=Object.keys(NET.users).some(k=>k!==S.pid&&NET.users[k]&&NET.users[k].name===S.name);
-if(taken)S.name=S.name.slice(0,10)+'-'+S.pid.slice(-3).toUpperCase();save();beat()}
+if(taken){S.name=S.name.slice(0,10)+'-'+S.pid.slice(-3).toUpperCase();save()}beat()}
 buildLine();nav('hub');SFX.click();hap('light');toast('🧟 Добро пожаловать, '+S.name+'!','acid')},
-hub(){if(APP.scr==='race')return;nav('hub')},shop(){nav('shop')},bets(){nav('bets')},
+hub(){if(APP.scr==='race')return;nav('hub')},
+reshub(){crowdOff();AU.pat='menu';R.s=null;nav('hub')},
+shop(){nav('shop')},bets(){nav('bets')},
 race(){audio();if(NET.on)queue();else{buildLine();nav('race')}SFX.click()},
+hintx(){S.hint++;save();renderHub()},
 chat(){audio();openChat()},send(){const i=$('cin');chatSend(i.value);i.value=''},quick(e){chatSend(e.dataset.t)},
-world(){renderWorld();openM('m-world')},wref(){if(!NET.on)return toast('Мир не подключён','bad');wf('/users').then(d=>{NET.users=d||{};updateBar();renderWorld();chatHead();toast('Обновлено')}).catch(()=>toast('Недоступно','bad'))},
+world(){$('wurl').value=S.db||'';renderWorld();openM('m-world')},
+wref(){if(!NET.on)return toast('Мир не подключён','bad');wf('/users').then(d=>{NET.users=d||{};updateBar();renderWorld();chatHead();toast('Обновлено')}).catch(()=>toast('Недоступно','bad'))},
 wclean(){cleanGhosts()},
+wconn(){const u=$('wurl').value.trim().replace(/\/+$/,'');
+if(!/^https:\/\/.+(firebaseio\.com|firebasedatabase\.app)$/.test(u)){$('wmsg').innerHTML='<span style="color:#ff9b9b">Адрес вида https://…firebaseio.com</span>';return}
+S.db=u;save();$('wmsg').textContent='Подключаю…';
+connect(0).then(()=>{if(NET.on){$('wcode').value="const WORLD_DB='"+u+"';";$('wline').style.display='block';$('wmsg').innerHTML='<b style="color:var(--ac)">✅ Подключено.</b> Скопируй строку ниже в файл — и мир включится у всех игроков.'}else $('wmsg').innerHTML='<span style="color:#ff9b9b">Не достучался. Проверь адрес и test mode, попробуй VPN или мобильный интернет.</span>'})},
+wdisc(){NET.on=0;if(NET.es){NET.es.close();NET.es=null}clearInterval(NET.hb);clearInterval(NET.poll);
+S.db='';save();NET.users={};$('wline').style.display='none';updateBar();renderWorld();toast('Мир отключён')},
+wcopy(){const t=$('wcode');t.select();try{document.execCommand('copy')}catch(e){}
+if(navigator.clipboard)navigator.clipboard.writeText(t.value).catch(()=>{});toast('📋 Строка скопирована','acid')},
 lcancel(){clearInterval(NET.lt);if(NET.match&&NET.on)fetch(wurl('/matches/'+NET.match.id+'/players/'+S.pid),{method:'DELETE'}).catch(()=>{});NET.match=null;nav('hub')},
 lsolo(){clearInterval(NET.lt);if(NET.match&&NET.on)fetch(wurl('/matches/'+NET.match.id+'/players/'+S.pid),{method:'DELETE'}).catch(()=>{});NET.match=null;buildLine();nav('race')},
 mute(){S.set.sound=!S.set.sound;save();setMute()},
@@ -939,7 +996,7 @@ async pull(){if(!clAv())return toast('Только внутри Telegram','bad')
 if(!d){clSt('err','пусто');return toast('В облаке пусто','bad')}S=d;prevSt=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 pcache.clear();buildLine();closeM();nav('hub');connect(1);clSt('ok','загружено');SFX.up();toast('☁️ Загружено','acid')},
 invite(){const l=shareLink(),t=new Date().toDateString();let rw=0;if(S.shDate!==t){S.shDate=t;rw=500;S.gold+=rw;save();updateBar()}
-const tx='🧟 Dead Heat — zombie sprint racing. Bet on body parts. Live multiplayer:';
+const tx='🧟 Dead Heat — zombie sprint racing. Ставь на части тела. Живой мультиплеер:';
 if(IN_TG){try{TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(l)+'&text='+encodeURIComponent(tx))}catch(e){}}
 else{try{navigator.clipboard.writeText(l)}catch(e){}toast('🔗 '+l)}hap('success');SFX.coin();toast(rw?'👥 +'+rw+' 🟡':'👥 Отправлено','gold')},
 slot(e){APP.slot=e.dataset.s;renderSlots();renderDet();SFX.click()},
@@ -1015,7 +1072,7 @@ const st=cur();pt(x,'SPD '+st.speed.toFixed(1)+' STA '+Math.round(st.stamina),50
 const a=document.createElement('a');a.download='deadheat-card.png';a.href=c.toDataURL('image/png');a.click();SFX.coin();toast('📸 Карточка сохранена')},
 exp(){const a=document.createElement('a');a.download='deadheat-save.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.click();toast('💾 Выгружено')},
 imp(){$('impf').click()},
-wipe(e){if(!APP.wipe){APP.wipe=1;e.textContent='⚠️ Ещё раз';setTimeout(()=>{APP.wipe=0;e.textContent='🗑 Reset'},3000);return}
+wipe(e){if(!APP.wipe){APP.wipe=1;e.textContent='⚠️ Ещё раз';setTimeout(()=>{APP.wipe=0;e.textContent='🗑 Сброс'},3000);return}
 try{localStorage.removeItem(KEY)}catch(x){}location.reload()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){try{f(b)}catch(err){toast('Ошибка: '+err.message,'bad')}}});
