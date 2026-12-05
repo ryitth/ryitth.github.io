@@ -1,16 +1,12 @@
 <!DOCTYPE html>
 <!--
 ОБРАЩЕНИЕ К ИИ. КОММЕНТАРИЙ НЕ УДАЛЯТЬ.
-[ФАЙЛ]: Dead Heat v10 — ЕДИНЫЙ файл игры. Только добавлена локализация, механика v9 не тронута.
-[ДОБАВЛЕНО v10]: полный RU/EN перевод всего интерфейса, включая пиксельный текст на холсте
- (в шрифт F3 добавлены кириллические глифы), выбор языка крупными кнопками на титульном экране,
- постоянный переключатель языка в шапке на каждом экране, вкладки в справке переключают язык всего приложения.
- Название DEAD HEAT и имена персонажей не переводятся. Выбор хранится в S.hl.
-[СОХРАНЕНО ИЗ v9]: фиксация состава при первой ставке (APP.pin), итоги ставок с прибылью/убытком
- по валютам, SDK Telegram, реальная оплата + панель отказа и обход через чат, регистрация после входа,
- учёт своего онлайна, pid=tg<id>, автоимя, самодиагностика, чистка призраков, поле адреса базы,
- подсказки, кнопка Гараж на результатах, логотип с каплей и лужей, звук клетки, Q=0.6,
- AWR/STB в составе, перерисовка только при открытом окне, один heartbeat.
+[ФАЙЛ]: Dead Heat v11 — ЕДИНЫЙ файл игры. Изменено ТОЛЬКО направление голов в забеге.
+[ДОБАВЛЕНО v11]: headPose(rr) — у каждого зомби в забеге своя поза головы (поворот + разворот),
+ определяется вероятностью из сида гонки, поэтому у всех игроков одинакова и стабильна весь заезд.
+ Шея «сломана»: голова наклонена и/или смотрит назад. Лёгкое покачивание на бегу.
+[СОХРАНЕНО]: всё из v10 без изменений — локализация RU/EN, фиксация ставок, итоги ставок,
+ SDK Telegram, оплата, мир, чат, облако, самодиагностика, звук, логотип.
 [ВЛАДЕЛЕЦ]: чтобы мир включался у всех — впиши адрес в const WORLD_DB ниже.
 [ПРАВИЛО СИНХРОНИЗАЦИИ]: любое изменение обновляет этот комментарий. Вспомогательных файлов не создавать.
 -->
@@ -681,13 +677,25 @@ else if(slot.indexOf('thigh')===0){F(0,0,4,3,tier>=2?'#8892a0':pa);if(tier>=3)F(
 else if(slot.indexOf('calf')===0){F(0,0,3,3,tier>=2?'#6b7482':shade(pa,1.15));if(tier>=3)F(2,0,1,3,ed)}
 else{F(0,0,4,2,tier>=2?'#454c59':'#2b2135');F(4,1,1,1,shade(fl,.8));if(tier>=3)F(0,0,5,1,ed);if(tier===4)F(0,1,5,1,ed)}
 pcache.set(k,cv);return cv}
+function headPose(rr){const flip=rr()<.45;const roll=rr();let tilt;
+if(roll<.4)tilt=(rr()-.5)*.3;
+else if(roll<.75)tilt=(rr()<.5?-1:1)*(.3+rr()*.35);
+else if(roll<.92)tilt=(rr()<.5?-1:1)*(.65+rr()*.35);
+else tilt=(rr()<.5?-1:1)*(.95+rr()*.35);
+return{flip,tilt}}
 function drawZ(c,x,y,r,fr,o){o=o||{};const cos=r.cos,P=r.pl||r.parts,sc=o.scale||1,bob=[0,-1,0,-1][fr],la=[[-1,2],[0,0],[2,-1],[0,0]][fr],aa=[1,-1,-1,1][fr];
 const Dd=(s,px,py)=>{if(!P[s])return;const sp=psp(s,P[s].tier,cos);c.drawImage(sp,x+px*sc,y+py*sc,sp.width*sc,sp.height*sc)};
 if(o.crawl){if(P.torso){const t=psp('torso',P.torso.tier,cos);c.drawImage(t,x+2*sc,y+15*sc,12*sc,5*sc)}Dd('head',11,12+(fr%2?0:1));Dd('armR',13,17+(fr%2));Dd('armL',10,18-(fr%2?1:0));Dd('thighL',0,17);Dd('thighR',1,18);return}
 if(P.thighL){Dd('thighL',4+la[0],14+bob);if(P.calfL){Dd('calfL',4+la[0],17+bob);Dd('footL',3+la[0],20+bob)}}
 if(P.thighR){Dd('thighR',8+la[1],14+bob);if(P.calfR){Dd('calfR',9+la[1],17+bob);Dd('footR',8+la[1],20+bob)}}
 Dd('torso',3,7+bob);Dd('armL',1+aa,8+bob);
-if(P.head)Dd('head',4,bob);else{c.fillStyle='#8d0801';c.fillRect(x+6*sc,y+(5+bob)*sc,4*sc,2*sc)}
+if(P.head){const sp=psp('head',P.head.tier,cos),hp=o.head;
+if(hp){c.save();c.translate(x+8*sc,y+(7+bob)*sc);
+let ang=hp.tilt;if(o.now!=null)ang+=Math.sin(o.now*2.6+(r.ph||0))*.05;
+c.rotate(ang);if(hp.flip)c.scale(-1,1);
+c.drawImage(sp,-4*sc,-7*sc,sp.width*sc,sp.height*sc);c.restore()}
+else Dd('head',4,bob)}
+else{c.fillStyle='#8d0801';c.fillRect(x+6*sc,y+(5+bob)*sc,4*sc,2*sc)}
 Dd('armR',12-aa+(o.press?2:0),8+bob+(o.press?-1:0));
 if(P.heart&&P.heart.tier>=3){c.fillStyle=fr%2?'#ff2bd6':'#e5383b';c.fillRect(x+7*sc,y+(9+bob)*sc,2*sc,2*sc)}
 if(P.nerves&&P.nerves.tier>=3){c.fillStyle='#28e0ff';c.fillRect(x+7*sc,y+(7+bob)*sc,1*sc,7*sc)}}
@@ -754,7 +762,7 @@ APP.line={seed:ri(1,1e9),racers:rs,live:0,mid:null,humans:1};APP.odds=null;APP.o
 function lkey(L){return L?L.racers.map(r=>r.id+':'+Math.round(r.stats.speed*10)).join('|'):''}
 function mkState(L,seed){const rr=rng(seed);const rs=L.racers.map((r,i)=>{const p={};for(const s in r.parts)p[s]={...r.parts[s]};
 const b={...r.stats},a=r.armed||{};if(a.nitro)b.speed*=1.15;if(a.adren)b.stamina+=30;if(a.brain)b.awareness+=25;const w=wp(b);
-return{id:r.id,name:r.name,me:r.me,bot:r.bot,cos:r.cos,pl:p,muts:r.muts,base:b,lane:i,x:SX-20-(i%2)*5,v:0,stm:0,lost:[],fin:0,ft:0,stop:0,crawl:0,press:0,dnf:0,ph:rr()*6.28,yo:0,wph:rr()*6.28,wA:w.A,wW:w.W,dist:0,tr:[],tt:0}});
+return{id:r.id,name:r.name,me:r.me,bot:r.bot,cos:r.cos,pl:p,muts:r.muts,base:b,lane:i,x:SX-20-(i%2)*5,v:0,stm:0,lost:[],fin:0,ft:0,stop:0,crawl:0,press:0,dnf:0,ph:rr()*6.28,yo:0,wph:rr()*6.28,wA:w.A,wW:w.W,dist:0,tr:[],tt:0,head:headPose(rr)}});
 return{ph:'pre',pre:3.4,t:0,goT:0,gate:0,cage:0,cgT:-1,rs,rnd:rr,first:null,fl:null,tot:0,heads:0,done:0,dT:0,to:0,seed}}
 function legDead(p,s){return!p['thigh'+s]||!p['calf'+s]}
 function detach(s,r,fx){const pool=DET.filter(k=>r.pl[k]);if(!pool.length)return;let tot=0;pool.forEach(k=>tot+=DW[k]);
@@ -973,7 +981,7 @@ for(const r of [...s.rs].sort((a,b)=>a.lane-b.lane)){const by=TY+r.lane*LH+(LH-S
 r.frame=Math.floor(now*(r.crawl?5:10)+r.ph)%4;const x=Math.round(r.x);
 if(r.me&&+S.cos.aura===1){const gl=cx.createRadialGradient(x+8,y+11,2,x+8,y+11,20);gl.addColorStop(0,'rgba(141,255,58,.25)');gl.addColorStop(1,'transparent');cx.fillStyle=gl;cx.fillRect(x-14,y-10,44,44)}
 cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(x+2,Math.round(by+21+r.yo*.4),12,2);
-drawZ(cx,x,y,r,r.frame,{crawl:r.crawl,press:r.press&&Math.floor(now*6)%2===0});
+drawZ(cx,x,y,r,r.frame,{crawl:r.crawl,press:r.press&&Math.floor(now*6)%2===0,head:r.head,now});
 const tag=r.me?T('youTag'):(r.bot?T('botShort')+' ':'')+r.name.slice(0,10),tw=tag.length*4+4;
 cx.fillStyle='rgba(8,6,15,.8)';cx.fillRect(x+8-tw/2,y-9,tw,8);pt(cx,tag,x+8-tw/2+2,y-7,r.me?'#8dff3a':(r.bot?'#ffb703':'#f2ead8'),1)}
 for(const l of lbs)if(!l.rest){l.vy+=240*dt;l.x+=l.vx*dt;l.y+=l.vy*dt;l.fl+=dt*10;
