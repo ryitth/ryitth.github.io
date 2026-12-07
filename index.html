@@ -2643,5 +2643,171 @@ setInterval(function(){
 try{if(provision(S)){save()}refresh()}catch(e){}
 })();
 </script>
+ <!-- ================= ДОПОЛНЕНИЕ 4 · СИНХРОНИЗАЦИЯ ЖИВОГО ЗАЕЗДА =================
+     Вставляется ПЕРЕД </body>, после дополнений 1, 2 и 3. Код игры не изменяется.
+     ПРИЧИНА РАССИНХРОНА: уход/еда (дополнение 2) меняли base только у локального
+     игрока. Симуляция тратит один общий поток rnd на всех, поэтому любое локальное
+     отличие статистики сдвигало поток и ломало результаты у всех участников.
+     РЕШЕНИЕ: каждый игрок публикует снимок надбавок (care) в профиле матча;
+     toLine прокидывает его в состав; mkState и detach пересчитывают base каждого
+     живого гонщика из ОДНИХ И ТЕХ ЖЕ опубликованных чисел. Тренировка остаётся
+     локальной. На результатах показывается отпечаток заезда для сверки устройств.
+============================================================================= -->
+<script>
+(function(){
+'use strict';
+if(typeof S==='undefined'||typeof APP==='undefined')return;
+const G=window;
+const CARE_VER=1;
+const STATS=['speed','stamina','awareness','integrity','stability','boost'];
+function L(ru,en){return S.hl==='en'?en:ru}
+
+const sty=document.createElement('style');
+sty.textContent=`
+#dh4-sync{margin-top:11px;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;background:var(--b1)}
+#dh4-sync .h{font-family:var(--d);font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+#dh4-sync .fp{font-family:var(--d);font-size:20px;font-weight:900;color:var(--ac);letter-spacing:.14em;text-shadow:0 0 12px rgba(141,255,58,.45)}
+#dh4-sync .fp.warn{color:var(--am);text-shadow:0 0 12px rgba(255,183,3,.4)}
+#dh4-sync .n{font-size:11px;color:var(--mu);line-height:1.5;margin-top:6px}
+#dh4-sync .n b{color:var(--cy)}
+#dh4-sync .row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#dh4-badge{font-family:var(--d);font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid var(--ac);color:var(--ac)}
+#dh4-badge.warn{border-color:var(--am);color:var(--am)}
+`;
+document.head.appendChild(sty);
+
+/* ---------- снимок надбавок игрока ---------- */
+function careSnapshot(){
+ const f=S.food;if(!f)return null;
+ let m=(0.88+0.12*(+f.sat||0)/100)*(0.97+0.06*(+f.mood||0)/100)*(1+Math.min(+f.bond||0,100)*0.0005);
+ if(f.upset>0)m*=0.88;
+ if(f.heavy>0)m*=0.94;
+ const perm={};STATS.forEach(function(k){perm[k]=+((f.perm&&f.perm[k])||0)});
+ const buffs=(Array.isArray(f.buffs)?f.buffs:[]).map(function(b){return{stat:b.stat,mult:+b.mult||0}});
+ return{v:CARE_VER,m:+m.toFixed(6),perm:perm,buffs:buffs}}
+function applyCare(st,care){
+ if(!care||typeof care!=='object')return st;
+ if(care.perm)for(const k in care.perm){if(STATS.indexOf(k)>=0)st[k]=(st[k]||0)+(+care.perm[k]||0)}
+ st.speed*=(typeof care.m==='number'&&isFinite(care.m))?care.m:1;
+ (Array.isArray(care.buffs)?care.buffs:[]).forEach(function(b){
+  if(!b||STATS.indexOf(b.stat)<0)return;
+  const v=+b.mult||0;
+  if(b.stat==='speed')st.speed*=1+v;
+  else st[b.stat]=(st[b.stat]||0)+v*(b.stat==='boost'?0.06:22)});
+ return st}
+function armedApply(st,a){
+ a=a||{};
+ if(a.nitro)st.speed*=1.15;
+ if(a.adren)st.stamina+=30;
+ if(a.brain)st.awareness+=25;
+ return st}
+function srcOf(Ln,r,i){
+ if(!Ln||!Array.isArray(Ln.racers))return null;
+ return Ln.racers[i]&&Ln.racers[i].id===r.id?Ln.racers[i]:Ln.racers.find(function(x){return x.id===r.id})||null}
+function rebuild(r,src,localOwn){
+ const st=G.cstats(r.pl,r.muts);
+ armedApply(st,src&&src.armed);
+ applyCare(st,localOwn?careSnapshot():(src&&src.care)||null);
+ r.base=st;
+ const w=G.wp(st);r.wA=w.A;r.wW=w.W}
+
+/* ---------- публикация снимка в профиль матча ---------- */
+if(typeof G.myProfile==='function'){
+ const _mp=G.myProfile;
+ G.myProfile=function(){const p=_mp();try{p.care=careSnapshot()}catch(e){p.care=null}return p}}
+
+/* ---------- прокидывание снимка в состав ---------- */
+if(typeof G.toLine==='function'){
+ const _tl=G.toLine;
+ G.toLine=function(roster,mid,startAt){
+  const Ln=_tl(roster,mid,startAt);
+  try{Ln.racers.forEach(function(r){const p=roster&&roster[r.id];if(p&&p.care)r.care=p.care})}catch(e){}
+  return Ln}}
+
+/* ---------- единый пересчёт базы для живого заезда ---------- */
+if(typeof G.mkState==='function'){
+ const _ms=G.mkState;
+ G.mkState=function(Ln,seed){
+  const s=_ms(Ln,seed);
+  try{
+   if(!Ln||!Ln.live)return s;
+   s.rs.forEach(function(r,i){const src=srcOf(Ln,r,i);if(src)rebuild(r,src,false)});
+  }catch(e){}
+  return s}}
+
+/* ---------- после потери части надбавки не должны пропадать ---------- */
+if(typeof G.detach==='function'){
+ const _dt=G.detach;
+ G.detach=function(s,r,fx){
+  _dt(s,r,fx);
+  try{
+   const Ln=APP.line;if(!Ln)return;
+   const src=srcOf(Ln,r,Ln.racers.indexOf(Ln.racers.find(function(x){return x.id===r.id})));
+   if(Ln.live){if(src)rebuild(r,src,false)}
+   else if(r.me){rebuild(r,src||{armed:S.armed},true)}
+  }catch(e){}}}
+
+/* ---------- отпечаток заезда на результатах ---------- */
+function fingerprint(s){
+ const rows=s.rs.slice().sort(function(a,b){return (a.fin&&b.fin)?a.ft-b.ft:a.fin?-1:b.fin?1:b.x-a.x});
+ const sig=rows.map(function(r){return r.id+'|'+(r.fin?r.ft.toFixed(2):'DNF')+'|'+(r.dist/12).toFixed(1)}).join(';');
+ return (G.hash(sig)>>>0).toString(36).toUpperCase().padStart(6,'0').slice(0,6)}
+function careCoverage(){
+ const Ln=APP.line;if(!Ln||!Ln.live)return null;
+ let hum=0,ok=0;
+ Ln.racers.forEach(function(r){if(r.bot)return;hum++;if(r.care&&typeof r.care.m==='number')ok++});
+ return{hum:hum,ok:ok}}
+if(typeof G.settle==='function'){
+ const _st=G.settle;
+ G.settle=function(){
+  _st();
+  try{
+   const s=R.s;if(!s)return;
+   const box=document.querySelector('#ovr .ob');if(!box)return;
+   let el=document.getElementById('dh4-sync');
+   if(!el){el=document.createElement('div');el.id='dh4-sync';
+    const rc=box.querySelector('.rc');box.insertBefore(el,rc)}
+   const live=APP.line&&APP.line.live;
+   const fp=fingerprint(s);
+   const cov=careCoverage();
+   const full=!live||(cov&&cov.ok===cov.hum);
+   el.innerHTML='<div class="h">'+L('Отпечаток заезда','Race fingerprint')+'</div>'+
+    '<div class="fp'+(full?'':' warn')+'">'+fp+'</div>'+
+    '<div class="n">'+(live
+     ? (full
+        ? L('Все живые гонщики посчитаны из одинаковых данных. Открой этот же заезд на другом устройстве — отпечаток должен совпасть до символа.','Every live racer was computed from identical data. Open this race on another device — the fingerprint must match exactly.')
+        : L('Часть игроков ещё на старой версии файла. Обнови страницу на всех устройствах, чтобы отпечатки совпали.','Some players still run an older file. Reload on every device so fingerprints match.'))
+     : L('Тренировочный заезд считается только на этом устройстве — сверять не с чем.','A training race is computed on this device only — nothing to compare.'))+
+    '</div>'+
+    (live&&cov?'<div class="n">'+L('живых гонщиков: ','live racers: ')+'<b>'+cov.hum+'</b> · '+L('с полными данными: ','with full data: ')+'<b>'+cov.ok+'</b></div>':'')+
+    '<div class="row"><button class="btn gh sm" id="dh4-copy">'+L('📋 Скопировать отпечаток','📋 Copy fingerprint')+'</button></div>';
+   const btn=document.getElementById('dh4-copy');
+   if(btn)btn.onclick=function(){
+    try{navigator.clipboard.writeText(fp)}catch(e){}
+    try{toast(L('📋 Отпечаток скопирован','📋 Fingerprint copied'))}catch(e){}};
+  }catch(e){}}}
+
+/* ---------- индикатор синхронности в полосе управления ---------- */
+function badge(){
+ const rc=document.querySelector('#s-race .rc');if(!rc)return;
+ let b=document.getElementById('dh4-badge');
+ if(!b){b=document.createElement('span');b.id='dh4-badge';rc.insertBefore(b,rc.firstChild.nextSibling)}
+ const Ln=APP.line;
+ if(!Ln||!Ln.live){b.className='';b.style.borderColor='var(--am)';b.style.color='var(--am)';
+  b.textContent=L('ЛОКАЛЬНО','LOCAL');return}
+ const cov=careCoverage();
+ const full=cov&&cov.ok===cov.hum;
+ b.className=full?'':'warn';b.style.borderColor='';b.style.color='';
+ b.textContent=full?L('СИНХРОННО','IN SYNC'):L('ЧАСТИЧНО','PARTIAL')}
+if(typeof G.initRace==='function'){
+ const _ir=G.initRace;
+ G.initRace=function(){_ir();try{badge()}catch(e){}}}
+if(typeof G.setLang==='function'){
+ const _sl=G.setLang;
+ G.setLang=function(l){_sl(l);try{badge();
+  const el=document.getElementById('dh4-sync');if(el&&R.s&&R.s.done)G.settle&&0}catch(e){}}}
+try{badge()}catch(e){}
+})();
+</script>
 </body>
 </html>
