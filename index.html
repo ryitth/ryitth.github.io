@@ -1353,5 +1353,657 @@ if(APP.scr==='hub')renderPrev(now);
 if(APP.scr==='race'&&R.s){if(!APP.paused&&!R.s.done){acc+=dt*APP.speed;const fx=[];let n=0;while(acc>=1/60&&n++<10){step(R.s,1/60,fx);acc-=1/60}raceFX(fx)}renderRace(APP.paused?0:dt)}}
 requestAnimationFrame(loop);
 </script>
+ <!-- ================= ДОПОЛНЕНИЕ DEAD HEAT · ОДЕЖДА + ПОДЕЛИТЬСЯ =================
+     Вставляется ПЕРЕД закрывающим </body>. Существующий код не изменяется.
+     Блок читает уже существующие глобальные объекты игры и расширяет их:
+     добавляет вкладку «Одежда» в магазин, гардероб в гараж, мастерскую одежды,
+     кнопку «Поделиться игрой» и панель «Поделиться забегом» с картинкой зомби.
+     Одежда — только украшение, на характеристики и скорость не влияет.
+============================================================================ -->
+<script>
+(function(){
+'use strict';
+if(typeof S==='undefined'||typeof A==='undefined'||typeof APP==='undefined')return;
+
+/* ---------- словарь дополнения ---------- */
+function L(ru,en){return S.hl==='en'?en:ru}
+const G=window;
+const CATALOG_TOTAL=16*9*5*16*12;
+
+/* ---------- каталог одежды ---------- */
+const TYPES=[
+{id:'sweater',slot:'top',sl:'long',ru:'Свитер',en:'Sweater'},
+{id:'hoodie',slot:'top',sl:'long',hood:1,ru:'Худи',en:'Hoodie'},
+{id:'jacket',slot:'top',sl:'long',zip:1,ru:'Куртка',en:'Jacket'},
+{id:'coat',slot:'top',sl:'long',long:1,ru:'Пальто',en:'Coat'},
+{id:'vest',slot:'top',sl:'none',ru:'Жилет',en:'Vest'},
+{id:'tshirt',slot:'top',sl:'short',ru:'Футболка',en:'T-shirt'},
+{id:'shirt',slot:'top',sl:'long',zip:1,ru:'Рубашка',en:'Shirt'},
+{id:'pants',slot:'bottom',long:1,ru:'Штаны',en:'Pants'},
+{id:'jeans',slot:'bottom',long:1,ru:'Джинсы',en:'Jeans'},
+{id:'shorts',slot:'bottom',long:0,ru:'Шорты',en:'Shorts'},
+{id:'skirt',slot:'bottom',long:0,wide:1,ru:'Юбка',en:'Skirt'},
+{id:'overalls',slot:'bottom',long:1,bib:1,ru:'Комбинезон',en:'Overalls'},
+{id:'scarf',slot:'acc',ru:'Шарф',en:'Scarf'},
+{id:'bandana',slot:'acc',ru:'Бандана',en:'Bandana'},
+{id:'tie',slot:'acc',ru:'Галстук',en:'Tie'},
+{id:'bow',slot:'acc',ru:'Бабочка',en:'Bow tie'}];
+const FABRICS=[
+{id:'knit',ru:'вязка',en:'knitted',w:2},{id:'textile',ru:'ткань',en:'textile',w:0},
+{id:'denim',ru:'деним',en:'denim',w:1},{id:'leather',ru:'кожа',en:'leather',w:3},
+{id:'fleece',ru:'флис',en:'fleece',w:1},{id:'silk',ru:'шёлк',en:'silk',w:4},
+{id:'rag',ru:'рвань',en:'ragged',w:0},{id:'cord',ru:'вельвет',en:'corduroy',w:2},
+{id:'mesh',ru:'сетка',en:'mesh',w:2}];
+const CONDS=[
+{id:'new',ru:'новое',en:'pristine',w:3,h:0},{id:'good',ru:'хорошее',en:'good',w:2,h:0},
+{id:'worn',ru:'ношеное',en:'worn',w:1,h:.06},{id:'torn',ru:'рваное',en:'torn',w:0,h:.18},
+{id:'shred',ru:'в лохмотьях',en:'shredded',w:0,h:.34}];
+const PATTERNS=[
+{id:'solid',ru:'Однотонный',en:'Solid',w:0},{id:'stripe',ru:'Полоска',en:'Stripes',w:0},
+{id:'check',ru:'Клетка',en:'Checks',w:1},{id:'dot',ru:'Горошек',en:'Dots',w:1},
+{id:'camo',ru:'Камуфляж',en:'Camo',w:2},{id:'skull',ru:'Черепа',en:'Skulls',w:3},
+{id:'brain',ru:'Мозги',en:'Brains',w:3},{id:'heart',ru:'Сердца',en:'Hearts',w:2},
+{id:'zig',ru:'Зигзаг',en:'Zigzag',w:1},{id:'argyle',ru:'Ромбы',en:'Argyle',w:2},
+{id:'grad',ru:'Градиент',en:'Gradient',w:2},{id:'patch',ru:'Лоскуты',en:'Patchwork',w:2},
+{id:'star',ru:'Звёзды',en:'Stars',w:2},{id:'bone',ru:'Кости',en:'Bones',w:3},
+{id:'hazard',ru:'Полосы опасности',en:'Hazard',w:3},{id:'logo',ru:'Логотип',en:'Logo',w:4}];
+const PALETTES=[
+['#3b5a8c','#f2ead8','#ffb703'],['#6b2b2b','#f2ead8','#8dff3a'],
+['#2f5d3a','#e8e2c8','#ff2bd6'],['#4a3b6b','#28e0ff','#f2ead8'],
+['#7a5a1f','#2b2135','#8dff3a'],['#8d2b4a','#f2ead8','#28e0ff'],
+['#2b2b33','#9aa3b2','#e5383b'],['#5c4a2e','#d8cfba','#3dff7c'],
+['#1f4d4d','#8dff3a','#ffb703'],['#6b3b6b','#ffb703','#28e0ff'],
+['#a8642a','#2b2135','#f2ead8'],['#3a3a44','#ff2bd6','#8dff3a']];
+const MOTIF={
+skull:[[0,1,0],[1,1,1],[1,0,1]],
+brain:[[1,1,0],[1,1,1],[0,1,1]],
+heart:[[1,0,1],[1,1,1],[0,1,0]],
+star:[[0,1,0],[1,1,1],[0,1,0]],
+bone:[[1,0,1],[1,1,1],[1,0,1]],
+logo:[[1,0,1],[1,1,1],[1,0,1]]};
+const gcache=new Map();
+function h2(a,b){let x=(a*73856093)^(b*19349663);x=(x^(x>>>13))>>>0;return (x%1000)/1000}
+function garment(seed){
+ seed=seed>>>0; if(gcache.has(seed))return gcache.get(seed);
+ const r=rng(seed+7777);
+ const ty=TYPES[Math.floor(r()*TYPES.length)];
+ const fa=FABRICS[Math.floor(r()*FABRICS.length)];
+ const co=CONDS[Math.floor(r()*CONDS.length)];
+ const pa=PATTERNS[Math.floor(r()*PATTERNS.length)];
+ const pi=Math.floor(r()*PALETTES.length);
+ const pal=PALETTES[pi].slice();
+ if(r()<.35){const t=pal[1];pal[1]=pal[2];pal[2]=t}
+ const holes=Math.min(.5,co.h+(fa.id==='rag'?.16:0)+r()*.05);
+ const score=fa.w+co.w+pa.w+(r()<.2?2:0);
+ const rar=score>=10?4:score>=8?3:score>=6?2:score>=3?1:0;
+ const g={seed,type:ty,fab:fa,cond:co,pat:pa,pal,holes,rar,
+  hood:ty.hood&&r()<.8?1:0,zip:ty.zip&&r()<.7?1:0,patch:r()<.35?1:0,
+  name:L(ty.ru+' «'+pa.ru+'»',ty.en+' "'+pa.en+'"'),
+  sub:L(fa.ru+' · '+co.ru,fa.en+' · '+co.en),
+  priceG:[80,220,600,1500,0][rar],priceC:[0,0,0,45,120][rar]};
+ g.name=L(ty.ru+' «'+pa.ru+'»',ty.en+' "'+pa.en+'"');
+ g.sub=L(fa.ru+' · '+co.ru,fa.en+' · '+co.en);
+ gcache.set(seed,g);return g}
+function mix(a,b,t){
+ const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);
+ const r=Math.round((pa>>16)*(1-t)+(pb>>16)*t),g=Math.round((pa>>8&255)*(1-t)+(pb>>8&255)*t),bl=Math.round((pa&255)*(1-t)+(pb&255)*t);
+ return '#'+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1)}
+function clothColor(g,gx,gy){
+ if(g.holes>0&&h2(gx+g.seed%97,gy+g.seed%31)<g.holes)return null;
+ const base=g.pal[0],ink=g.pal[1],acc=g.pal[2],p=g.pat.id;
+ let col=base;
+ if(p==='stripe')col=(gy%3===0)?ink:base;
+ else if(p==='check')col=(((gx>>1)+(gy>>1))%2)?ink:base;
+ else if(p==='dot')col=(gx%3===1&&gy%3===1)?ink:base;
+ else if(p==='camo'){const v=h2(gx>>1,gy>>1);col=v<.34?ink:v<.62?base:acc}
+ else if(p==='zig')col=((gx+gy)%4<2)?ink:base;
+ else if(p==='argyle'){const d=Math.abs((gx%6)-3)+Math.abs((gy%6)-3);col=d<3?ink:base;if(d===3)col=acc}
+ else if(p==='grad')col=mix(base,acc,clamp(gy/22,0,1));
+ else if(p==='patch'){const b=((gx/3|0)+(gy/3|0))%3;col=b===0?base:b===1?ink:acc}
+ else if(p==='hazard')col=((gx+gy)%4<2)?acc:'#2b2135';
+ else if(MOTIF[p]){const m=MOTIF[p],mx=gx%5,my=gy%5;col=(mx<3&&my<3&&m[my][mx])?ink:base}
+ const f=g.fab.id;
+ if(f==='knit')col=shade(col,gy%2?.86:1.06);
+ else if(f==='cord')col=shade(col,gx%2?.88:1.05);
+ else if(f==='denim'){col=shade(col,gx%4===0?1.2:.94)}
+ else if(f==='leather')col=shade(col,gx%5===1?1.3:.92);
+ else if(f==='fleece')col=shade(col,h2(gx,gy)<.5?.9:1.08);
+ else if(f==='silk')col=shade(col,1+.18*Math.sin((gx+gy)*.7));
+ else if(f==='mesh'){if((gx+gy)%3===0)return null;col=shade(col,.95)}
+ else if(f==='rag')col=shade(col,.82+h2(gx,gy)*.2);
+ if(g.cond.id==='worn'||g.cond.id==='torn')col=shade(col,.9);
+ return col}
+function isOwn(r){return r&&(r.me===1||r.cos===S.cos)}
+function fitOf(r){if(!r)return null;if(r.outfit)return r.outfit;if(isOwn(r))return S.outfit;return null}
+function grect(g,c,x,y,sc,dx,dy,px,py,w,h){
+ for(let gy=0;gy<h;gy++)for(let gx=0;gx<w;gx++){
+  const col=clothColor(g,px+gx,py+gy);
+  if(col){c.fillStyle=col;c.fillRect(x+(dx+gx)*sc,y+(dy+gy)*sc,sc,sc)}}}
+function drawOutfit(c,x,y,r,fr,sc,o){
+ const fit=fitOf(r);if(!fit)return;
+ const top=fit.top!=null?garment(fit.top):null;
+ const bot=fit.bottom!=null?garment(fit.bottom):null;
+ const acc=fit.acc!=null?garment(fit.acc):null;
+ if(o&&o.crawl){
+  if(bot)grect(bot,c,x,y,sc,1,17,1,17,10,3);
+  if(top)grect(top,c,x,y,sc,2,15,2,8,12,5);
+  if(acc)grect(acc,c,x,y,sc,10,14,10,6,4,2);
+  return}
+ const bob=[0,-1,0,-1][fr],la=[[-1,2],[0,0],[2,-1],[0,0]][fr],aa=[1,-1,-1,1][fr];
+ if(bot){
+  const long=bot.type.long;
+  grect(bot,c,x,y,sc,4+la[0],14+bob,4,14,4,3);
+  grect(bot,c,x,y,sc,8+la[1],14+bob,8,14,4,3);
+  if(long){grect(bot,c,x,y,sc,4+la[0],17+bob,4,17,3,3);
+   grect(bot,c,x,y,sc,9+la[1],17+bob,9,17,3,3)}
+  else{grect(bot,c,x,y,sc,4+la[0],17+bob,4,17,3,1);
+   grect(bot,c,x,y,sc,9+la[1],17+bob,9,17,3,1)}
+  if(bot.type.wide)grect(bot,c,x,y,sc,3,14+bob,3,14,10,3);
+  if(bot.type.bib)grect(bot,c,x,y,sc,5,9+bob,5,9,6,5)}
+ if(top){
+  const len=top.type.long?9:7;
+  grect(top,c,x,y,sc,3,7+bob,3,7,10,len);
+  if(top.sl!=='none'){
+   const sl=top.type.sl==='short'?3:6;
+   grect(top,c,x,y,sc,1+aa,8+bob,1,8,3,sl);
+   grect(top,c,x,y,sc,12-aa+(o&&o.press?2:0),8+bob,12,8,3,sl)}
+  if(top.hood)grect(top,c,x,y,sc,3,5+bob,3,5,10,2);
+  if(top.zip){c.fillStyle=shade(top.pal[2],1.1);for(let i=0;i<len;i++)c.fillRect(x+8*sc,y+(7+bob+i)*sc,sc,sc)}
+  if(top.patch){c.fillStyle=top.pal[2];c.fillRect(x+5*sc,y+(11+bob)*sc,2*sc,2*sc)}}
+ if(acc){
+  if(acc.type.id==='tie')grect(acc,c,x,y,sc,7,7+bob,7,7,2,6);
+  else if(acc.type.id==='bow')grect(acc,c,x,y,sc,6,7+bob,6,7,4,2);
+  else grect(acc,c,x,y,sc,3,6+bob,3,6,10,2)}}
+
+/* ---------- подключение к игре ---------- */
+if(!S.wardrobe)S.wardrobe=[];
+if(!S.outfit)S.outfit={top:null,bottom:null,acc:null};
+if(!S.clothSeen)S.clothSeen=0;
+const _drawZ=G.drawZ;
+G.drawZ=function(c,x,y,r,fr,o){_drawZ(c,x,y,r,fr,o);try{drawOutfit(c,x,y,r,fr,(o&&o.scale)||1,o||{})}catch(e){}};
+const _myProfile=G.myProfile;
+G.myProfile=function(){const p=_myProfile();p.outfit={top:S.outfit.top,bottom:S.outfit.bottom,acc:S.outfit.acc};return p};
+const _toLine=G.toLine;
+G.toLine=function(roster,mid,startAt){const Ln=_toLine(roster,mid,startAt);
+ try{Ln.racers.forEach(function(r){const p=roster&&roster[r.id];if(p&&p.outfit)r.outfit=p.outfit})}catch(e){}
+ return Ln};
+
+/* ---------- стили дополнения ---------- */
+const st=document.createElement('style');
+st.textContent=`
+.dhbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:11px}
+.dhbar select,.dhbar input{width:auto;min-width:120px;flex:1}
+.dhgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:11px}
+.dhcard{background:linear-gradient(180deg,var(--p),var(--b1));border:1px solid var(--ln);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:6px}
+.dhcard:hover{border-color:var(--cy)}
+.dhcard canvas{width:46px;height:58px;image-rendering:pixelated;background:var(--b1);border-radius:8px;border:1px solid var(--ln)}
+.dhcard .nm{font-weight:700;font-size:11.5px;line-height:1.3}
+.dhcard .sb{font-size:10px;color:var(--mu)}
+.dhown{border-color:rgba(141,255,58,.45)}
+.dheq{border-color:var(--mag);box-shadow:0 0 12px rgba(255,43,214,.25)}
+.dhstudio{background:var(--b1);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px}
+.dhstudio h4{font-family:var(--d);font-size:11px;color:var(--am);text-transform:uppercase;margin-bottom:9px}
+.dhctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+.dhctl label{font-size:9px;color:var(--mu);text-transform:uppercase;display:flex;flex-direction:column;gap:3px}
+.dhctl input[type=range]{padding:0;height:22px}
+.dhctl input[type=color]{width:100%;height:28px;padding:2px}
+.dhprev{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.dhprev canvas{width:92px;height:116px;image-rendering:pixelated;background:var(--b1);border:1px solid var(--ln);border-radius:9px}
+.dhmodal{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(8,6,15,.88);padding:12px}
+.dhmodal.on{display:flex}
+.dhbox{background:linear-gradient(180deg,var(--p),var(--b1));border:2px solid var(--cy);border-radius:15px;padding:20px;width:min(620px,96vw);max-height:90vh;overflow-y:auto;position:relative}
+.dhbox h3{font-family:var(--d);color:var(--mag);text-align:center;font-size:15px;margin-bottom:12px;text-transform:uppercase}
+.dhx{position:absolute;top:9px;right:12px;background:none;border:none;color:var(--mu);font-size:16px;cursor:pointer}
+.dhshare{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.dhnote{font-size:11px;color:var(--mu);line-height:1.5;margin-top:9px}
+.dhnote b{color:var(--ac)}
+.dhward{display:flex;gap:8px;align-items:center;padding:7px 9px;border-radius:9px;background:var(--b1);border:1px solid var(--ln);margin-bottom:5px}
+.dhward canvas{width:30px;height:38px;image-rendering:pixelated;flex:0 0 auto}
+.dhward .t{flex:1;font-size:11.5px}
+.dhcard canvas.dhsw{width:100%;height:44px;border-radius:7px}
+#dh-raceshare{margin-top:12px;border-top:1px dashed var(--ln);padding-top:11px}
+#dh-raceshare canvas{width:100%;border-radius:10px;border:1px solid var(--ln);display:block;margin-bottom:9px}
+.dhtag{font-size:9px;font-family:var(--d);padding:2px 6px;border-radius:4px;border:1px solid currentColor}
+`;
+document.head.appendChild(st);
+
+/* ---------- мини-превью зомби в одежде ---------- */
+function thumbZ(fit,size){
+ const c=mk(size||46,size?Math.round(size*1.26):58),x=c.getContext('2d');
+ x.imageSmoothingEnabled=false;
+ const parts={};SLOTS.forEach(function(s){parts[s]={tier:0,lvl:1,dur:100}});
+ const sc=(size||46)/23;
+ G.drawZ(x,2,2,{cos:{skin:'#6a9c59',shirt:'#3a3a44',pants:'#2f2a45',aura:0,decal:''},pl:parts,outfit:fit},0,{scale:sc});
+ return c}
+function swatch(g){
+ const c=mk(96,44),x=c.getContext('2d');
+ for(let gy=0;gy<22;gy++)for(let gx=0;gx<48;gx++){
+  const col=clothColor(g,gx,gy);if(col){x.fillStyle=col;x.fillRect(gx*2,gy*2,2,2)}}
+ return c}
+
+/* ---------- вкладка магазина ---------- */
+const shopTabs=document.querySelector('#s-shop .tabs');
+if(shopTabs){
+ const b=document.createElement('button');
+ b.className='tab';b.dataset.a='tab';b.dataset.tb='cloth';b.id='dh-tab-cloth';
+ shopTabs.appendChild(b)}
+const clothBar=document.createElement('div');
+clothBar.id='dh-clothbar';clothBar.style.display='none';
+const shopGrid=$('shop');
+shopGrid.parentNode.insertBefore(clothBar,shopGrid);
+
+const CAT={page:0,type:'',fab:'',cond:'',pat:'',q:'',sort:'new'};
+const STUDIO={type:0,fab:0,cond:0,pat:1,pal:0,holes:0,tex:1,seed:1};
+
+function catalogSeeds(n){
+ const out=[];let s=(S.clothSeen||0)+CAT.page*24+1;
+ for(let i=0;i<n;i++){out.push((s+i)*2654435761>>>0)}
+ return out}
+function matchCat(g){
+ if(CAT.type&&g.type.id!==CAT.type)return false;
+ if(CAT.fab&&g.fab.id!==CAT.fab)return false;
+ if(CAT.cond&&g.cond.id!==CAT.cond)return false;
+ if(CAT.pat&&g.pat.id!==CAT.pat)return false;
+ if(CAT.q&&(g.name+' '+g.sub).toLowerCase().indexOf(CAT.q.toLowerCase())<0)return false;
+ return true}
+function renderCloth(){
+ const tb=$('dh-tab-cloth');if(tb)tb.textContent=L('👕 Одежда','👕 Clothing');
+ document.querySelectorAll('#s-shop .tab').forEach(function(b){b.classList.toggle('on',b.dataset.tb===APP.tab)});
+ $('filt').style.display='none';
+ clothBar.style.display='block';
+ clothBar.innerHTML=
+ '<div class="dhstudio"><h4>'+L('🧵 Мастерская · собери свою вещь','🧵 Studio · craft your own')+'</h4>'+
+ '<div class="dhctl">'+
+ '<label>'+L('Тип','Type')+'<select data-dh="s" data-k="type">'+TYPES.map(function(t,i){return '<option value="'+i+'"'+(STUDIO.type===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Ткань','Fabric')+'<select data-dh="s" data-k="fab">'+FABRICS.map(function(t,i){return '<option value="'+i+'"'+(STUDIO.fab===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Состояние','Condition')+'<select data-dh="s" data-k="cond">'+CONDS.map(function(t,i){return '<option value="'+i+'"'+(STUDIO.cond===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Рисунок','Pattern')+'<select data-dh="s" data-k="pat">'+PATTERNS.map(function(t,i){return '<option value="'+i+'"'+(STUDIO.pat===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Палитра','Palette')+'<select data-dh="s" data-k="pal">'+PALETTES.map(function(p,i){return '<option value="'+i+'"'+(STUDIO.pal===i?' selected':'')+'>'+L('Палитра ','Palette ')+(i+1)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Дырки','Holes')+'<input type="range" min="0" max="50" value="'+Math.round(STUDIO.holes*100)+'" data-dh="r" data-k="holes"></label>'+
+ '<label>'+L('Фактура','Texture')+'<input type="range" min="40" max="160" value="'+Math.round(STUDIO.tex*100)+'" data-dh="r" data-k="tex"></label>'+
+ '<label>'+L('Зерно','Seed')+'<input type="number" min="1" max="99999" value="'+STUDIO.seed+'" data-dh="n" data-k="seed"></label>'+
+ '</div>'+
+ '<div class="dhprev"><span id="dh-stprev"></span>'+
+ '<div style="flex:1;min-width:180px"><div id="dh-stname" style="font-weight:700;font-size:12.5px"></div>'+
+ '<div class="dhnote" id="dh-stsub"></div>'+
+ '<div class="row" style="margin-top:7px">'+
+ '<button class="btn cy sm" data-dh="b" data-a2="rand">'+L('🎲 Случайно','🎲 Randomize')+'</button>'+
+ '<button class="btn gh sm" data-dh="b" data-a2="reset">'+L('Сброс','Reset')+'</button>'+
+ '<button class="btn ac sm" data-dh="b" data-a2="craft">'+L('🧵 Сшить · 250🟡','🧵 Craft · 250🟡')+'</button>'+
+ '<button class="btn gh sm" data-dh="b" data-a2="png">'+L('⬇ PNG','⬇ PNG')+'</button>'+
+ '</div></div></div>'+
+ '<div class="dhnote">'+L('Одежда — украшение. На скорость и характеристики не влияет.','Clothing is cosmetic. It does not affect speed or stats.')+'</div>'+
+ '</div>'+
+ '<div class="dhbar">'+
+ '<input id="dh-q" placeholder="'+L('Поиск по названию…','Search by name…')+'" value="'+esc(CAT.q)+'">'+
+ '<select id="dh-ft"><option value="">'+L('Все типы','All types')+'</option>'+TYPES.map(function(t){return '<option value="'+t.id+'"'+(CAT.type===t.id?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select>'+
+ '<select id="dh-ff"><option value="">'+L('Все ткани','All fabrics')+'</option>'+FABRICS.map(function(t){return '<option value="'+t.id+'"'+(CAT.fab===t.id?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select>'+
+ '<select id="dh-fc"><option value="">'+L('Любое состояние','Any condition')+'</option>'+CONDS.map(function(t){return '<option value="'+t.id+'"'+(CAT.cond===t.id?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select>'+
+ '<select id="dh-fp"><option value="">'+L('Все рисунки','All patterns')+'</option>'+PATTERNS.map(function(t){return '<option value="'+t.id+'"'+(CAT.pat===t.id?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select>'+
+ '<select id="dh-sort"><option value="new">'+L('Сначала новые','Newest')+'</option><option value="cheap"'+(CAT.sort==='cheap'?' selected':'')+'>'+L('Сначала дешёвые','Cheapest')+'</option><option value="rare"'+(CAT.sort==='rare'?' selected':'')+'>'+L('Сначала редкие','Rarest')+'</option></select>'+
+ '<button class="btn gh sm" data-dh="b" data-a2="more">'+L('🔄 Другая партия','🔄 New batch')+'</button>'+
+ '<button class="btn am sm" data-dh="b" data-a2="ward">'+L('👗 Гардероб','👗 Wardrobe')+' ('+S.wardrobe.length+')</button>'+
+ '</div>'+
+ '<div class="dhnote">'+L('Каталог генерируется кодом: ','Catalog is generated by code: ')+CATALOG_TOTAL.toLocaleString('ru-RU')+L(' комбинаций, каждая вещь уникальна.',' combinations, every item unique.')+'</div>';
+ const sp=$('dh-stprev');
+ if(sp){sp.innerHTML='';sp.appendChild(thumbZ(studioFit(),70))}
+ const sg=studioGarment();
+ $('dh-stname').textContent=sg.name;
+ $('dh-stsub').textContent=sg.sub+' · '+L('редкость ','rarity ')+TIERSNAME(sg.rar);
+ let seeds=catalogSeeds(96).filter(function(s){return matchCat(garment(s))});
+ if(CAT.sort==='cheap')seeds.sort(function(a,b){return priceOf(garment(a))-priceOf(garment(b))});
+ if(CAT.sort==='rare')seeds.sort(function(a,b){return garment(b).rar-garment(a).rar});
+ seeds=seeds.slice(0,24);
+ shopGrid.className='dhgrid';
+ shopGrid.innerHTML='';
+ if(!seeds.length){shopGrid.innerHTML='<div class="dhnote">'+L('Ничего не найдено — смени фильтры или нажми «Другая партия».','Nothing found — change filters or press New batch.')+'</div>';return}
+ seeds.forEach(function(sd){
+  const g=garment(sd),own=S.wardrobe.indexOf(sd)>=0;
+  const eq=S.outfit[g.type.slot]===sd;
+  const card=document.createElement('div');
+  card.className='dhcard'+(own?' dhown':'')+(eq?' dheq':'');
+  const fit={};fit[g.type.slot]=sd;
+  card.innerHTML='<div style="display:flex;gap:8px;align-items:center"><span class="th"></span>'+
+   '<div style="flex:1"><div class="nm">'+esc(g.name)+'</div><div class="sb">'+esc(g.sub)+'</div>'+
+   '<span class="dhtag t'+g.rar+'">'+TIERSNAME(g.rar)+'</span></div></div>'+
+   '<span class="sw"></span>'+
+   (own?(eq?'<button class="btn sm gh" data-dh="b" data-a2="uneq" data-sd="'+sd+'">'+L('Снять','Take off')+'</button>'
+        :'<button class="btn sm ac" data-dh="b" data-a2="eq" data-sd="'+sd+'">'+L('Надеть','Wear')+'</button>')
+    :'<button class="btn sm '+(g.priceC?'cy':'am')+'" data-dh="b" data-a2="buy" data-sd="'+sd+'">'+
+      (g.priceC?'<span class="pr c">'+g.priceC+' 💎</span>':'<span class="pr g">'+fmt(g.priceG)+' 🟡</span>')+'</button>');
+  card.querySelector('.th').replaceWith(thumbZ(fit,46));
+  card.querySelector('.sw').replaceWith(swatch(g));
+  card.querySelector('canvas.dhsw')||card.querySelectorAll('canvas')[1].classList.add('dhsw');
+  shopGrid.appendChild(card)})}
+function TIERSNAME(i){return T(TIERS[i])}
+function priceOf(g){return g.priceC?g.priceC*30:g.priceG}
+function studioGarment(){
+ const ty=TYPES[STUDIO.type],fa=FABRICS[STUDIO.fab],co=CONDS[STUDIO.cond],pa=PATTERNS[STUDIO.pat];
+ const score=fa.w+co.w+pa.w;
+ const rar=score>=10?4:score>=8?3:score>=6?2:score>=3?1:0;
+ return{seed:900000+STUDIO.seed,type:ty,fab:fa,cond:co,pat:pa,pal:PALETTES[STUDIO.pal].slice(),
+  holes:STUDIO.holes,rar,hood:ty.hood?1:0,zip:ty.zip?1:0,patch:0,tex:STUDIO.tex,
+  name:L(ty.ru+' «'+pa.ru+'»',ty.en+' "'+pa.en+'"'),
+  sub:L(fa.ru+' · '+co.ru,fa.en+' · '+co.en),priceG:250,priceC:0,custom:1}}
+function studioFit(){const g=studioGarment();gcache.set(g.seed,g);const f={};f[g.type.slot]=g.seed;return f}
+
+const _renderShop=G.renderShop;
+G.renderShop=function(){
+ if(APP.tab==='cloth'){renderCloth();return}
+ clothBar.style.display='none';shopGrid.className='shop';
+ _renderShop();
+ const tb=$('dh-tab-cloth');if(tb)tb.textContent=L('👕 Одежда','👕 Clothing')};
+
+/* ---------- гардероб ---------- */
+const modal=document.createElement('div');
+modal.className='dhmodal';modal.id='dh-modal';
+modal.innerHTML='<div class="dhbox"><button class="dhx" data-dh="b" data-a2="close">✕</button><h3 id="dh-mt"></h3><div id="dh-mb"></div></div>';
+document.body.appendChild(modal);
+function openDH(title,html){$('dh-mt').textContent=title;$('dh-mb').innerHTML=html;modal.classList.add('on')}
+function closeDH(){modal.classList.remove('on')}
+function renderWardrobe(){
+ const slots=[['top',L('Верх','Top')],['bottom',L('Низ','Bottom')],['acc',L('Аксессуар','Accessory')]];
+ let h='<div class="dhnote">'+L('Надето сейчас. Одежда не влияет на скорость — это украшение.','Currently worn. Clothing is cosmetic only.')+'</div>';
+ slots.forEach(function(sl){
+  const sd=S.outfit[sl[0]];
+  h+='<div style="margin-top:9px"><b style="color:var(--cy);font-family:var(--d);font-size:11px">'+sl[1]+'</b>';
+  if(sd!=null){const g=garment(sd);
+   h+='<div class="dhward"><span class="w"></span><span class="t">'+esc(g.name)+'<br><span style="color:var(--mu);font-size:10px">'+esc(g.sub)+'</span></span>'+
+   '<button class="btn sm gh" data-dh="b" data-a2="uneq" data-sd="'+sd+'">'+L('Снять','Take off')+'</button></div>'}
+  else h+='<div class="dhnote">'+L('пусто','empty')+'</div>';
+  h+='</div>'});
+ h+='<div class="row" style="margin-top:11px"><button class="btn cy sm" data-dh="b" data-a2="randfit">'+L('🎲 Случайный наряд','🎲 Random outfit')+'</button>'+
+ '<button class="btn gh sm" data-dh="b" data-a2="naked">'+L('Снять всё','Take all off')+'</button>'+
+ '<button class="btn am sm" data-dh="b" data-a2="goshop">'+L('🛒 В магазин одежды','🛒 Clothing shop')+'</button></div>';
+ h+='<div style="margin-top:13px"><b style="color:var(--cy);font-family:var(--d);font-size:11px">'+L('Весь гардероб','Whole wardrobe')+' ('+S.wardrobe.length+')</b></div>';
+ if(!S.wardrobe.length)h+='<div class="dhnote">'+L('Пока пусто. Купи или сшей вещь в магазине.','Empty. Buy or craft something in the shop.')+'</div>';
+ else h+=S.wardrobe.slice().reverse().map(function(sd){const g=garment(sd);
+  return '<div class="dhward"><span class="w" data-sd="'+sd+'"></span><span class="t">'+esc(g.name)+'<br><span style="color:var(--mu);font-size:10px">'+esc(g.sub)+'</span></span>'+
+  '<button class="btn sm ac" data-dh="b" data-a2="eq" data-sd="'+sd+'">'+L('Надеть','Wear')+'</button>'+
+  '<button class="btn sm rd" data-dh="b" data-a2="sell" data-sd="'+sd+'">'+L('Продать','Sell')+'</button></div>'}).join('');
+ openDH(L('👗 Гардероб','👗 Wardrobe'),h);
+ $('dh-mb').querySelectorAll('.dhward .w').forEach(function(sp){
+  const sd=sp.dataset.sd?+sp.dataset.sd:null;if(sd==null)return;
+  const g=garment(sd),f={};f[g.type.slot]=sd;sp.replaceWith(thumbZ(f,30))});
+ $('dh-mb').querySelectorAll('.dhward').forEach(function(row,i){
+  const btn=row.querySelector('[data-a2="eq"],[data-a2="uneq"]');if(!btn)return;
+  const sd=+btn.dataset.sd,g=garment(sd),f={};f[g.type.slot]=sd;
+  const holder=row.firstElementChild;if(holder&&holder.tagName==='SPAN'){holder.replaceWith(thumbZ(f,30))}})}
+
+/* ---------- поделиться ---------- */
+const WEBURL='https://ryitth.github.io/';
+const BOTURL='https://t.me/zomdash_play_bot';
+function shareLink(pl,url,text,title){
+ const u=encodeURIComponent(url),t=encodeURIComponent(text||''),ti=encodeURIComponent(title||'');
+ if(pl==='vk')return 'https://vk.com/share.php?url='+u+'&title='+ti+'&comment='+t;
+ if(pl==='ok')return 'https://connect.ok.ru/offer?url='+u+'&title='+ti+'&description='+t;
+ if(pl==='tg')return 'https://t.me/share/url?url='+u+'&text='+t;
+ return 'https://www.reddit.com/submit?url='+u+'&title='+ti}
+function openShare(pl,url,text,title){
+ const link=shareLink(pl,url,text,title);
+ if(pl==='tg'&&IN_TG&&TG.openTelegramLink){try{TG.openTelegramLink(link);return}catch(e){}}
+ window.open(link,'_blank','noopener')}
+function dlCanvas(cv,name){const a=document.createElement('a');a.download=name;a.href=cv.toDataURL('image/png');a.click()}
+async function shareCanvas(cv,text,url,title,pl){
+ let blob=null;
+ try{blob=await new Promise(function(r){cv.toBlob(r,'image/png')})}catch(e){}
+ if(blob&&navigator.canShare&&navigator.share){
+  const file=new File([blob],'deadheat.png',{type:'image/png'});
+  if(navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],text:text,url:url,title:title});return}catch(e){}}}
+ dlCanvas(cv,'deadheat.png');
+ toast(L('🖼 Картинка сохранена — прикрепи её к посту','🖼 Image saved — attach it to your post'),'gold');
+ if(pl)openShare(pl,url,text,title)}
+function appText(){
+ return L('🧟 Dead Heat — зомби бегут 100 м, по дороге отваливаются руки и ноги. Ставь на то, какая отвалится первой. Бесплатно, без установки.',
+          '🧟 Dead Heat — zombies sprint 100m and their limbs fall off mid-race. Bet on which part drops first. Free, no install.')}
+function shareButtons(prefix){
+ return '<div class="dhshare">'+
+ '<button class="btn cy sm" data-dh="b" data-a2="sh" data-pl="vk" data-src="'+prefix+'">VK</button>'+
+ '<button class="btn am sm" data-dh="b" data-a2="sh" data-pl="ok" data-src="'+prefix+'">OK</button>'+
+ '<button class="btn cy sm" data-dh="b" data-a2="sh" data-pl="tg" data-src="'+prefix+'">Telegram</button>'+
+ '<button class="btn sm" data-dh="b" data-a2="sh" data-pl="rd" data-src="'+prefix+'">Reddit</button>'+
+ '</div>'}
+function openShareApp(){
+ openDH(L('📣 Поделиться игрой','📣 Share the game'),
+ '<div class="dhnote">'+L('Отправь игру в соцсеть. Картинка прикладывается автоматически, если браузер умеет; иначе она скачается и её нужно прикрепить вручную.','Post the game to a social network. The image attaches automatically when the browser supports it; otherwise it downloads and you attach it manually.')+'</div>'+
+ '<div id="dh-appcv" style="margin-top:10px"></div>'+
+ shareButtons('app')+
+ '<div class="row" style="margin-top:9px">'+
+ '<button class="btn gh sm" data-dh="b" data-a2="copyapp">'+L('📋 Скопировать текст','📋 Copy text')+'</button>'+
+ '<button class="btn gh sm" data-dh="b" data-a2="pngapp">'+L('⬇ Скачать картинку','⬇ Download image')+'</button>'+
+ '</div>');
+ const cv=appCard();cv.style.width='100%';cv.style.borderRadius='10px';cv.style.border='1px solid var(--ln)';
+ $('dh-appcv').appendChild(cv)}
+function zombieBig(c,x,y,sc){
+ const parts=myParts();
+ G.drawZ(c,x,y,{cos:S.cos,pl:parts,me:1},0,{scale:sc})}
+function appCard(){
+ const cv=mk(1200,630),c=cv.getContext('2d');
+ const g=c.createLinearGradient(0,0,1200,630);g.addColorStop(0,'#241740');g.addColorStop(1,'#08060f');
+ c.fillStyle=g;c.fillRect(0,0,1200,630);
+ const rg=c.createRadialGradient(300,300,20,300,300,420);
+ rg.addColorStop(0,'rgba(141,255,58,.18)');rg.addColorStop(1,'transparent');c.fillStyle=rg;c.fillRect(0,0,700,630);
+ c.strokeStyle='#ff2bd6';c.globalAlpha=.2;c.lineWidth=6;
+ for(let i=0;i<4;i++){c.beginPath();c.moveTo(-20,430+i*46);c.lineTo(1220,390+i*46);c.stroke()}
+ c.globalAlpha=1;
+ zombieBig(c,90,150,17);
+ c.font='900 92px Courier New, monospace';c.fillStyle='#fff';c.shadowColor='#ff2bd6';c.shadowBlur=30;
+ c.fillText('DEAD HEAT',470,220);c.shadowBlur=0;
+ c.font='700 30px Courier New, monospace';c.fillStyle='#8dff3a';
+ c.fillText(L('ЗОМБИ-СПРИНТ · СТАВКИ НА ЧАСТИ ТЕЛА','ZOMBIE SPRINT · BET ON LIMBS'),470,270);
+ c.font='500 26px system-ui, sans-serif';c.fillStyle='#f2ead8';
+ c.fillText(L('Ноги отваливаются на бегу. Ставь на какую.','Limbs fall off mid-race. Bet on which one.'),470,330);
+ c.fillText(L('12 слотов тела · живой мультиплеер · чат','12 body slots · live multiplayer · chat'),470,370);
+ c.font='700 30px Courier New, monospace';c.fillStyle='#28e0ff';
+ c.fillText('ryitth.github.io',470,450);
+ c.font='500 22px Courier New, monospace';c.fillStyle='#9d8fc0';
+ c.fillText(L('Бесплатно · без установки','Free · no install'),470,490);
+ c.strokeStyle='#ff2bd6';c.globalAlpha=.35;c.lineWidth=4;c.strokeRect(18,18,1164,594);c.globalAlpha=1;
+ return cv}
+let LAST=null;
+const _outcomes=G.outcomes;
+G.outcomes=function(s){const o=_outcomes(s);
+ if(s===R.s){LAST={o:o,bets:S.bets.slice(),name:S.zname,place:o.place,ts:Date.now()}}
+ return o};
+function raceText(){
+ if(!LAST)return appText();
+ const o=LAST.o,p=o.place+1;
+ let net={gold:0,cry:0};
+ LAST.bets.forEach(function(b){const h=hit(b.m,b.s,o);const pay=h?Math.floor(b.stake*b.o):0;net[b.cur]+=pay-b.stake});
+ let s=L('🏁 Мой зомби '+S.zname+' прибежал '+p+'-м за '+o.mt.toFixed(2)+' с. Потерял частей: '+o.ml+'. Реально пробежал '+o.md.toFixed(1)+' м вместо 100.',
+          '🏁 My zombie '+S.zname+' finished P'+p+' in '+o.mt.toFixed(2)+'s. Parts lost: '+o.ml+'. Actually ran '+o.md.toFixed(1)+'m instead of 100.');
+ if(net.gold)s+=' '+L('Ставки: ','Bets: ')+(net.gold>=0?'+':'')+net.gold+'🟡';
+ if(net.cry)s+=' '+(net.cry>=0?'+':'')+net.cry+'💎';
+ return s+' '+L('Попробуй сам:','Try it:')}
+function raceCard(){
+ const cv=mk(1200,630),c=cv.getContext('2d');
+ const o=LAST?LAST.o:{place:0,mt:0,md:100,ml:0};
+ const g=c.createLinearGradient(0,0,1200,630);g.addColorStop(0,'#241740');g.addColorStop(1,'#08060f');
+ c.fillStyle=g;c.fillRect(0,0,1200,630);
+ const rg=c.createRadialGradient(280,300,20,280,300,400);
+ rg.addColorStop(0,'rgba(255,43,214,.2)');rg.addColorStop(1,'transparent');c.fillStyle=rg;c.fillRect(0,0,640,630);
+ zombieBig(c,80,140,17);
+ c.font='900 46px Courier New, monospace';c.fillStyle='#ff2bd6';c.fillText('DEAD HEAT',470,90);
+ c.font='900 84px Courier New, monospace';c.fillStyle='#8dff3a';c.shadowColor='#8dff3a';c.shadowBlur=24;
+ c.fillText('P'+(o.place+1),470,190);c.shadowBlur=0;
+ c.font='700 40px Courier New, monospace';c.fillStyle='#fff';
+ c.fillText(S.zname||'BOBBY',620,190);
+ c.font='500 28px system-ui, sans-serif';c.fillStyle='#f2ead8';
+ c.fillText(L('Время: ','Time: ')+o.mt.toFixed(2)+L(' с',' s'),470,250);
+ c.fillText(L('Реальный путь: ','Real path: ')+o.md.toFixed(1)+L(' м',' m'),470,292);
+ c.fillText(L('Потеряно частей: ','Parts lost: ')+o.ml,470,334);
+ let net={gold:0,cry:0},n=0;
+ if(LAST)LAST.bets.forEach(function(b){n++;const h=hit(b.m,b.s,o);const pay=h?Math.floor(b.stake*b.o):0;net[b.cur]+=pay-b.stake});
+ c.font='700 30px Courier New, monospace';
+ c.fillStyle=net.gold>=0?'#8dff3a':'#e5383b';
+ c.fillText(L('Ставки: ','Bets: ')+(net.gold>=0?'+':'')+net.gold+' 🟡  '+(net.cry>=0?'+':'')+net.cry+' 💎',470,392);
+ c.font='500 22px system-ui, sans-serif';c.fillStyle='#9d8fc0';
+ c.fillText(L('ставок в заезде: ','bets this race: ')+n,470,428);
+ c.font='700 28px Courier New, monospace';c.fillStyle='#28e0ff';
+ c.fillText('ryitth.github.io',470,500);
+ c.strokeStyle='#ff2bd6';c.globalAlpha=.35;c.lineWidth=4;c.strokeRect(18,18,1164,594);c.globalAlpha=1;
+ return cv}
+const _settle=G.settle;
+G.settle=function(){
+ _settle();
+ try{
+  const box=document.querySelector('#ovr .ob');if(!box)return;
+  let holder=$('dh-raceshare');
+  if(!holder){holder=document.createElement('div');holder.id='dh-raceshare';
+   const rc=box.querySelector('.rc');box.insertBefore(holder,rc)}
+  holder.innerHTML='<h3 style="font-family:var(--d);font-size:11.5px;color:var(--cy);margin-bottom:8px">'+
+   L('📣 Поделиться этим забегом','📣 Share this race')+'</h3><div id="dh-rcv"></div>'+
+   shareButtons('race')+
+   '<div class="row" style="margin-top:8px">'+
+   '<button class="btn gh sm" data-dh="b" data-a2="copyrace">'+L('📋 Текст','📋 Text')+'</button>'+
+   '<button class="btn gh sm" data-dh="b" data-a2="pngrace">'+L('⬇ Картинка','⬇ Image')+'</button>'+
+   '<button class="btn am sm" data-dh="b" data-a2="shareapp2">'+L('📣 Поделиться игрой','📣 Share game')+'</button>'+
+   '</div>'+
+   '<div class="dhnote">'+L('На картинке — твой зомби в текущей одежде и результат заезда.','The image shows your zombie in its current outfit and the race result.')+'</div>';
+  const cv=raceCard();$('dh-rcv').appendChild(cv);
+ }catch(e){}};
+
+/* ---------- кнопки в гараже ---------- */
+function injectHub(){
+ const right=document.querySelector('#s-hub .c3 .card');
+ if(right&&!$('dh-shareapp')){
+  const b=document.createElement('button');
+  b.className='btn big am';b.id='dh-shareapp';b.style.marginBottom='10px';
+  b.dataset.dh='b';b.dataset.a2='shareapp';
+  right.insertBefore(b,right.querySelector('h3'))}
+ const center=document.querySelector('#s-hub .grid>div:nth-child(2) .card');
+ if(center&&!$('dh-wardpanel')){
+  const d=document.createElement('div');d.id='dh-wardpanel';d.style.marginTop='11px';
+  center.appendChild(d)}
+ refreshHub()}
+function refreshHub(){
+ const b=$('dh-shareapp');if(b)b.textContent=L('📣 Поделиться игрой','📣 Share the game');
+ const p=$('dh-wardpanel');if(!p)return;
+ const slots=[['top',L('Верх','Top')],['bottom',L('Низ','Bottom')],['acc',L('Аксессуар','Acc')]];
+ p.innerHTML='<h3 style="font-family:var(--d);font-size:11.5px;color:var(--cy);margin-bottom:7px">'+
+  L('👗 Наряд','👗 Outfit')+'</h3>'+
+  slots.map(function(sl){const sd=S.outfit[sl[0]];const g=sd!=null?garment(sd):null;
+   return '<div style="display:flex;gap:7px;align-items:center;font-size:11px;margin:3px 0">'+
+   '<span style="color:var(--mu);min-width:66px">'+sl[1]+'</span>'+
+   '<span style="flex:1;color:'+(g?'var(--tx)':'var(--mu)')+'">'+(g?esc(g.name):L('пусто','empty'))+'</span></div>'}).join('')+
+  '<div class="row" style="margin-top:7px">'+
+  '<button class="btn sm am" data-dh="b" data-a2="ward">'+L('👗 Гардероб','👗 Wardrobe')+'</button>'+
+  '<button class="btn sm cy" data-dh="b" data-a2="goshop">'+L('🛒 Одежда','🛒 Clothing')+'</button>'+
+  '<button class="btn sm gh" data-dh="b" data-a2="randfit">'+L('🎲','🎲')+'</button></div>'}
+const _renderHub=G.renderHub;
+G.renderHub=function(){_renderHub();injectHub()};
+const _setLang=G.setLang;
+G.setLang=function(l){_setLang(l);gcache.clear();
+ try{refreshHub();if(APP.tab==='cloth')renderCloth();
+  if(modal.classList.contains('on'))closeDH();
+  const tb=$('dh-tab-cloth');if(tb)tb.textContent=L('👕 Одежда','👕 Clothing')}catch(e){}};
+
+/* ---------- действия ---------- */
+function equip(sd){const g=garment(sd);S.outfit[g.type.slot]=sd;save();SFX.click();hap('light');
+ refreshHub();if(APP.tab==='cloth')renderCloth();if(modal.classList.contains('on'))renderWardrobe();
+ toast(L('👗 Надето: ','👗 Wearing: ')+g.name,'acid')}
+function unequip(sd){const g=garment(sd);if(S.outfit[g.type.slot]===sd)S.outfit[g.type.slot]=null;
+ save();SFX.click();refreshHub();if(APP.tab==='cloth')renderCloth();if(modal.classList.contains('on'))renderWardrobe()}
+const ACT2={
+ close:closeDH,
+ ward:renderWardrobe,
+ goshop:function(){closeDH();APP.tab='cloth';nav('shop')},
+ shareapp:openShareApp,
+ shareapp2:openShareApp,
+ more:function(){CAT.page++;renderCloth();SFX.click()},
+ rand:function(){STUDIO.type=Math.floor(Math.random()*TYPES.length);STUDIO.fab=Math.floor(Math.random()*FABRICS.length);
+  STUDIO.cond=Math.floor(Math.random()*CONDS.length);STUDIO.pat=Math.floor(Math.random()*PATTERNS.length);
+  STUDIO.pal=Math.floor(Math.random()*PALETTES.length);STUDIO.holes=Math.random()*.3;STUDIO.seed=1+Math.floor(Math.random()*99999);
+  renderCloth();SFX.click()},
+ reset:function(){STUDIO.type=0;STUDIO.fab=0;STUDIO.cond=0;STUDIO.pat=1;STUDIO.pal=0;STUDIO.holes=0;STUDIO.tex=1;STUDIO.seed=1;renderCloth()},
+ craft:function(){
+  if(S.gold<250)return toast(T('tNoGold'),'bad');
+  const g=studioGarment();
+  let sd=g.seed;while(S.wardrobe.indexOf(sd)>=0)sd++;
+  g.seed=sd;gcache.set(sd,g);
+  S.gold-=250;S.wardrobe.push(sd);S.outfit[g.type.slot]=sd;
+  save();updateBar();renderCloth();refreshHub();SFX.up();hap('success');
+  toast(L('🧵 Сшито и надето: ','🧵 Crafted and worn: ')+g.name,'gold')},
+ png:function(){const c=mk(320,400),x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const g=studioGarment();const gr=x.createLinearGradient(0,0,0,400);gr.addColorStop(0,'#241740');gr.addColorStop(1,'#08060f');
+  x.fillStyle=gr;x.fillRect(0,0,320,400);x.strokeStyle='#ff2bd6';x.lineWidth=3;x.strokeRect(6,6,308,388);
+  const f={};f[g.type.slot]=g.seed;gcache.set(g.seed,g);
+  G.drawZ(x,60,50,{cos:S.cos,pl:myParts(),me:1,outfit:f},0,{scale:11});
+  x.font='bold 15px Courier New, monospace';x.fillStyle='#8dff3a';x.textAlign='center';
+  x.fillText(g.name.slice(0,26),160,330);x.fillStyle='#9d8fc0';x.font='12px Courier New, monospace';
+  x.fillText(g.sub.slice(0,30),160,352);x.fillText('DEAD HEAT',160,376);
+  dlCanvas(c,'deadheat-garment.png');toast(L('⬇ Картинка сохранена','⬇ Image saved'))},
+ buy:function(el){const sd=+el.dataset.sd,g=garment(sd);
+  if(S.wardrobe.indexOf(sd)>=0)return;
+  if(g.priceC){if(S.cry<g.priceC)return toast(T('tNoCry'),'bad');S.cry-=g.priceC}
+  else{if(S.gold<g.priceG)return toast(T('tNoGold'),'bad');S.gold-=g.priceG}
+  S.wardrobe.push(sd);S.outfit[g.type.slot]=sd;save();updateBar();renderCloth();refreshHub();
+  SFX.coin();hap('success');toast(L('🛒 Куплено и надето: ','🛒 Bought and worn: ')+g.name,'gold')},
+ eq:function(el){equip(+el.dataset.sd)},
+ uneq:function(el){unequip(+el.dataset.sd)},
+ sell:function(el){const sd=+el.dataset.sd,g=garment(sd),back=Math.round(priceOf(g)*.25);
+  S.wardrobe=S.wardrobe.filter(function(x){return x!==sd});
+  if(S.outfit[g.type.slot]===sd)S.outfit[g.type.slot]=null;
+  S.gold+=back;save();updateBar();refreshHub();renderWardrobe();
+  toast(L('Продано за ','Sold for ')+back+' 🟡','gold')},
+ naked:function(){S.outfit={top:null,bottom:null,acc:null};save();refreshHub();renderWardrobe();if(APP.tab==='cloth')renderCloth()},
+ randfit:function(){
+  if(!S.wardrobe.length)return toast(L('Гардероб пуст','Wardrobe is empty'),'bad');
+  const by={top:[],bottom:[],acc:[]};
+  S.wardrobe.forEach(function(sd){by[garment(sd).type.slot].push(sd)});
+  ['top','bottom','acc'].forEach(function(k){S.outfit[k]=by[k].length?by[k][Math.floor(Math.random()*by[k].length)]:null});
+  save();refreshHub();SFX.click();hap('light');if(modal.classList.contains('on'))renderWardrobe();
+  if(APP.tab==='cloth')renderCloth();toast(L('🎲 Наряд подобран','🎲 Outfit picked'),'acid')},
+ copyapp:function(){const t=appText()+' '+WEBURL;
+  try{navigator.clipboard.writeText(t)}catch(e){}
+  toast(L('📋 Текст скопирован','📋 Text copied'))},
+ copyrace:function(){const t=raceText()+' '+WEBURL;
+  try{navigator.clipboard.writeText(t)}catch(e){}
+  toast(L('📋 Текст скопирован','📋 Text copied'))},
+ pngapp:function(){dlCanvas(appCard(),'deadheat-game.png');toast(L('⬇ Картинка сохранена','⬇ Image saved'))},
+ pngrace:function(){dlCanvas(raceCard(),'deadheat-race.png');toast(L('⬇ Картинка сохранена','⬇ Image saved'))},
+ sh:function(el){
+  const pl=el.dataset.pl,src=el.dataset.src;
+  if(src==='race'&&LAST){
+   const cv=raceCard(),txt=raceText();
+   shareCanvas(cv,txt,WEBURL,'Dead Heat — '+S.zname+' P'+(LAST.o.place+1),pl);
+  }else{
+   const cv=appCard(),txt=appText();
+   shareCanvas(cv,txt,WEBURL,'Dead Heat — Zombie Race & Bet',pl)}}
+};
+document.addEventListener('click',function(e){
+ const b=e.target.closest('[data-dh="b"]');if(!b)return;
+ const f=ACT2[b.dataset.a2];if(f){try{f(b)}catch(err){toast('Error: '+err.message,'bad')}}});
+document.addEventListener('input',function(e){
+ const t=e.target;
+ if(t.dataset.dh==='r'){STUDIO[t.dataset.k]=(+t.value)/100;renderClothPreview()}
+ else if(t.dataset.dh==='n'){STUDIO.seed=Math.max(1,+t.value||1);renderClothPreview()}
+ else if(t.id==='dh-q'){CAT.q=t.value;renderClothListOnly()}},true);
+document.addEventListener('change',function(e){
+ const t=e.target;
+ if(t.dataset.dh==='s'){STUDIO[t.dataset.k]=+t.value;renderCloth();return}
+ if(t.id==='dh-ft'){CAT.type=t.value;CAT.page=0;renderCloth()}
+ else if(t.id==='dh-ff'){CAT.fab=t.value;CAT.page=0;renderCloth()}
+ else if(t.id==='dh-fc'){CAT.cond=t.value;CAT.page=0;renderCloth()}
+ else if(t.id==='dh-fp'){CAT.pat=t.value;CAT.page=0;renderCloth()}
+ else if(t.id==='dh-sort'){CAT.sort=t.value;renderCloth()}});
+function renderClothPreview(){
+ const sp=$('dh-stprev');if(!sp)return;
+ sp.innerHTML='';sp.appendChild(thumbZ(studioFit(),70));
+ const g=studioGarment();
+ const n=$('dh-stname'),s=$('dh-stsub');
+ if(n)n.textContent=g.name;if(s)s.textContent=g.sub+' · '+L('редкость ','rarity ')+TIERSNAME(g.rar)}
+function renderClothListOnly(){
+ const q=CAT.q;const scroll=window.scrollY;renderCloth();
+ const inp=$('dh-q');if(inp){inp.value=q;inp.focus();inp.setSelectionRange(q.length,q.length)}
+ window.scrollTo(0,scroll)}
+
+/* ---------- запуск ---------- */
+injectHub();
+const tb0=$('dh-tab-cloth');if(tb0)tb0.textContent=L('👕 Одежда','👕 Clothing');
+if(APP.tab==='shop')G.renderShop();
+})();
+</script>
 </body>
 </html>
