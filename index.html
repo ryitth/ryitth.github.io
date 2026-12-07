@@ -2005,5 +2005,552 @@ const tb0=$('dh-tab-cloth');if(tb0)tb0.textContent=L('👕 Одежда','👕 C
 if(APP.tab==='shop')G.renderShop();
 })();
 </script>
+ <!-- ================= ДОПОЛНЕНИЕ 2 · КУХНЯ, ЗАБОТА, ЛОР, ХЭШТЕГИ =================
+     Вставляется ПЕРЕД </body>, после дополнения 1. Существующий код не изменяется.
+     Добавляет: ироничный лор-баннер, шкалы сытости/настроения/привязанности,
+     вкладку «Еда» в магазине с генерируемым каталогом, кухню-мастерскую (8 живых
+     регуляторов), кладовую, кормление с постоянным и временным эффектом на
+     характеристики, последствия перекорма, панель хэштегов для Telegram.
+     Эффекты применяются через обёртки cur/withP/mkState/settle — код игры не тронут.
+============================================================================ -->
+<script>
+(function(){
+'use strict';
+if(typeof S==='undefined'||typeof A==='undefined'||typeof APP==='undefined')return;
+const G=window;
+function L(ru,en){return S.hl==='en'?en:ru}
+
+/* ================= ДАННЫЕ ЕДЫ ================= */
+const FT=[
+{id:'kibble',c:'pet',ru:'Сухой корм',en:'Dry kibble',fill:18,mood:2,st:'stamina',risk:.02,shape:'kibble'},
+{id:'wetcan',c:'pet',ru:'Консерва для питомца',en:'Wet pet food',fill:26,mood:5,st:'stamina',risk:.03,shape:'can'},
+{id:'treat',c:'pet',ru:'Лакомство-косточка',en:'Bone treat',fill:10,mood:12,st:'stability',risk:.01,shape:'bone'},
+{id:'petmilk',c:'pet',ru:'Молоко для котят',en:'Kitten milk',fill:14,mood:8,st:'integrity',risk:.02,shape:'bowl'},
+{id:'catnip',c:'pet',ru:'Кошачья мята (не по адресу)',en:'Catnip (wrong species)',fill:6,mood:16,st:'boost',risk:.05,shape:'leaf'},
+{id:'rat',c:'scav',ru:'Дохлая крыса',en:'Dead rat',fill:24,mood:6,st:'speed',risk:.08,shape:'rat'},
+{id:'pigeon',c:'scav',ru:'Голубь с провода',en:'Wire pigeon',fill:20,mood:4,st:'boost',risk:.10,shape:'bird'},
+{id:'squirrel',c:'scav',ru:'Белка с обочины',en:'Roadside squirrel',fill:22,mood:5,st:'speed',risk:.12,shape:'rat'},
+{id:'fishhead',c:'scav',ru:'Рыбьи головы',en:'Fish heads',fill:18,mood:3,st:'awareness',risk:.07,shape:'fish'},
+{id:'gnawbone',c:'scav',ru:'Грызеная кость',en:'Gnawed bone',fill:8,mood:6,st:'integrity',risk:.04,shape:'bone'},
+{id:'rotveg',c:'scav',ru:'Протухшая капуста',en:'Rotten cabbage',fill:12,mood:-4,st:'stamina',risk:.15,shape:'leaf'},
+{id:'dumpster',c:'scav',ru:'Пакет из мусорки',en:'Dumpster bag',fill:28,mood:1,st:'integrity',risk:.18,shape:'bag'},
+{id:'finger',c:'morgue',ru:'Палец',en:'Finger',fill:16,mood:7,st:'stability',risk:.06,shape:'finger'},
+{id:'ear',c:'morgue',ru:'Ухо',en:'Ear',fill:14,mood:6,st:'awareness',risk:.06,shape:'ear'},
+{id:'hand',c:'morgue',ru:'Кисть руки',en:'Hand',fill:30,mood:10,st:'stability',risk:.08,shape:'hand'},
+{id:'foot',c:'morgue',ru:'Стопа',en:'Foot',fill:32,mood:9,st:'speed',risk:.08,shape:'foot'},
+{id:'liver',c:'morgue',ru:'Печень',en:'Liver',fill:28,mood:8,st:'stamina',risk:.09,shape:'organ'},
+{id:'heartF',c:'morgue',ru:'Сердце',en:'Heart',fill:34,mood:12,st:'stamina',risk:.07,shape:'heart'},
+{id:'brainF',c:'morgue',ru:'Мозг',en:'Brain',fill:30,mood:14,st:'awareness',risk:.06,shape:'brain'},
+{id:'lung',c:'morgue',ru:'Лёгкое',en:'Lung',fill:22,mood:6,st:'boost',risk:.09,shape:'organ'},
+{id:'tongue',c:'morgue',ru:'Язык',en:'Tongue',fill:20,mood:11,st:'awareness',risk:.07,shape:'tongue'},
+{id:'eye',c:'morgue',ru:'Глазное яблоко',en:'Eyeball',fill:10,mood:8,st:'awareness',risk:.05,shape:'eye'},
+{id:'spine',c:'morgue',ru:'Позвоночник-шашлык',en:'Spine kebab',fill:36,mood:13,st:'stability',risk:.10,shape:'spine'},
+{id:'gut',c:'morgue',ru:'Кишка-гриль',en:'Grilled gut',fill:26,mood:7,st:'integrity',risk:.18,shape:'gut'},
+{id:'souffle',c:'gourmet',ru:'Мозговое суфле',en:'Brain soufflé',fill:34,mood:20,st:'awareness',risk:.03,shape:'brain'},
+{id:'tartare',c:'gourmet',ru:'Тартар из сердца',en:'Heart tartare',fill:38,mood:18,st:'stamina',risk:.03,shape:'heart'},
+{id:'chips',c:'gourmet',ru:'Пальцы-фри',en:'Finger fries',fill:24,mood:16,st:'stability',risk:.04,shape:'finger'},
+{id:'caviar',c:'gourmet',ru:'Икра из глаз',en:'Eyeball caviar',fill:20,mood:22,st:'awareness',risk:.02,shape:'eye'}];
+const FR=[{id:'fresh',ru:'свежее',en:'fresh',m:1.15,r:.6,w:3},{id:'aged',ru:'полежалое',en:'aged',m:1,r:1,w:1},
+{id:'stale',ru:'протухшее',en:'stale',m:.85,r:1.7,w:0},{id:'morgue',ru:'из морга',en:'morgue-grade',m:1.05,r:1.2,w:2}];
+const SP=[{id:'none',ru:'без приправ',en:'unseasoned',b:0,m:0,w:0},{id:'salt',ru:'соль',en:'salt',b:.02,m:2,w:0},
+{id:'pepper',ru:'перец',en:'pepper',b:.04,m:3,w:1},{id:'garlic',ru:'чеснок',en:'garlic',b:.05,m:4,w:1},
+{id:'hell',ru:'адский соус',en:'hell sauce',b:.09,m:-3,w:3},{id:'brainmar',ru:'мозговой маринад',en:'brain marinade',b:.07,m:6,w:4}];
+const GA=[{id:'none',ru:'без гарнира',en:'no side',m:0,f:0,w:0},{id:'rice',ru:'рис',en:'rice',m:2,f:6,w:0},
+{id:'moss',ru:'мох',en:'moss',m:1,f:4,w:1},{id:'fries',ru:'картошка',en:'fries',m:5,f:8,w:1},
+{id:'herbs',ru:'травки',en:'herbs',m:4,f:2,w:2}];
+const TE=[{id:'cold',ru:'холодное',en:'cold',r:1.1,m:-1},{id:'warm',ru:'тёплое',en:'warm',r:1,m:3},{id:'hot',ru:'горячее',en:'hot',r:.85,m:5}];
+const SE=[{id:'plate',ru:'с тарелки',en:'from a plate',bond:2,m:3},{id:'hand',ru:'с руки',en:'by hand',bond:4,m:6},{id:'run',ru:'на бегу',en:'while running',bond:1,m:-2}];
+const CATN={pet:['Корм','Pet food'],scav:['Падаль','Scavenged'],morgue:['Морг','Morgue'],gourmet:['Деликатес','Gourmet']};
+const FOOD_TOTAL=FT.length*FR.length*SP.length*3*GA.length*TE.length*SE.length;
+const CAPS={speed:3.2,stamina:26,awareness:26,integrity:26,stability:16,boost:.05};
+const PERM={speed:.055,stamina:1.1,awareness:1.1,integrity:1.1,stability:.75,boost:.0022};
+const fcache=new Map();
+
+function food(seed){
+ seed=seed>>>0;if(fcache.has(seed))return fcache.get(seed);
+ const r=rng(seed+31337);
+ const ty=FT[Math.floor(r()*FT.length)];
+ const fr=FR[Math.floor(r()*FR.length)];
+ const sp=SP[Math.floor(r()*SP.length)];
+ const po=1+Math.floor(r()*3);
+ const ga=GA[Math.floor(r()*GA.length)];
+ const te=TE[Math.floor(r()*TE.length)];
+ const se=SE[Math.floor(r()*SE.length)];
+ const g=mkFood(ty,fr,sp,po,ga,te,se,seed);
+ fcache.set(seed,g);return g}
+function mkFood(ty,fr,sp,po,ga,te,se,seed){
+ const score=(ty.c==='gourmet'?4:ty.c==='morgue'?2:ty.c==='scav'?1:0)+fr.w+sp.w+ga.w+(po-1);
+ const rar=score>=12?4:score>=9?3:score>=6?2:score>=3?1:0;
+ const rm=[1,1.35,1.8,2.4,3.2][rar];
+ const fill=Math.round((ty.fill+ga.f)*fr.m*(0.7+po*0.45));
+ const mood=Math.round(ty.mood+sp.m+ga.m+te.m+se.m);
+ const perm={};perm[ty.st]=+(PERM[ty.st]*rm*po*(fr.id==='stale'?.6:1)).toFixed(ty.st==='boost'?4:2);
+ const buff={stat:ty.st,mult:+(0.04+sp.b+rar*0.015).toFixed(3),races:1+rar,left:1+rar};
+ const risk=Math.min(.45,+(ty.risk*fr.r*te.r*(po>2?1.2:1)).toFixed(3));
+ const bond=se.bond+Math.floor(po/2);
+ return{seed,type:ty,fresh:fr,spice:sp,portion:po,garn:ga,temp:te,serv:se,rar,
+  fill,mood,perm,buff,risk,bond,
+  name:L(ty.ru+' · '+fr.ru,ty.en+' · '+fr.en),
+  sub:L(sp.ru+' · '+ga.ru+' · '+L('порция ','portion ')+po,sp.en+' · '+ga.en+' · '+L('portion ','portion ')+po),
+  priceG:[40,110,300,800,0][rar],priceC:[0,0,0,25,70][rar]}}
+function statName(k){const m=SM.find(function(x){return x.k===k});return m?m.n[S.hl==='en'?1:0]:k}
+function statColor(k){const m=SM.find(function(x){return x.k===k});return m?m.c:'var(--cy)'}
+function fmtPerm(k,v){return (k==='boost'?(v*100).toFixed(2)+'%':(+v).toFixed(k==='speed'?2:1))}
+
+/* ================= СОСТОЯНИЕ ================= */
+if(!S.food)S.food={sat:70,mood:70,bond:10,perm:{speed:0,stamina:0,awareness:0,integrity:0,stability:0,boost:0},
+ buffs:[],upset:0,heavy:0,last:Date.now(),pantry:{},fed:0,cooked:0,lore:0};
+(function(){const f=S.food;
+ ['sat','mood','bond'].forEach(function(k){if(typeof f[k]!=='number')f[k]=70});
+ if(!f.perm)f.perm={speed:0,stamina:0,awareness:0,integrity:0,stability:0,boost:0};
+ if(!Array.isArray(f.buffs))f.buffs=[];if(!f.pantry)f.pantry={};
+ if(typeof f.last!=='number')f.last=Date.now()})();
+function decayFood(){
+ const f=S.food,n=Date.now(),h=Math.max(0,(n-f.last)/3600000);
+ if(h<=0)return;
+ f.sat=clamp(f.sat-3.5*h,0,100);
+ f.mood=clamp(f.mood-1.8*h,0,100);
+ f.bond=clamp(f.bond-0.12*h,0,100);
+ f.last=n}
+decayFood();
+
+function activeMult(){
+ const f=S.food;
+ let m=(0.88+0.12*f.sat/100)*(0.97+0.06*f.mood/100)*(1+Math.min(f.bond,100)*0.0005);
+ if(f.upset>0)m*=0.88;
+ if(f.heavy>0)m*=0.94;
+ return m}
+function applyFood(st){
+ const f=S.food;
+ for(const k in f.perm)st[k]=(st[k]||0)+f.perm[k];
+ st.speed*=activeMult();
+ f.buffs.forEach(function(b){
+  if(b.stat==='speed')st.speed*=1+b.mult;
+  else st[b.stat]=(st[b.stat]||0)+b.mult*(b.stat==='boost'?0.06:22)});
+ return st}
+const _cur=G.cur;G.cur=function(){return applyFood(_cur())};
+const _withP=G.withP;G.withP=function(a,b){return applyFood(_withP(a,b))};
+const _mkState=G.mkState;
+G.mkState=function(Ln,seed){const s=_mkState(Ln,seed);
+ try{const me=s.rs.find(function(r){return r.me});if(me)applyFood(me.base)}catch(e){}
+ return s};
+
+/* ================= ЗВУК КОРМЛЕНИЯ ================= */
+function chew(){try{nz(.09,.22,700);tone(150,.1,'square',.12,-60);
+ setTimeout(function(){nz(.07,.18,600);tone(130,.09,'square',.1,-40)},130)}catch(e){}}
+function yum(){try{[523,659,880].forEach(function(f,i){tone(f,.13,'triangle',.11,0,i*.07)})}catch(e){}}
+function ick(){try{tone(240,.3,'sawtooth',.13,-140);nz(.22,.16,500)}catch(e){}}
+
+/* ================= СТИЛИ ================= */
+const st2=document.createElement('style');
+st2.textContent=`
+.dflore{background:linear-gradient(100deg,rgba(255,43,214,.14),rgba(40,224,255,.10) 60%,rgba(141,255,58,.10));
+border:1px solid var(--mag);border-radius:12px;padding:12px 14px;margin-bottom:13px;position:relative;overflow:hidden}
+.dflore::after{content:'';position:absolute;inset:0;pointer-events:none;
+background:repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.03) 22px 24px)}
+.dflore .q{font-family:var(--d);font-size:13px;font-weight:700;color:#fff;line-height:1.45;text-shadow:0 0 10px rgba(255,43,214,.5)}
+.dflore .s{font-size:11.5px;color:var(--ac);margin-top:6px;font-family:var(--d)}
+.dflore .f{font-size:11px;color:var(--mu);margin-top:5px;min-height:16px}
+.dfbar{margin:6px 0}
+.dfbar .l{display:flex;justify-content:space-between;font-size:10px;color:var(--mu);text-transform:uppercase;margin-bottom:3px}
+.dfbar .t{height:9px;background:var(--b1);border:1px solid var(--ln);border-radius:5px;overflow:hidden}
+.dfbar .t i{display:block;height:100%;transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
+.dfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11px}
+.dfcard{background:linear-gradient(180deg,var(--p),var(--b1));border:1px solid var(--ln);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:6px}
+.dfcard:hover{border-color:var(--cy)}
+.dfcard canvas{width:48px;height:48px;image-rendering:pixelated;background:var(--b1);border-radius:8px;border:1px solid var(--ln);flex:0 0 auto}
+.dfcard .nm{font-weight:700;font-size:11.5px;line-height:1.3}
+.dfcard .sb{font-size:10px;color:var(--mu)}
+.dfeff{display:flex;flex-wrap:wrap;gap:4px}
+.dfeff span{font-size:9px;font-family:var(--d);padding:2px 6px;border-radius:4px;border:1px solid currentColor}
+.dfeff .up{color:var(--ac)}.dfeff .dn{color:var(--bl)}.dfeff .nu{color:var(--cy)}.dfeff .am{color:var(--am)}
+.dfstudio{background:var(--b1);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px}
+.dfstudio h4{font-family:var(--d);font-size:11px;color:var(--am);text-transform:uppercase;margin-bottom:9px}
+.dfctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:8px}
+.dfctl label{font-size:9px;color:var(--mu);text-transform:uppercase;display:flex;flex-direction:column;gap:3px}
+.dfctl input[type=range]{padding:0;height:22px}
+.dfprev{display:flex;gap:13px;align-items:flex-start;margin-top:11px;flex-wrap:wrap}
+.dfprev canvas{width:104px;height:104px;image-rendering:pixelated;background:var(--b1);border:1px solid var(--ln);border-radius:10px}
+.dfbar2{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:11px}
+.dfbar2 select,.dfbar2 input{width:auto;min-width:118px;flex:1}
+.dfmodal{position:fixed;inset:0;z-index:96;display:none;align-items:center;justify-content:center;background:rgba(8,6,15,.9);padding:12px}
+.dfmodal.on{display:flex}
+.dfbox{background:linear-gradient(180deg,var(--p),var(--b1));border:2px solid var(--ac);border-radius:15px;padding:20px;width:min(640px,96vw);max-height:90vh;overflow-y:auto;position:relative}
+.dfbox h3{font-family:var(--d);color:var(--mag);text-align:center;font-size:15px;margin-bottom:12px;text-transform:uppercase}
+.dfx{position:absolute;top:9px;right:12px;background:none;border:none;color:var(--mu);font-size:16px;cursor:pointer}
+.dfbox::-webkit-scrollbar{width:11px}
+.dfbox::-webkit-scrollbar-track{background:var(--b1);border-radius:6px}
+.dfbox::-webkit-scrollbar-thumb{background:var(--ln);border-radius:6px;border:2px solid var(--b1)}
+.dfbox::-webkit-scrollbar-thumb:hover{background:var(--ac)}
+.dfnote{font-size:11px;color:var(--mu);line-height:1.5;margin-top:8px}
+.dfnote b{color:var(--ac)}
+.dfpan{display:flex;gap:9px;align-items:center;padding:7px 9px;border-radius:9px;background:var(--b1);border:1px solid var(--ln);margin-bottom:5px}
+.dfpan canvas{width:34px;height:34px;image-rendering:pixelated;flex:0 0 auto}
+.dfpan .t{flex:1;font-size:11.5px;min-width:0}
+.dftag{font-size:9px;font-family:var(--d);padding:2px 6px;border-radius:4px;border:1px solid currentColor}
+.dfhash{background:var(--b1);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin-bottom:9px}
+.dfhash .h{font-family:var(--d);font-size:11.5px;color:var(--cy);line-height:1.7;word-break:break-word}
+.dfhash .n{font-size:10px;color:var(--mu);text-transform:uppercase;margin-bottom:5px;font-family:var(--d)}
+.dfbuff{display:flex;gap:6px;align-items:center;font-size:10.5px;padding:4px 7px;border-radius:7px;background:rgba(141,255,58,.08);border:1px solid rgba(141,255,58,.35);color:var(--ac);margin:3px 0}
+.dfbuff.bad{background:rgba(229,56,59,.1);border-color:rgba(229,56,59,.4);color:#ff9b9b}
+.dfcap{font-size:9.5px;color:var(--mu);display:flex;justify-content:space-between;margin-top:2px}
+`;
+document.head.appendChild(st2);
+
+/* ================= РИСОВАНИЕ ЕДЫ ================= */
+function drawFood(c,x,y,s,it){
+ const P=function(gx,gy,w,h,col){c.fillStyle=col;c.fillRect(x+gx*s,y+gy*s,w*s,h*s)};
+ const meat='#a8434a',dark='#6b2b30',bone='#e8e2c8',fat='#d8a0a6',rot='#6f7a3a',grey='#8a8f98';
+ const sh=it.shape;
+ P(1,17,16,2,'rgba(0,0,0,.35)');
+ P(2,15,14,3,'#3a3a44');P(2,14,14,1,'#5a5a68');
+ if(sh==='kibble'){for(let i=0;i<9;i++)P(3+(i%5)*2,10+Math.floor(i/5)*3,2,2,i%2?'#8a6a3a':'#a8843a')}
+ else if(sh==='can'){P(4,6,10,10,grey);P(4,6,10,2,'#b8bec6');P(5,9,8,4,'#8a4a3a');P(4,15,10,1,'#5a5f68')}
+ else if(sh==='bone'){P(3,10,12,3,bone);P(2,9,3,2,bone);P(2,12,3,2,bone);P(13,9,3,2,bone);P(13,12,3,2,bone);P(6,11,6,1,'#c8c2a8')}
+ else if(sh==='bowl'){P(3,11,12,5,'#4a5a7a');P(4,10,10,2,'#e8e8f0');P(3,15,12,1,'#2f3a52')}
+ else if(sh==='leaf'){P(4,9,10,7,rot);P(6,8,6,1,rot);P(8,10,1,5,'#4a5228');P(5,11,2,1,'#8a9450')}
+ else if(sh==='rat'){P(4,10,9,5,grey);P(12,9,4,4,grey);P(15,10,1,1,'#e5383b');P(13,8,2,2,'#6a6f78');P(2,12,3,1,'#c8a0a6');P(5,15,2,1,'#6a6f78');P(10,15,2,1,'#6a6f78')}
+ else if(sh==='bird'){P(4,9,9,6,'#6a7a8a');P(12,7,4,4,'#7a8a9a');P(15,9,2,1,'#ffb703');P(13,8,1,1,'#111');P(5,10,5,3,'#4a5a6a');P(6,15,2,1,'#ffb703')}
+ else if(sh==='fish'){P(4,10,9,5,'#7a9aa8');P(12,9,3,7,'#5a7a88');P(5,11,2,2,'#f2ead8');P(6,11,1,1,'#111');P(2,11,2,3,'#5a7a88')}
+ else if(sh==='bag'){P(4,7,10,9,'#2f3a2f');P(5,6,8,2,'#3f4a3f');P(6,9,6,1,'#5a6a5a');P(7,12,4,2,'#8a9450')}
+ else if(sh==='finger'){P(6,6,4,10,meat);P(6,5,4,2,fat);P(7,7,2,1,dark);P(6,15,4,1,'#e8e2c8')}
+ else if(sh==='ear'){P(5,7,8,9,meat);P(7,9,4,5,dark);P(6,6,6,1,fat);P(8,12,2,2,'#8a3a40')}
+ else if(sh==='hand'){P(5,10,8,6,meat);P(5,6,2,5,meat);P(8,5,2,6,meat);P(11,6,2,5,meat);P(13,8,2,4,meat);P(5,15,8,1,dark)}
+ else if(sh==='foot'){P(4,10,9,6,meat);P(11,13,5,3,meat);P(4,9,4,2,fat);P(13,12,3,1,'#e8e2c8')}
+ else if(sh==='organ'){P(4,8,10,8,dark);P(5,7,8,2,meat);P(6,10,3,3,'#8a3a40');P(10,11,2,2,'#8a3a40')}
+ else if(sh==='heart'){P(4,8,4,4,meat);P(9,8,4,4,meat);P(4,11,9,3,meat);P(6,14,5,2,dark);P(7,16,3,1,dark);P(5,9,2,2,fat)}
+ else if(sh==='brain'){P(4,8,10,7,'#d8a0a6');P(5,7,8,1,'#d8a0a6');P(6,9,1,5,'#a86a70');P(9,9,1,5,'#a86a70');P(12,9,1,5,'#a86a70');P(4,11,10,1,'#a86a70')}
+ else if(sh==='tongue'){P(5,7,7,9,'#c85a6a');P(6,6,5,1,'#c85a6a');P(8,8,1,7,'#8a3a48');P(5,15,7,1,'#8a3a48')}
+ else if(sh==='eye'){P(5,8,8,8,'#f2ead8');P(7,10,4,4,'#28e0ff');P(8,11,2,2,'#111');P(5,8,8,1,'#d8cfba');P(12,12,2,1,'#e5383b')}
+ else if(sh==='spine'){for(let i=0;i<5;i++){P(4+i*2,9,2,3,bone);P(4+i*2,12,2,1,'#c8c2a8')}P(3,10,14,1,'#a89a78')}
+ else if(sh==='gut'){P(4,9,10,2,'#b87a8a');P(12,11,2,3,'#b87a8a');P(5,13,9,2,'#b87a8a');P(4,11,2,2,'#b87a8a');P(6,10,6,1,'#8a5a68')}
+ if(it.fresh&&it.fresh.id==='stale'){for(let i=0;i<5;i++)P(3+i*3,6+(i%2),1,1,'#8dff3a')}
+ if(it.spice&&it.spice.id==='hell'){for(let i=0;i<4;i++)P(4+i*3,5,1,2,'#e5383b')}
+ if(it.temp&&it.temp.id==='hot'){c.fillStyle='rgba(242,234,216,.35)';for(let i=0;i<3;i++)c.fillRect(x+(5+i*4)*s,y+(3+i%2)*s,s,s)}
+}
+function foodIcon(it,size){const c=mk(size||48,size||48),x=c.getContext('2d');x.imageSmoothingEnabled=false;
+ drawFood(x,0,0,(size||48)/18,it);return c}
+
+/* ================= ЛОР ================= */
+const LORE=[
+[L('Зомби не умеют ничего, кроме бега. Зато бегают отлично. Давай на этом заработаем.','Zombies can do nothing but run. They run great. Let us monetize that.'),
+ L('Он не умеет готовить, водить и любить. Он умеет финишировать.','He cannot cook, drive or love. He can finish.')],
+[L('Зомби — друг человека. Друг, который иногда оставляет ногу на трассе.','A zombie is man\'s best friend. A friend who occasionally leaves a leg on the track.'),
+ L('Корми его, наряжай его, люби его. Он ответит тебе временем на финише.','Feed him, dress him, love him. He repays you in finish times.')],
+[L('Морг закрылся. Открылся спортзал.','The morgue closed. A gym opened.'),
+ L('Сто метров — единственная карьера, доступная мертвецу.','100 meters is the only career available to the dead.')],
+[L('Он не помнит твоё имя. Он помнит вкус твоих рук.','He does not remember your name. He remembers the taste of your hands.'),
+ L('Привязанность измеряется в секундах, а не в словах.','Bond is measured in seconds, not words.')],
+[L('Ветеринар сказал: «Это не пациент, это снаряд».','The vet said: "This is not a patient, this is a projectile."'),
+ L('Мы всё равно завели карточку и назвали её Бобби.','We opened a file anyway and named it Bobby.')]];
+let loreI=0,loreT=null;
+function loreHTML(){
+ const q=LORE[loreI%LORE.length];
+ return '<div class="q">«'+esc(q[0])+'»</div><div class="s">'+esc(q[1])+'</div>'+
+ '<div class="f">'+L('Зомби — друг человека. Корми · наряжай · води на забеги · зарабатывай.','A zombie is man\'s friend. Feed · dress · race · earn.')+'</div>'}
+
+/* ================= ВКЛАДКА МАГАЗИНА ================= */
+const tabs=document.querySelector('#s-shop .tabs');
+if(tabs){const b=document.createElement('button');b.className='tab';b.dataset.a='tab';b.dataset.tb='food';b.id='df-tab';tabs.appendChild(b)}
+const bar=document.createElement('div');bar.id='df-bar';bar.style.display='none';
+const grid=$('shop');grid.parentNode.insertBefore(bar,grid);
+const KIT={type:5,fresh:0,spice:2,portion:2,garn:3,temp:1,serv:1,seed:7};
+const FC={page:0,cat:'',rar:'',q:'',sort:'new'};
+function kitFood(){
+ const f=mkFood(FT[KIT.type],FR[KIT.fresh],SP[KIT.spice],KIT.portion,GA[KIT.garn],TE[KIT.temp],SE[KIT.serv],880000+KIT.seed);
+ f.custom=1;f.priceG=Math.round(30+f.fill*3+f.rar*40);f.priceC=0;return f}
+function effHTML(f){
+ const pk=Object.keys(f.perm)[0];
+ return '<div class="dfeff">'+
+ '<span class="nu">+'+f.fill+' '+L('сыт','full')+'</span>'+
+ '<span class="'+(f.mood>=0?'up':'dn')+'">'+(f.mood>=0?'+':'')+f.mood+' '+L('настр','mood')+'</span>'+
+ '<span class="up">+'+fmtPerm(pk,f.perm[pk])+' '+statName(pk)+'</span>'+
+ '<span class="am">×'+(1+f.buff.mult).toFixed(2)+' / '+f.buff.races+L('з','r')+'</span>'+
+ '<span class="'+(f.risk>.12?'dn':'nu')+'">'+L('риск ','risk ')+Math.round(f.risk*100)+'%</span>'+
+ '<span class="nu">+'+f.bond+' '+L('связь','bond')+'</span></div>'}
+function renderFood(){
+ const tb=$('df-tab');if(tb)tb.textContent=L('🍖 Еда','🍖 Food');
+ document.querySelectorAll('#s-shop .tab').forEach(function(b){b.classList.toggle('on',b.dataset.tb===APP.tab)});
+ $('filt').style.display='none';bar.style.display='block';
+ const kf=kitFood();
+ bar.innerHTML=
+ '<div class="dfstudio"><h4>'+L('🍳 Кухня · собери блюдо сам','🍳 Kitchen · cook your own')+'</h4>'+
+ '<div class="dfctl">'+
+ '<label>'+L('Продукт','Ingredient')+'<select data-df="s" data-k="type">'+FT.map(function(t,i){return '<option value="'+i+'"'+(KIT.type===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Свежесть','Freshness')+'<select data-df="s" data-k="fresh">'+FR.map(function(t,i){return '<option value="'+i+'"'+(KIT.fresh===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Приправа','Spice')+'<select data-df="s" data-k="spice">'+SP.map(function(t,i){return '<option value="'+i+'"'+(KIT.spice===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Порция','Portion')+'<input type="range" min="1" max="3" value="'+KIT.portion+'" data-df="r" data-k="portion"></label>'+
+ '<label>'+L('Гарнир','Side')+'<select data-df="s" data-k="garn">'+GA.map(function(t,i){return '<option value="'+i+'"'+(KIT.garn===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Подача','Temperature')+'<select data-df="s" data-k="temp">'+TE.map(function(t,i){return '<option value="'+i+'"'+(KIT.temp===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Как кормить','Serving')+'<select data-df="s" data-k="serv">'+SE.map(function(t,i){return '<option value="'+i+'"'+(KIT.serv===i?' selected':'')+'>'+L(t.ru,t.en)+'</option>'}).join('')+'</select></label>'+
+ '<label>'+L('Зерно рецепта','Recipe seed')+'<input type="number" min="1" max="99999" value="'+KIT.seed+'" data-df="n" data-k="seed"></label>'+
+ '</div>'+
+ '<div class="dfprev"><span id="df-kprev"></span>'+
+ '<div style="flex:1;min-width:190px"><div id="df-kname" style="font-weight:700;font-size:12.5px"></div>'+
+ '<div class="dfnote" id="df-ksub"></div><div id="df-keff" style="margin-top:6px"></div>'+
+ '<div class="row" style="margin-top:8px">'+
+ '<button class="btn cy sm" data-df="b" data-a2="rand">'+L('🎲 Случайно','🎲 Randomize')+'</button>'+
+ '<button class="btn gh sm" data-df="b" data-a2="reset">'+L('Сброс','Reset')+'</button>'+
+ '<button class="btn ac sm" data-df="b" data-a2="cook" id="df-cook"></button>'+
+ '<button class="btn gh sm" data-df="b" data-a2="png">'+L('⬇ PNG','⬇ PNG')+'</button>'+
+ '</div></div></div>'+
+ '<div class="dfnote">'+L('Приготовленное блюдо сразу попадает в кладовую. Постоянная прибавка ограничена потолком — перекачать зомби едой нельзя.','Cooked food goes straight to the pantry. Permanent gain is capped — you cannot overfeed a zombie into a god.')+'</div></div>'+
+ '<div class="dfbar2">'+
+ '<input id="df-q" placeholder="'+L('Поиск по еде…','Search food…')+'" value="'+esc(FC.q)+'">'+
+ '<select id="df-fc"><option value="">'+L('Все отделы','All sections')+'</option>'+Object.keys(CATN).map(function(k){return '<option value="'+k+'"'+(FC.cat===k?' selected':'')+'>'+L(CATN[k][0],CATN[k][1])+'</option>'}).join('')+'</select>'+
+ '<select id="df-fr"><option value="">'+L('Любая редкость','Any rarity')+'</option>'+TIERS.map(function(t,i){return '<option value="'+i+'"'+(FC.rar===String(i)?' selected':'')+'>'+T(t)+'</option>'}).join('')+'</select>'+
+ '<select id="df-sort"><option value="new">'+L('Сначала новые','Newest')+'</option><option value="cheap"'+(FC.sort==='cheap'?' selected':'')+'>'+L('Сначала дешёвые','Cheapest')+'</option><option value="strong"'+(FC.sort==='strong'?' selected':'')+'>'+L('Сначала сильные','Strongest')+'</option></select>'+
+ '<button class="btn gh sm" data-df="b" data-a2="more">'+L('🔄 Другая партия','🔄 New batch')+'</button>'+
+ '<button class="btn am sm" data-df="b" data-a2="pantry">'+L('🧺 Кладовая','🧺 Pantry')+' ('+pantryCount()+')</button>'+
+ '</div>'+
+ '<div class="dfnote">'+L('Каталог генерируется кодом: ','Catalog generated by code: ')+FOOD_TOTAL.toLocaleString('ru-RU')+L(' блюд, каждое со своим эффектом.',' dishes, each with its own effect.')+'</div>';
+ $('df-kprev').appendChild(foodIcon(kf,104));
+ updateKitText();
+ let seeds=[];const base=(FC.page*48)+1;
+ for(let i=0;i<160;i++)seeds.push(((base+i)*2246822519)>>>0);
+ seeds=seeds.filter(function(sd){const f=food(sd);
+  if(FC.cat&&f.type.c!==FC.cat)return false;
+  if(FC.rar!==''&&f.rar!==+FC.rar)return false;
+  if(FC.q&&(f.name+' '+f.sub).toLowerCase().indexOf(FC.q.toLowerCase())<0)return false;
+  return true});
+ if(FC.sort==='cheap')seeds.sort(function(a,b){return priceF(food(a))-priceF(food(b))});
+ if(FC.sort==='strong')seeds.sort(function(a,b){return food(b).fill-food(a).fill});
+ seeds=seeds.slice(0,24);
+ grid.className='dfgrid';grid.innerHTML='';
+ if(!seeds.length){grid.innerHTML='<div class="dfnote">'+L('Ничего не найдено — смени фильтры или нажми «Другая партия».','Nothing found — change filters or press New batch.')+'</div>';return}
+ seeds.forEach(function(sd){
+  const f=food(sd),qty=S.food.pantry[sd]||0;
+  const card=document.createElement('div');card.className='dfcard';
+  card.innerHTML='<div style="display:flex;gap:8px;align-items:flex-start"><span class="ic"></span>'+
+   '<div style="flex:1"><div class="nm">'+esc(f.name)+'</div><div class="sb">'+esc(f.sub)+'</div>'+
+   '<span class="dftag t'+f.rar+'">'+T(TIERS[f.rar])+'</span> <span class="dftag" style="color:var(--mu)">'+L(CATN[f.type.c][0],CATN[f.type.c][1])+'</span></div></div>'+
+   effHTML(f)+
+   '<div class="row" style="margin-top:auto">'+
+   '<button class="btn sm '+(f.priceC?'cy':'am')+'" data-df="b" data-a2="buy" data-sd="'+sd+'" style="flex:1">'+
+   (f.priceC?'<span class="pr c">'+f.priceC+' 💎</span>':'<span class="pr g">'+fmt(f.priceG)+' 🟡</span>')+'</button>'+
+   (qty?'<button class="btn sm ac" data-df="b" data-a2="feed" data-sd="'+sd+'">'+L('Покормить','Feed')+' ('+qty+')</button>':'')+
+   '</div>';
+  card.querySelector('.ic').replaceWith(foodIcon(f,48));
+  grid.appendChild(card)})}
+function priceF(f){return f.priceC?f.priceC*30:f.priceG}
+function pantryCount(){let n=0;for(const k in S.food.pantry)n+=S.food.pantry[k];return n}
+function updateKitText(){
+ const f=kitFood();
+ const n=$('df-kname'),s=$('df-ksub'),e=$('df-keff'),c=$('df-cook');
+ if(n)n.textContent=f.name;if(s)s.textContent=f.sub+' · '+T(TIERS[f.rar]);
+ if(e)e.innerHTML=effHTML(f);
+ if(c)c.textContent=L('🍳 Приготовить · ','🍳 Cook · ')+f.priceG+'🟡'}
+function kitPreview(){
+ const p=$('df-kprev');if(!p)return;p.innerHTML='';p.appendChild(foodIcon(kitFood(),104));updateKitText()}
+const _rs=G.renderShop;
+G.renderShop=function(){
+ if(APP.tab==='food'){renderFood();return}
+ bar.style.display='none';_rs();
+ const tb=$('df-tab');if(tb)tb.textContent=L('🍖 Еда','🍖 Food')};
+
+/* ================= КОРМЛЕНИЕ ================= */
+function feed(sd){
+ const f=food(sd);
+ if(!S.food.pantry[sd])return toast(L('Этого нет в кладовой','Not in the pantry'),'bad');
+ const F2=S.food;
+ if(F2.sat>=97){F2.heavy=1;F2.mood=clamp(F2.mood-8,0,100);
+  S.food.pantry[sd]--;if(!S.food.pantry[sd])delete S.food.pantry[sd];
+  F2.last=Date.now();save();ick();hap('warning');refreshCare();
+  toast(L('🤢 Перекорм. '+S.zname+' тяжелеет на 1 заезд.','🤢 Overfed. '+S.zname+' is heavy for 1 race.'),'bad');
+  if(APP.tab==='food')renderFood();return}
+ F2.sat=clamp(F2.sat+f.fill,0,100);
+ F2.mood=clamp(F2.mood+f.mood,0,100);
+ F2.bond=clamp(F2.bond+f.bond,0,100);
+ const pk=Object.keys(f.perm)[0];
+ const room=Math.max(0,CAPS[pk]-(F2.perm[pk]||0));
+ const gain=Math.min(room,f.perm[pk]);
+ F2.perm[pk]=+((F2.perm[pk]||0)+gain).toFixed(pk==='boost'?4:2);
+ F2.buffs.push({stat:f.buff.stat,mult:f.buff.mult,races:f.buff.races,left:f.buff.races,name:f.name});
+ if(F2.buffs.length>6)F2.buffs.shift();
+ let upset=Math.random()<f.risk;
+ if(upset){F2.upset=2;F2.mood=clamp(F2.mood-12,0,100)}
+ F2.fed++;F2.last=Date.now();
+ S.food.pantry[sd]--;if(!S.food.pantry[sd])delete S.food.pantry[sd];
+ save();updateBar();refreshCare();chew();setTimeout(upset?ick:yum,220);hap(upset?'warning':'success');
+ let msg=L('🍖 '+S.zname+' съел «'+f.name+'». +'+f.fill+' сытости','🍖 '+S.zname+' ate "'+f.name+'". +'+f.fill+' satiety');
+ if(gain>0)msg+=L(' · навсегда +',' · permanent +')+fmtPerm(pk,gain)+' '+statName(pk);
+ if(room<=0)msg+=L(' · потолок '+statName(pk)+' достигнут',' · '+statName(pk)+' cap reached');
+ toast(msg,upset?'bad':'acid');
+ if(upset)setTimeout(function(){toast(L('🤢 Расстройство: −12% скорости на 2 заезда.','🤢 Upset stomach: −12% speed for 2 races.'),'bad')},900);
+ if(APP.tab==='food')renderFood();
+ if($('df-modal').classList.contains('on'))renderPantry()}
+
+/* ================= ПАНЕЛИ В ГАРАЖЕ ================= */
+function careBars(){
+ const F2=S.food;
+ const rows=[[L('Сытость','Satiety'),F2.sat,'var(--am)'],[L('Настроение','Mood'),F2.mood,'var(--mag)'],[L('Привязанность','Bond'),F2.bond,'var(--ac)']];
+ let h=rows.map(function(r){
+  return '<div class="dfbar"><div class="l"><span>'+r[0]+'</span><span style="color:'+r[2]+'">'+Math.round(r[1])+'%</span></div>'+
+  '<div class="t"><i style="width:'+clamp(r[1],0,100)+'%;background:'+r[2]+'"></i></div></div>'}).join('');
+ const m=activeMult();
+ h+='<div class="dfnote">'+L('Множитель формы: ','Form multiplier: ')+'<b style="color:'+(m>=1?'var(--ac)':'var(--bl)')+'">×'+m.toFixed(3)+'</b></div>';
+ if(F2.upset>0)h+='<div class="dfbuff bad">'+L('🤢 Расстройство · ещё ','🤢 Upset · ')+F2.upset+L(' заезда',' races left')+'</div>';
+ if(F2.heavy>0)h+='<div class="dfbuff bad">'+L('🤰 Тяжесть · ещё ','🤰 Heavy · ')+F2.heavy+L(' заезд',' race left')+'</div>';
+ F2.buffs.forEach(function(b,i){h+='<div class="dfbuff">⚡ '+statName(b.stat)+' ×'+(1+b.mult).toFixed(2)+' · '+b.left+L(' заезда',' races')+'</div>'});
+ h+='<div style="margin-top:9px"><b style="color:var(--cy);font-family:var(--d);font-size:10.5px">'+L('Постоянные прибавки от еды','Permanent food gains')+'</b>';
+ SM.forEach(function(m2){const v=F2.perm[m2.k]||0,cap=CAPS[m2.k];
+  h+='<div class="dfcap"><span>'+m2.i+' '+m2.n[S.hl==='en'?1:0]+'</span><span style="color:'+(v>=cap?'var(--ac)':'var(--tx)')+'">+'+fmtPerm(m2.k,v)+' / '+fmtPerm(m2.k,cap)+'</span></div>'+
+  '<div class="dfbar" style="margin:1px 0 4px"><div class="t" style="height:5px"><i style="width:'+clamp(v/cap*100,0,100)+'%;background:'+m2.c+'"></i></div></div>'});
+ h+='</div>';
+ const keys=Object.keys(S.food.pantry);
+ h+='<div class="row" style="margin-top:9px">';
+ if(keys.length){
+  h+='<select id="df-quick" style="flex:1;min-width:120px">'+keys.map(function(k){const f=food(+k);
+   return '<option value="'+k+'">'+esc(f.name)+' ×'+S.food.pantry[k]+'</option>'}).join('')+'</select>'+
+   '<button class="btn ac sm" data-df="b" data-a2="quick">'+L('🍖 Покормить','🍖 Feed')+'</button>'}
+ else h+='<div class="dfnote">'+L('Кладовая пуста. Купи еды — зомби голодает.','Pantry empty. Buy food — your zombie is hungry.')+'</div>';
+ h+='</div><div class="row" style="margin-top:7px">'+
+ '<button class="btn sm am" data-df="b" data-a2="gofood">'+L('🛒 Магазин еды','🛒 Food shop')+'</button>'+
+ '<button class="btn sm cy" data-df="b" data-a2="pantry">'+L('🧺 Кладовая','🧺 Pantry')+'</button>'+
+ '<button class="btn sm gh" data-df="b" data-a2="hash">'+L('＃ Хэштеги','＃ Hashtags')+'</button></div>';
+ return h}
+function injectHub2(){
+ const wrap=document.querySelector('#s-hub .wrap');
+ if(wrap&&!$('df-lore')){
+  const d=document.createElement('div');d.className='dflore';d.id='df-lore';
+  const g=wrap.querySelector('.grid');wrap.insertBefore(d,g)}
+ const left=document.querySelector('#s-hub .grid>div:first-child');
+ if(left&&!$('df-care')){
+  const c=document.createElement('div');c.className='card';c.id='df-care';left.appendChild(c)}
+ refreshCare()}
+function refreshCare(){
+ const l=$('df-lore');if(l)l.innerHTML=loreHTML();
+ const c=$('df-care');
+ if(c)c.innerHTML='<h3>'+L('🍖 Уход за зомби','🍖 Zombie care')+'</h3>'+
+  '<div class="dfnote">'+L('Голодный зомби бежит хуже. Сытый, довольный и привязанный — быстрее.','A hungry zombie runs worse. Fed, happy and bonded — faster.')+'</div>'+careBars()}
+const _rh=G.renderHub;G.renderHub=function(){_rh();injectHub2()};
+const _sl=G.setLang;G.setLang=function(l){_sl(l);fcache.clear();
+ try{refreshCare();if(APP.tab==='food')renderFood();
+  const tb=$('df-tab');if(tb)tb.textContent=L('🍖 Еда','🍖 Food');
+  if($('df-modal').classList.contains('on'))$('df-modal').classList.remove('on')}catch(e){}};
+const _settle=G.settle;
+G.settle=function(){
+ _settle();
+ try{
+  const F2=S.food,o=outcomes(R.s);
+  F2.sat=clamp(F2.sat-6,0,100);
+  F2.mood=clamp(F2.mood+(o.place===0?6:o.place<3?2:-4),0,100);
+  F2.bond=clamp(F2.bond+1.5,0,100);
+  F2.buffs.forEach(function(b){b.left--});
+  F2.buffs=F2.buffs.filter(function(b){return b.left>0});
+  if(F2.upset>0)F2.upset--;
+  if(F2.heavy>0)F2.heavy--;
+  F2.last=Date.now();save();refreshCare();
+ }catch(e){}};
+
+/* ================= МОДАЛЬ ================= */
+const md=document.createElement('div');md.className='dfmodal';md.id='df-modal';
+md.innerHTML='<div class="dfbox"><button class="dfx" data-df="b" data-a2="close">✕</button><h3 id="df-mt"></h3><div id="df-mb"></div></div>';
+document.body.appendChild(md);
+function openDF(t,h){$('df-mt').textContent=t;$('df-mb').innerHTML=h;md.classList.add('on')}
+function renderPantry(){
+ const keys=Object.keys(S.food.pantry);
+ let h='<div class="dfnote">'+L('Купленная и приготовленная еда. Корми из кладовой — эффект применяется сразу.','Bought and cooked food. Feed from the pantry — the effect applies instantly.')+'</div>';
+ if(!keys.length)h+='<div class="dfnote">'+L('Пусто. Загляни в отдел еды.','Empty. Visit the food section.')+'</div>';
+ else h+=keys.map(function(k){const f=food(+k);
+  return '<div class="dfpan"><span class="ic" data-sd="'+k+'"></span><span class="t">'+esc(f.name)+
+  '<br><span style="color:var(--mu);font-size:10px">'+esc(f.sub)+'</span></span>'+
+  '<span class="dftag t'+f.rar+'">×'+S.food.pantry[k]+'</span>'+
+  '<button class="btn sm ac" data-df="b" data-a2="feed" data-sd="'+k+'">'+L('Покормить','Feed')+'</button></div>'}).join('');
+ h+='<div class="row" style="margin-top:11px"><button class="btn am sm" data-df="b" data-a2="gofood">'+L('🛒 В отдел еды','🛒 Food section')+'</button></div>';
+ openDF(L('🧺 Кладовая','🧺 Pantry'),h);
+ $('df-mb').querySelectorAll('.dfpan .ic').forEach(function(sp){sp.replaceWith(foodIcon(food(+sp.dataset.sd),34))})}
+const HASH=[
+{n:L('Базовый русский','Core Russian'),h:'#DeadHeat #зомбигонки #зомби #гонки #индиигра #браузернаяигра #бесплатно #безустановки'},
+{n:L('Охват русский','Reach Russian'),h:'#игры #вочтопоиграть #играонлайн #инди #геймдев #пиксельарт #телеграмигры #миниapp'},
+{n:L('Telegram-каталоги','Telegram catalogs'),h:'#TelegramGames #TelegramMiniApp #MiniApps #tgapps #боты #телеграм #TONgames'},
+{n:'English',h:'#DeadHeat #ZombieRace #indiegame #webgame #browsergame #pixelart #freegame #racing #zombies #TelegramMiniApp'},
+{n:L('Ироничные / нишевые','Ironic / niche'),h:'#зомбидругчеловека #кормизомби #некроспорт #моргменеджмент #ставканоги #deadheat'},
+{n:L('Готовый пост для канала','Ready channel post'),h:''}];
+function postText(){
+ return L('🧟 Зомби не умеют ничего, кроме бега. Зато бегают отлично — и на этом можно заработать.\n\n'+
+ 'Зомби — друг человека: его можно кормить, наряжать и водить на забеги. Накормил дохлой крысой — побежал быстрее. Накормил мозгом — стал умнее и реже разваливается.\n\n'+
+ '🏁 100 метров, 5 дорожек, части тела отваливаются прямо на бегу\n💰 Ставь на то, какая отвалится первой\n👕 Одежда и 🍖 еда в магазине\n🟢 Живые заезды против реальных людей\n\nБесплатно, без установки: https://ryitth.github.io/\nВ Telegram: https://t.me/zomdash_play_bot\n\n',
+ '🧟 Zombies can do nothing but run. They run great — and that is monetizable.\n\n'+
+ 'A zombie is man\'s friend: feed him, dress him, race him. A dead rat makes him faster. A brain makes him smarter and less likely to fall apart.\n\n'+
+ '🏁 100 meters, 5 lanes, limbs detach mid-race\n💰 Bet on which part drops first\n👕 Clothing and 🍖 food in the shop\n🟢 Live races against real people\n\nFree, no install: https://ryitth.github.io/\nTelegram: https://t.me/zomdash_play_bot\n\n')+
+ '#DeadHeat #зомбигонки #индиигра #браузернаяигра #бесплатно #TelegramGames #MiniApp #пиксельарт'}
+function renderHash(){
+ let h='<div class="dfnote">'+L('Хэштеги работают в каналах и чатах Telegram. Ставь 5–8 штук по теме, а не тридцать подряд — так пост выглядит живым, а не спамом.','Hashtags work in Telegram channels and chats. Use 5–8 relevant ones, not thirty in a row — the post reads human, not spam.')+'</div>';
+ HASH.forEach(function(s,i){
+  if(!s.h)return;
+  h+='<div class="dfhash"><div class="n">'+esc(s.n)+'</div><div class="h">'+esc(s.h)+'</div>'+
+  '<button class="btn gh sm" data-df="b" data-a2="copyh" data-i="'+i+'" style="margin-top:7px">'+L('📋 Скопировать','📋 Copy')+'</button></div>'});
+ h+='<div class="dfhash"><div class="n">'+L('Готовый пост с хэштегами','Ready post with hashtags')+'</div>'+
+ '<div class="h" style="white-space:pre-wrap;color:var(--tx)">'+esc(postText())+'</div>'+
+ '<button class="btn ac sm" data-df="b" data-a2="copypost" style="margin-top:7px">'+L('📋 Скопировать пост','📋 Copy post')+'</button></div>';
+ openDF(L('＃ Хэштеги для Telegram','＃ Hashtags for Telegram'),h)}
+
+/* ================= ДЕЙСТВИЯ ================= */
+const ACT3={
+ close:function(){$('df-modal').classList.remove('on')},
+ pantry:renderPantry,
+ hash:renderHash,
+ gofood:function(){$('df-modal').classList.remove('on');APP.tab='food';nav('shop')},
+ more:function(){FC.page++;renderFood();SFX.click()},
+ quick:function(){const s=$('df-quick');if(s)feed(+s.value)},
+ feed:function(el){feed(+el.dataset.sd)},
+ buy:function(el){const sd=+el.dataset.sd,f=food(sd);
+  if(f.priceC){if(S.cry<f.priceC)return toast(T('tNoCry'),'bad');S.cry-=f.priceC}
+  else{if(S.gold<f.priceG)return toast(T('tNoGold'),'bad');S.gold-=f.priceG}
+  S.food.pantry[sd]=(S.food.pantry[sd]||0)+1;save();updateBar();renderFood();refreshCare();
+  SFX.coin();hap('light');toast(L('🛒 В кладовую: ','🛒 To pantry: ')+f.name,'gold')},
+ cook:function(){const f=kitFood();
+  if(S.gold<f.priceG)return toast(T('tNoGold'),'bad');
+  let sd=f.seed;while(S.food.pantry[sd]||fcache.has(sd)&&fcache.get(sd).custom&&sd!==f.seed)sd++;
+  f.seed=sd;fcache.set(sd,f);
+  S.gold-=f.priceG;S.food.pantry[sd]=(S.food.pantry[sd]||0)+1;S.food.cooked++;
+  save();updateBar();renderFood();refreshCare();SFX.up();hap('success');
+  toast(L('🍳 Приготовлено: ','🍳 Cooked: ')+f.name,'gold')},
+ rand:function(){KIT.type=Math.floor(Math.random()*FT.length);KIT.fresh=Math.floor(Math.random()*FR.length);
+  KIT.spice=Math.floor(Math.random()*SP.length);KIT.portion=1+Math.floor(Math.random()*3);
+  KIT.garn=Math.floor(Math.random()*GA.length);KIT.temp=Math.floor(Math.random()*TE.length);
+  KIT.serv=Math.floor(Math.random()*SE.length);KIT.seed=1+Math.floor(Math.random()*99999);
+  renderFood();SFX.click()},
+ reset:function(){KIT.type=5;KIT.fresh=0;KIT.spice=2;KIT.portion=2;KIT.garn=3;KIT.temp=1;KIT.serv=1;KIT.seed=7;renderFood()},
+ png:function(){const f=kitFood(),c=mk(360,360),x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,'#241740');g.addColorStop(1,'#08060f');
+  x.fillStyle=g;x.fillRect(0,0,360,360);x.strokeStyle='#8dff3a';x.lineWidth=3;x.strokeRect(6,6,348,348);
+  drawFood(x,60,40,13,f);
+  x.font='bold 15px Courier New, monospace';x.fillStyle='#8dff3a';x.textAlign='center';
+  x.fillText(f.name.slice(0,28),180,300);
+  x.font='12px Courier New, monospace';x.fillStyle='#9d8fc0';x.fillText(f.sub.slice(0,32),180,320);
+  x.fillStyle='#ff2bd6';x.fillText('DEAD HEAT · '+L('КУХНЯ','KITCHEN'),180,340);
+  const a=document.createElement('a');a.download='deadheat-food.png';a.href=c.toDataURL('image/png');a.click();
+  toast(L('⬇ Картинка сохранена','⬇ Image saved'))},
+ copyh:function(el){const s=HASH[+el.dataset.i];
+  try{navigator.clipboard.writeText(s.h)}catch(e){}
+  toast(L('📋 Хэштеги скопированы','📋 Hashtags copied'))},
+ copypost:function(){try{navigator.clipboard.writeText(postText())}catch(e){}
+  toast(L('📋 Пост скопирован','📋 Post copied'))}
+};
+document.addEventListener('click',function(e){
+ const b=e.target.closest('[data-df="b"]');if(!b)return;
+ const f=ACT3[b.dataset.a2];if(f){try{f(b)}catch(err){toast('Error: '+err.message,'bad')}}});
+document.addEventListener('input',function(e){const t=e.target;
+ if(t.dataset.df==='r'){KIT[t.dataset.k]=+t.value;kitPreview()}
+ else if(t.dataset.df==='n'){KIT.seed=Math.max(1,+t.value||1);kitPreview()}
+ else if(t.id==='df-q'){FC.q=t.value;const y=window.scrollY;renderFood();
+  const i=$('df-q');if(i){i.value=FC.q;i.focus();i.setSelectionRange(FC.q.length,FC.q.length)}window.scrollTo(0,y)}},true);
+document.addEventListener('change',function(e){const t=e.target;
+ if(t.dataset.df==='s'){KIT[t.dataset.k]=+t.value;renderFood();return}
+ if(t.id==='df-fc'){FC.cat=t.value;FC.page=0;renderFood()}
+ else if(t.id==='df-fr'){FC.rar=t.value;FC.page=0;renderFood()}
+ else if(t.id==='df-sort'){FC.sort=t.value;renderFood()}});
+
+/* ================= ЗАПУСК ================= */
+injectHub2();
+const tb0=$('df-tab');if(tb0)tb0.textContent=L('🍖 Еда','🍖 Food');
+if(APP.tab==='shop')G.renderShop();
+if(loreT)clearInterval(loreT);
+loreT=setInterval(function(){loreI++;const l=$('df-lore');if(l&&APP.scr==='hub')l.innerHTML=loreHTML()},7000);
+setInterval(function(){decayFood();save();if(APP.scr==='hub')refreshCare()},60000);
+})();
+</script>
 </body>
 </html>
