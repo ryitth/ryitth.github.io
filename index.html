@@ -2552,5 +2552,96 @@ loreT=setInterval(function(){loreI++;const l=$('df-lore');if(l&&APP.scr==='hub')
 setInterval(function(){decayFood();save();if(APP.scr==='hub')refreshCare()},60000);
 })();
 </script>
+ <!-- ================= ДОПОЛНЕНИЕ 3 · ПАТЧ СОВМЕСТИМОСТИ =================
+     Вставляется ПЕРЕД </body>, после дополнений 1 и 2. Код игры не изменяется.
+     ПРОБЛЕМА: игра заменяет объект S целиком при загрузке из облака, импорте файла
+     и сбросе. В таком сейве нет полей дополнений (wardrobe/outfit/food), из-за чего
+     обёртки падают, отрисовка гаража обрывается: лига «—», характеристики по нулям,
+     блоки «Заряжено» и «Состояние» пустые.
+     РЕШЕНИЕ: provision() доводит любой объект сохранения до полного состава полей;
+     вызывается перед каждым входом в отрисовку и расчёт, а также по сторожевому
+     таймеру, который отслеживает подмену S. Найденные пробелы восполняются и
+     сохраняются, интерфейс перерисовывается.
+===================================================================== -->
+<script>
+(function(){
+'use strict';
+if(typeof S==='undefined'||typeof APP==='undefined')return;
+const G=window;
+function defFood(){return{sat:70,mood:70,bond:10,
+ perm:{speed:0,stamina:0,awareness:0,integrity:0,stability:0,boost:0},
+ buffs:[],upset:0,heavy:0,last:Date.now(),pantry:{},fed:0,cooked:0,lore:0}}
+function provision(o){
+ if(!o||typeof o!=='object')return false;
+ let ch=false;
+ if(!Array.isArray(o.wardrobe)){o.wardrobe=[];ch=true}
+ if(!o.outfit||typeof o.outfit!=='object'){o.outfit={top:null,bottom:null,acc:null};ch=true}
+ ['top','bottom','acc'].forEach(function(k){
+  if(o.outfit[k]===undefined){o.outfit[k]=null;ch=true}
+  if(o.outfit[k]!==null&&typeof o.outfit[k]!=='number'){o.outfit[k]=null;ch=true}});
+ o.wardrobe=o.wardrobe.filter(function(x){return typeof x==='number'&&isFinite(x)});
+ if(!o.food||typeof o.food!=='object'){o.food=defFood();ch=true}
+ const f=o.food,d=defFood();
+ ['sat','mood','bond'].forEach(function(k){
+  if(typeof f[k]!=='number'||!isFinite(f[k])){f[k]=d[k];ch=true}
+  f[k]=Math.max(0,Math.min(100,f[k]))});
+ if(typeof f.last!=='number'||!isFinite(f.last)){f.last=Date.now();ch=true}
+ if(!f.perm||typeof f.perm!=='object'){f.perm=d.perm;ch=true}
+ for(const k in d.perm){
+  if(typeof f.perm[k]!=='number'||!isFinite(f.perm[k])){f.perm[k]=0;ch=true}}
+ if(!Array.isArray(f.buffs)){f.buffs=[];ch=true}
+ const clean=f.buffs.filter(function(b){
+  return b&&typeof b.stat==='string'&&typeof b.mult==='number'&&isFinite(b.mult)&&
+   typeof b.left==='number'&&b.left>0});
+ if(clean.length!==f.buffs.length){f.buffs=clean;ch=true}
+ if(!f.pantry||typeof f.pantry!=='object'||Array.isArray(f.pantry)){f.pantry={};ch=true}
+ for(const k in f.pantry){
+  if(typeof f.pantry[k]!=='number'||f.pantry[k]<=0){delete f.pantry[k];ch=true}}
+ ['upset','heavy','fed','cooked','lore'].forEach(function(k){
+  if(typeof f[k]!=='number'||!isFinite(f[k])){f[k]=0;ch=true}});
+ return ch}
+let inside=false,notified=false;
+function ensure(){try{return provision(S)}catch(e){return false}}
+function refresh(){
+ if(inside)return;inside=true;
+ try{
+  if(APP.scr==='hub')G.renderHub();
+  else if(APP.scr==='shop')G.renderShop();
+ }catch(e){}
+ inside=false}
+function heal(quiet){
+ let ch=false;
+ try{ch=provision(S)}catch(e){}
+ if(ch){
+  try{save()}catch(e){}
+  refresh();
+  if(!quiet&&!notified){notified=true;
+   try{toast(S.hl==='en'?'🔧 Add-on data restored':'🔧 Данные дополнений восстановлены','acid')}catch(e){}}
+ }
+ return ch}
+/* --- доводим сейв до полного состава сразу при загрузке/импорте --- */
+if(typeof G.norm==='function'){
+ const _norm=G.norm;
+ G.norm=function(d){const r=_norm(d);try{provision(r)}catch(e){}return r}}
+/* --- вход в отрисовку и расчёт всегда с целыми данными --- */
+if(typeof G.renderHub==='function'){const _f=G.renderHub;G.renderHub=function(){ensure();return _f()}}
+if(typeof G.renderShop==='function'){const _f=G.renderShop;G.renderShop=function(){ensure();return _f()}}
+if(typeof G.cur==='function'){const _f=G.cur;G.cur=function(){ensure();return _f()}}
+if(typeof G.withP==='function'){const _f=G.withP;G.withP=function(a,b){ensure();return _f(a,b)}}
+if(typeof G.mkState==='function'){const _f=G.mkState;G.mkState=function(a,b){ensure();return _f(a,b)}}
+if(typeof G.settle==='function'){const _f=G.settle;G.settle=function(){ensure();return _f()}}
+if(typeof G.myProfile==='function'){const _f=G.myProfile;G.myProfile=function(){ensure();return _f()}}
+/* --- сторож: ловит любую подмену объекта сохранения --- */
+let ref=S;
+setInterval(function(){
+ try{
+  if(S!==ref){ref=S;heal(false);return}
+  heal(true);
+ }catch(e){}
+},700);
+/* --- первый прогон --- */
+try{if(provision(S)){save()}refresh()}catch(e){}
+})();
+</script>
 </body>
 </html>
