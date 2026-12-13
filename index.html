@@ -430,6 +430,23 @@ code{background:var(--b1);border:1px solid var(--ln);border-radius:4px;padding:1
 'use strict';
 /* ⬇⬇ ВЛАДЕЛЕЦ: впиши адрес базы между кавычками — и мир включится у ВСЕХ игроков сам. ⬇⬇ */
 const WORLD_DB='';
+/* Firebase Web config: public client identifier; database permissions remain governed by RTDB Rules. */
+const FIREBASE_API_KEY='AIzaSyCpvI86v-L3d7E72BTVnhJhs_tLi0mKI1U';
+const FIREBASE_AUTH_STORE='deadheat_firebase_anon_v1';
+const DH_AUTH={uid:null,idToken:null,refreshToken:null,expiresAt:0,timer:null,ready:null};
+async function dhAuthInit(){
+  const endpoint='https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+encodeURIComponent(FIREBASE_API_KEY);
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(FIREBASE_AUTH_STORE)||'null')}catch(e){}
+  async function persist(){try{localStorage.setItem(FIREBASE_AUTH_STORE,JSON.stringify({refreshToken:DH_AUTH.refreshToken,uid:DH_AUTH.uid}))}catch(e){}}
+  function accept(d){if(!d||!d.idToken||!d.refreshToken||!d.localId&&!d.user_id)throw new Error('Firebase Auth returned incomplete token data');DH_AUTH.idToken=d.idToken;DH_AUTH.refreshToken=d.refreshToken;DH_AUTH.uid=d.localId||d.user_id;DH_AUTH.expiresAt=Date.now()+(Math.max(300,parseInt(d.expiresIn||d.expires_in||'3600',10)-120))*1000;}
+  async function refresh(){const body=new URLSearchParams({grant_type:'refresh_token',refresh_token:DH_AUTH.refreshToken});const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(FIREBASE_API_KEY),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});const d=await r.json();if(!r.ok)throw new Error(d.error&&d.error.message||'Firebase token refresh failed');accept(d);await persist()}
+  if(saved&&saved.refreshToken){DH_AUTH.refreshToken=saved.refreshToken;try{await refresh()}catch(e){DH_AUTH.idToken=null;DH_AUTH.refreshToken=null}}
+  if(!DH_AUTH.idToken){const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});const d=await r.json();if(!r.ok)throw new Error(d.error&&d.error.message||'Anonymous sign-in failed');accept(d);await persist()}
+  function scheduleRefresh(){if(DH_AUTH.timer)clearTimeout(DH_AUTH.timer);DH_AUTH.timer=setTimeout(async function(){try{await refresh();scheduleRefresh()}catch(e){console.error('[DeadHeat Auth] refresh failed',e)}},Math.max(60000,DH_AUTH.expiresAt-Date.now()));}
+  scheduleRefresh();
+  return DH_AUTH.uid;
+}
+DH_AUTH.ready=dhAuthInit();
 /* ⬆⬆ больше ничего трогать не нужно ⬆⬆ */
 const STARS_LINKS={p100:'https://t.me/$w2lgeem4AEifIAAArbEat_-4XtU',p550:'https://t.me/$o6c0aum4AEiiIAAALc1kOSzWO0Y',p1400:'https://t.me/$sIAXr-m4AEikIAAAFMBzY9rURFo'};
 const BOT_USERNAME='zomdash_play_bot';
@@ -623,7 +640,7 @@ boost:{nitro:0,adren:0,brain:0},armed:{nitro:false,adren:false,brain:false},muts
 set:{sound:true,music:true,shake:true,diff:1},career:{races:0,wins:0,parts:0,wager:0,won:0},db:WORLD_DB||'',
 pid:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),liveRaces:0,liveWins:0,chatSeen:0}}
 function norm(d){const b=def();for(const k in b)if(!(k in d))d[k]=b[k];if(!d.cos)d.cos=b.cos;if(!d.set)d.set=b.set;if(!d.career)d.career=b.career;
-if(d.hl!=='ru'&&d.hl!=='en')d.hl='ru';if(WORLD_DB)d.db=WORLD_DB;if(TGU)d.pid='tg'+TGU.id;return d}
+if(d.hl!=='ru'&&d.hl!=='en')d.hl='ru';if(WORLD_DB)d.db=WORLD_DB;return d}
 var S;try{S=JSON.parse(localStorage.getItem(KEY))||def();if(S.v!==2)S=def();S=norm(S)}catch(e){S=def()}
 var canStore=1,clTimer=null,clBusy=0;const CL={st:'off',n:0};
 function clAv(){return !!(IN_TG&&TG.CloudStorage&&TG.CloudStorage.setItem)}
@@ -810,9 +827,9 @@ MK.forEach(m=>m.s(APP.line).forEach(s=>{if(hit(m.id,s.id,o))cn[m.id][s.id]++}))}
 const od={};MK.forEach(m=>{od[m.id]={};m.s(APP.line).forEach(s=>{const p=Math.max(.004,cn[m.id][s.id]/MCS);od[m.id][s.id]={o:clamp(Math.round(HOUSE/p*100)/100,1.04,50),p:cn[m.id][s.id]/MCS}})});
 APP.odds=od;APP.okey=k;return od}
 const NET={on:0,users:{},es:null,hb:null,poll:null,match:null,roster:{},lt:null};
-function wurl(p){return S.db.replace(/\/+$/,'')+p+'.json'}
+function wurl(p){if(!DH_AUTH.idToken)throw new Error('Firebase authentication is not ready');return S.db.replace(/\/+$/,'')+p+'.json?auth='+encodeURIComponent(DH_AUTH.idToken)}
 function wf(p,o){return fetch(wurl(p),o).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
-function wput(p,b){return fetch(wurl(p),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
+function wput(p,b){return fetch(wurl(p),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r})}
 function myProfile(){return{id:S.pid,name:(S.zname||'BOBBY').slice(0,14),cos:S.cos,parts:myParts(),muts:[...S.mutsOn],armed:{nitro:!!S.armed.nitro,adren:!!S.armed.adren,brain:!!S.armed.brain},tr:S.trophies,joinedAt:Date.now()}}
 function bucket(){const n=Date.now();let b=Math.floor(n/BUCKET);if((b+1)*BUCKET-n<MINW)b++;return b}
 function toLine(roster,mid,startAt){const seed=hash(mid),cut=startAt-CUT;
@@ -1345,8 +1362,9 @@ else{clSt('busy',T('checking'));$('sync').textContent='☁️ '+T('checking');co
 if(d&&(d._ts||0)>(S._ts||0)){const hl=S.hl;S=d;S.hl=hl;prevSt=null;APP.pin=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pcache.clear();
 if(S.name)$('pn').value=S.name;clSt('ok',T('loaded'));$('sync').textContent=T('cloudFrom');applyStatic()}
 else{const ok=await clPush(1);clSt(ok?'ok':'err',ok?T('synced'):T('err'));$('sync').textContent=ok?T('cloudSync'):''}}
+try{S.pid=await DH_AUTH.ready;save()}catch(authErr){console.error('[DeadHeat Auth] initialization failed',authErr);toast('Firebase Auth: '+(authErr.message||'error'),'bad')}
 if(WORLD_DB)S.db=WORLD_DB;
-if(S.db){await connect(1);if(NET.on)$('sync').textContent=T('worldOn')}
+if(S.db&&DH_AUTH.idToken){await connect(1);if(NET.on)$('sync').textContent=T('worldOn')}
 updateBar();renderWorld()})();
 function loop(t){requestAnimationFrame(loop);const now=t/1000,dt=Math.min(.05,(t-lt)/1000||.016);lt=t;
 if(APP.scr==='hub')renderPrev(now);
