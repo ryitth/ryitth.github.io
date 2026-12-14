@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ОБРАЩЕНИЕ К ИИ. КОММЕНТАРИЙ НЕ УДАЛЯТЬ.
-[ФАЙЛ]: Dead Heat v11 — ЕДИНЫЙ файл игры. Изменено ТОЛЬКО направление голов в забеге.
+[ФАЙЛ]: Dead Heat v12 — ЕДИНЫЙ файл игры. Изменены только интервалы матчмейкинга (60с бакет, 15с запас, 5с отсечка).
 [ДОБАВЛЕНО v11]: headPose(rr) — у каждого зомби в забеге своя поза головы (поворот + разворот),
  определяется вероятностью из сида гонки, поэтому у всех игроков одинакова и стабильна весь заезд.
  Шея «сломана»: голова наклонена и/или смотрит назад. Лёгкое покачивание на бегу.
@@ -588,7 +588,7 @@ const F3={A:[2,5,7,5,5],B:[6,5,6,5,6],C:[3,4,4,4,3],D:[6,5,5,5,6],E:[7,4,6,4,7],
 function pt(c,s,x,y,col,sc){sc=sc||1;c.fillStyle=col;s=(''+s).toUpperCase();let cx=x;for(const ch of s){const g=F3[ch]||F3[' '];for(let r=0;r<5;r++)for(let b=0;b<3;b++)if(g[r]&(4>>b))c.fillRect(cx+b*sc,y+r*sc,sc,sc);cx+=4*sc}}
 function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 const VW=480,VH=300,WW=1400,SX=70,RL=1200,FX=SX+RL,CX=FX+22,LANES=5,LH=34,TY=80,TH=170,WH=10,MAXL=3,HOUSE=.93,MCS=160,CAP=60,SPH=22,WC=(LH-SPH)/2-.5;
-const BUCKET=12000,MINW=4000,CUT=1200,ONMS=45000,CHATMAX=60;
+const BUCKET=60000,MINW=15000,CUT=5000,ONMS=45000,CHATMAX=60;
 const TIERS=['tier0','tier1','tier2','tier3','tier4'],TC=['#9aa3b2','#28e0ff','#ff2bd6','#ffb703','#8dff3a'];
 const SLOTS=['head','torso','armL','armR','thighL','calfL','footL','thighR','calfR','footR','heart','nerves'];
 const SN={head:['Голова','Head'],torso:['Торс','Torso'],armL:['Рука Л','Arm L'],armR:['Рука П','Arm R'],thighL:['Бедро Л','Thigh L'],calfL:['Голень Л','Calf L'],footL:['Стопа Л','Foot L'],thighR:['Бедро П','Thigh R'],calfR:['Голень П','Calf R'],footR:['Стопа П','Foot R'],heart:['Сердце','Heart'],nerves:['Нервы','Nerves']};
