@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ОБРАЩЕНИЕ К ИИ. КОММЕНТАРИЙ НЕ УДАЛЯТЬ.
-[ФАЙЛ]: Dead Heat v12 — ЕДИНЫЙ файл игры. Изменены только интервалы матчмейкинга (60с бакет, 15с запас, 5с отсечка).
+[ФАЙЛ]: Dead Heat v12 — ЕДИНЫЙ файл игры. Точечный патч матчмейкинга: 8с слоты + 1с grace, присоединение к предыдущему ещё ожидающему матчу; кнопка онлайн всегда «Найти живой заезд».
 [ДОБАВЛЕНО v11]: headPose(rr) — у каждого зомби в забеге своя поза головы (поворот + разворот),
  определяется вероятностью из сида гонки, поэтому у всех игроков одинакова и стабильна весь заезд.
  Шея «сломана»: голова наклонена и/или смотрит назад. Лёгкое покачивание на бегу.
@@ -588,7 +588,8 @@ const F3={A:[2,5,7,5,5],B:[6,5,6,5,6],C:[3,4,4,4,3],D:[6,5,5,5,6],E:[7,4,6,4,7],
 function pt(c,s,x,y,col,sc){sc=sc||1;c.fillStyle=col;s=(''+s).toUpperCase();let cx=x;for(const ch of s){const g=F3[ch]||F3[' '];for(let r=0;r<5;r++)for(let b=0;b<3;b++)if(g[r]&(4>>b))c.fillRect(cx+b*sc,y+r*sc,sc,sc);cx+=4*sc}}
 function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 const VW=480,VH=300,WW=1400,SX=70,RL=1200,FX=SX+RL,CX=FX+22,LANES=5,LH=34,TY=80,TH=170,WH=10,MAXL=3,HOUSE=.93,MCS=160,CAP=60,SPH=22,WC=(LH-SPH)/2-.5;
-const BUCKET=60000,MINW=15000,CUT=5000,ONMS=45000,CHATMAX=60;
+const BUCKET=8000,MINW=0,CUT=0,ONMS=45000,CHATMAX=60;
+const MATCH_GRACE=1000; // короткое окно согласования состава перед стартом
 const TIERS=['tier0','tier1','tier2','tier3','tier4'],TC=['#9aa3b2','#28e0ff','#ff2bd6','#ffb703','#8dff3a'];
 const SLOTS=['head','torso','armL','armR','thighL','calfL','footL','thighR','calfR','footR','heart','nerves'];
 const SN={head:['Голова','Head'],torso:['Торс','Torso'],armL:['Рука Л','Arm L'],armR:['Рука П','Arm R'],thighL:['Бедро Л','Thigh L'],calfL:['Голень Л','Calf L'],footL:['Стопа Л','Foot L'],thighR:['Бедро П','Thigh R'],calfR:['Голень П','Calf R'],footR:['Стопа П','Foot R'],heart:['Сердце','Heart'],nerves:['Нервы','Nerves']};
@@ -814,7 +815,8 @@ function wurl(p){return S.db.replace(/\/+$/,'')+p+'.json'}
 function wf(p,o){return fetch(wurl(p),o).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
 function wput(p,b){return fetch(wurl(p),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
 function myProfile(){return{id:S.pid,name:(S.zname||'BOBBY').slice(0,14),cos:S.cos,parts:myParts(),muts:[...S.mutsOn],armed:{nitro:!!S.armed.nitro,adren:!!S.armed.adren,brain:!!S.armed.brain},tr:S.trophies,joinedAt:Date.now()}}
-function bucket(){const n=Date.now();let b=Math.floor(n/BUCKET);if((b+1)*BUCKET-n<MINW)b++;return b}
+function bucket(){return Math.floor(Date.now()/BUCKET)}
+function matchStart(b){return (b+1)*BUCKET+MATCH_GRACE}
 function toLine(roster,mid,startAt){const seed=hash(mid),cut=startAt-CUT;
 const hs=Object.keys(roster||{}).map(k=>roster[k]).filter(p=>p&&p.id&&p.parts&&p.joinedAt<=cut).sort((a,b)=>a.joinedAt-b.joinedAt||(a.id<b.id?-1:1)).slice(0,LANES);
 const rs=hs.map(p=>({id:p.id,name:p.name,me:p.id===S.pid?1:0,cos:p.cos,parts:p.parts,muts:p.muts||[],armed:p.armed||{}}));
@@ -854,11 +856,20 @@ const lb=$('wlb');if(!NET.on||!c.arr.length){lb.innerHTML='<div style="font-size
 lb.innerHTML=c.arr.slice(0,20).map((u,i)=>'<div class="lb'+(u.id===S.pid?' me':'')+'"><span class="dot'+(u.live?' on':'')+'"></span><span class="p">'+(i+1)+'</span><span class="n">'+esc(u.name)+(u.id===S.pid?T('youParen'):'')+' · '+esc(u.z||'')+' <span style="color:var(--mu);font-size:10px">'+u.races+T('racesWins')+u.wins+T('winsShort')+'</span></span><span class="t">🏆'+u.tr+'</span></div>').join('')}
 async function queue(){if(!NET.on){buildLine();nav('race');return}
 nav('lobby');$('ls').textContent=T('searching');$('lc').textContent='--';$('lr').innerHTML='';
-try{const b=bucket();let id='m'+b,tr=0;
-while(tr<5){const pl=await wf('/matches/'+id+'/players').catch(()=>null);if((pl?Object.keys(pl).length:0)<LANES)break;tr++;id='m'+b+'o'+(tr+1)}
+try{const now=Date.now(),cur=bucket();let chosen=null;
+// Если предыдущий слот ещё находится в коротком grace-окне и в нём уже ждут люди,
+// присоединяемся к нему вместо создания соседнего матча на границе интервала.
+for(const b of [cur-1,cur]){const st=matchStart(b);if(st<=now)continue;const base='m'+b;
+const pl=await wf('/matches/'+base+'/players').catch(()=>null);const roster=pl||{};
+const count=Object.keys(roster).length;
+if(count>0&&count<LANES){chosen={b,id:base,roster};break}
+if(!chosen&&count===0)chosen={b,id:base,roster};}
+if(!chosen)chosen={b:cur,id:'m'+cur,roster:{}};
+let {b,id}=chosen,tr=0,pl=chosen.roster;
+while(Object.keys(pl||{}).length>=LANES&&tr<5){tr++;id='m'+b+'o'+(tr+1);pl=await wf('/matches/'+id+'/players').catch(()=>null)||{}}
 await wput('/matches/'+id+'/players/'+S.pid,myProfile());
-NET.match={id,startAt:(b+1)*BUCKET};NET.roster={};$('lm').textContent=T('match')+id;
-clearInterval(NET.lt);NET.lt=setInterval(lobbyTick,700);lobbyTick();prune()}
+NET.match={id,startAt:matchStart(b)};NET.roster={};$('lm').textContent=T('match')+id;
+clearInterval(NET.lt);NET.lt=setInterval(lobbyTick,250);lobbyTick();prune()}
 catch(e){toast(T('tWorldFail'),'bad');buildLine();nav('race')}}
 async function lobbyTick(){if(!NET.match){clearInterval(NET.lt);return}
 const left=Math.max(0,NET.match.startAt-Date.now());$('lc').textContent=Math.ceil(left/1000);
@@ -1067,7 +1078,7 @@ $('zn').value=S.zname;$('c-skin').value=S.cos.skin;$('c-shirt').value=S.cos.shir
 $('c-aura').value=+S.cos.aura===1?'1':'0';$('c-decal').value=S.cos.decal;
 const lg=league();$('lgn').textContent=T(LG[lg].k);$('lgn').style.color=LG[lg].c;$('lgi').textContent=LG[lg].i;
 $('lv').textContent=level();$('tr').textContent=S.trophies;$('xp').style.width=(S.xp%250)/250*100+'%';
-$('rb').textContent=APP.pin?T('racePinned'):(NET.on?T('raceLive'):T('raceTrain'));
+$('rb').textContent=NET.on?T('raceLive'):T('raceTrain');
 const c=counts();$('rm').innerHTML=APP.pin?T('rmPinned'):(NET.on?('<b style="color:var(--ac)">'+c.on+T('rmOnline')):T('rmOffline'));
 if(S.hint<HINTS.length){$('hint').style.display='flex';$('hintt').innerHTML=HINTS[S.hint][li()]}else $('hint').style.display='none'}
 function findP(u){for(const s in S.installed)if(S.installed[s].uid===u)return S.installed[s];return S.inv.find(x=>x.uid===u)||null}
