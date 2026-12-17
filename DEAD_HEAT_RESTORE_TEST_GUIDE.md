@@ -286,3 +286,20 @@ curl.exe --fail --location --silent --show-error "https://raw.githubusercontent.
 Архив на Windows повторно проверен: SHA-256 `1EE6028B048AD4A821861FB1C6A1A44091DF61C624BE74A92D56B62D5ACC4FFD`, совпадает с серверной контрольной суммой.
 
 Перед запуском restore ещё раз проверить, что эмулятор доступен и пуст (`curl.exe .../.json?ns=demo-deadheat-restore` → `null`). Затем можно запустить исправленный скрипт с `--confirm-local-emulator`.
+
+
+## Результат теста: RESTORE TEST PASSED (2026-12-17)
+
+Проверка из Windows PowerShell прошла успешно. Перед restore локальный GET `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore` вернул `null`. Скрипт загрузил архив `deadheat-rtdb-20261217T031735Z.json.gz` в локальный RTDB Emulator и прочитал данные обратно.
+
+Контрольная SHA-256: `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`.
+
+Финальный вывод:
+```text
+Read-back JSON matches the source archive.
+RESTORE TEST PASSED
+```
+
+Это подтверждает, что архив читается, его JSON можно загрузить в локальный эмулятор, и обратное чтение даёт точное совпадение исходному JSON. Это не является проверкой production restore, production Security Rules, Firebase Auth или совместимости данных с текущей игрой.
+
+После фиксации результата остановить локальный эмулятор через Ctrl+C в первом окне PowerShell. Серверный оригинал и временную копию архива пока не удалять. Production Firebase, правила, backup service, `main` и опубликованная игра не менялись.
