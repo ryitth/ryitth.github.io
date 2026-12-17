@@ -818,3 +818,16 @@ No RTDB writes performed.
 Результаты матчей: текущий `submit()` (line 882) пытается отдельно записать `/matches/{mid}/results/{pid}` с полями `{place,t,at}`, но все три архивных match records не содержат node `results`. Это означает отсутствие сохранённых результатов именно в этих трёх records, а не отсутствие истории вообще.
 
 Следующий этап — исследовать все поля `matches` root (без выдачи IDs), затем агрегировать структуру вложенных player records и определить, есть ли какие-либо дополнительные child nodes кроме `players`. Дальше проанализировать localStorage profile schema and add-on extensions from code; live data remains read-only.
+
+
+### Match participant references are consistent with `/users` (2026-12-17)
+
+Пользователь выполнил read-only aggregation на локальной restored emulator copy:
+- Участников в трёх матчах: 3.
+- Все 3 participant keys присутствуют среди ключей `/users`.
+- Внутренний `players` record field `id` совпадает с ключом participant record во всех 3 случаях.
+- Несовпадений: 0.
+
+Это подтверждает referential consistency между `/matches/*/players/*` и `/users/*` для данных трёх матчей. Это не доказывает глобальную уникальность player identity, не подтверждает связь web и Telegram аккаунтов и не доказывает, что `/users` хранит полный игровой профиль.
+
+Следующий read-only шаг — агрегировать префиксы ID без самих ID (категории `tg`, `u`, other) для 11 users и трёх match participant snapshots, а также проверить совпадение `players.name` с `users.z` для связанной записи. `players.name` соответствует zombie name `S.zname`, `users.z` также соответствует `S.zname` в current client `beat()`. Вывести только category counts и equality counts, без идентификаторов или имён. No writes.
