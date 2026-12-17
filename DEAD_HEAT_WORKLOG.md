@@ -237,3 +237,18 @@ winget search --id EclipseAdoptium.Temurin.21.JDK --exact
 - Версия: `21.0.13.102`
 
 Пакет найден в источнике `winget`. Установка ещё не выполнялась. Следующий шаг — сообщить пользователю назначение установки и предложить одну команду `winget install --id EclipseAdoptium.Temurin.21.JDK --exact --source winget`. Не менять ExecutionPolicy; не устанавливать Firebase CLI глобально. После установки проверить `java -version` и `javac -version`, затем создать отдельное окружение в `E:\DeadHeatRestoreTest`.
+
+
+### Java/JDK: PowerShell пока не находит команды (2026-12-17)
+
+После того как был найден пакет `EclipseAdoptium.Temurin.21.JDK` версии `21.0.13.102`, пользователь сообщил результаты:
+- `java -version` → `CommandNotFoundException`
+- `javac -version` → `CommandNotFoundException`
+
+Это подтверждает только то, что текущий PowerShell не разрешает команды по PATH. Сам факт установки пакета пока не подтверждён: пользователь не присылал вывод `winget install`. Следующий шаг — диагностический, без повторной установки:
+```powershell
+winget list --id EclipseAdoptium.Temurin.21.JDK --exact
+Test-Path "C:\Program Files\Eclipse Adoptium"
+Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Filter java.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+```
+По результатам определить: пакет не установлен, либо JDK установлен, но PATH не обновлён/не настроен. Не менять ExecutionPolicy и не устанавливать повторно до проверки.
