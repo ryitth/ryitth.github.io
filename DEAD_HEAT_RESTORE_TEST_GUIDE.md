@@ -222,3 +222,22 @@ SHA-256 Windows: `1EE6028B048AD4A821861FB1C6A1A44091DF61C624BE74A92D56B62D5ACC4F
 SHA-256 оригинала на сервере: `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`
 
 Суммы совпадают. Следующий шаг — проверить локальный RTDB Emulator (ожидается `null` в пустой базе), скачать restore script в ту же тестовую папку и выполнить его только после проверки Python.
+
+
+## Повторная проверка перед восстановлением (2026-12-17)
+
+После копирования архива пользователь повторно проверил эмулятор: `curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"` вернул `null`. База по-прежнему пуста.
+
+Скачать restore script по immutable commit URL (чтобы не зависеть от слеша в имени рабочей ветки):
+
+```powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/ryitth/ryitth.github.io/ac8b4320d9d2a8e553f875ad76c971ec688ac737/restore_backup_to_local_emulator.py" -OutFile "E:\\DeadHeatRestoreTest\\restore_backup_to_local_emulator.py"
+```
+
+Проверить Python Launcher:
+
+```powershell
+py -3 --version
+```
+
+Не запускать скрипт до получения успешного ответа версии Python и повторного подтверждения, что локальный RTDB Emulator работает и пуст. Restore script жёстко направляет PUT/GET только на `http://127.0.0.1:9000/?ns=demo-deadheat-restore` и требует `--confirm-local-emulator`.
