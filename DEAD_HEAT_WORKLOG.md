@@ -386,3 +386,25 @@ Official references checked:
 - Local Emulator Suite requires Node.js 16+ and Java JDK 11+; RTDB default port 9000; https://firebase.google.com/docs/emulator-suite/install_and_configure
 - demo- project IDs ensure emulator-only interactions; https://firebase.google.com/docs/emulator-suite/connect_rtdb
 - npm install scripts are blocked until reviewed/approved; https://docs.npmjs.com/cli/v11/commands/npm-install-scripts/
+
+
+### Local RTDB Emulator configuration files created on Windows (2026-12-17)
+
+Пользователь выполнил без сообщений об ошибках в PowerShell:
+1. `New-Item -ItemType Directory -Force -Path 'e:\\deadheatrestoretest'`
+2. Создал `firebase.json` с:
+   - RTDB rules path `database.rules.json`;
+   - database emulator host `127.0.0.1`, port `9000`;
+   - Emulator UI `enabled: false`.
+3. Создал `database.rules.json` с открытыми read/write правилами для тестового эмулятора.
+
+Команды завершились возвратом к приглашению PowerShell без ошибок. Содержимое пока отдельно не считали обратно, но обе команды Set-Content выполнены. Следующий шаг — запуск только Database Emulator из каталога `E:\\DeadHeatRestoreTest` с переменной `FIREBASE_EMULATORS_PATH=E:\\DeadHeatRestoreTest\\emulator-cache` и project ID `demo-deadheat-restore`.
+
+Проверено в официальной документации Firebase: RTDB default port 9000; demo project ID с префиксом `demo-` не имеет live ресурсов и обращается только к эмуляторам; флаг `--only database` предназначен для запуска только выбранного эмулятора. Источники:
+https://firebase.google.com/docs/emulator-suite/install_and_configure
+https://firebase.google.com/docs/emulator-suite/connect_rtdb
+
+Проверено в исходном коде Firebase CLI: переменная `FIREBASE_EMULATORS_PATH` управляет каталогом cache для emulator binaries (downloadableEmulators.ts, line 26):
+https://github.com/firebase/firebase-tools/blob/main/src/emulator/downloadableEmulators.ts
+
+На данном этапе эмулятор ещё не запускался; архив не восстанавливался; production Firebase, rules, backup и игра не менялись.
