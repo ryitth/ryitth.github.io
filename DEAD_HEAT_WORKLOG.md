@@ -408,3 +408,33 @@ https://firebase.google.com/docs/emulator-suite/connect_rtdb
 https://github.com/firebase/firebase-tools/blob/main/src/emulator/downloadableEmulators.ts
 
 На данном этапе эмулятор ещё не запускался; архив не восстанавливался; production Firebase, rules, backup и игра не менялись.
+
+
+### RTDB Emulator startup blocked by Firebase CLI 16 requiring Java 25 (2026-12-17)
+
+Пользователь запустил локально:
+`firebase.cmd emulators:start --only database --project demo-deadheat-restore`
+с `FIREBASE_EMULATORS_PATH=E:\\DeadHeatRestoreTest\\emulator-cache`.
+
+CLI вывел:
+`Error: firebase-tools no longer supports Java version before 25. Please install a JDK at version 25 or above to get a compatible runtime.`
+и выполнил shutdown; эмулятор не запустился. Конфигурационные файлы и demo project ID не были причиной ошибки.
+
+Проверка официальных релиз-нот Firebase CLI показала:
+- CLI 15.39.0 (10 Dec 2026) помечает Java ниже 25 как deprecated и говорит, что поддержка будет удалена в CLI v16.
+- CLI 15.40.0 (14 Dec 2026) — текущий релиз ветки 15.
+- CLI v16 удаляет поддержку эмуляторов на Java ниже 25.
+Источники:
+https://firebase.google.com/support/release-notes/cli
+https://github.com/firebase/firebase-tools/releases
+
+Безопасное решение для этой отдельной локальной папки: заменить локально установленный `firebase-tools@16.0.0` на закреплённый `firebase-tools@15.40.0`, который ещё поддерживает Java 21 (возможен deprecation warning). Не устанавливать JDK25 в систему и не менять текущий JAVA_HOME/PATH: это сохраняет существующую Java 21 для других программ и ограничивает изменение только `E:\\DeadHeatRestoreTest\\node_modules`.
+
+Порядок:
+1. `npm.cmd install --prefix "E:\\DeadHeatRestoreTest" --cache "E:\\DeadHeatRestoreTest\\npm-cache" --no-audit --no-fund firebase-tools@15.40.0`
+2. Проверить локальный `firebase.cmd --version`; ожидается `15.40.0`.
+3. Повторить запуск с demo project ID и только database emulator.
+Если версия 15.40.0 всё ещё не принимает Java 21, остановиться и рассмотреть изолированный portable JDK25 в E:, не трогая системные настройки.
+
+Windows restore-test guide обновлён под CLI 15.40.0. Commit guide update: `46fff5d99ed3c4cee10a7de02578cd8e07b3ec6d`.
+На этом этапе эмулятор не работал, архив не загружался, production Firebase, правила, backup service и игра не затронуты.
