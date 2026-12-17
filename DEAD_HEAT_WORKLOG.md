@@ -694,3 +694,22 @@ CLI оставляет предупреждение о будущей Java 25 re
 Ответ: `null`. Значит, новая сессия эмулятора доступна и namespace пуст. Следующий шаг — повторно восстановить уже скачанный и проверенный архив из `E:\DeadHeatRestoreTest` командой:
 `py -3 "E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py" "E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator`
 Ожидаемый результат `RESTORE TEST PASSED`. Это локальная тестовая загрузка, не production restore. Первое окно с эмулятором оставить открытым.
+
+
+### Local backup restored again after PC restart — success (2026-12-17)
+
+После перерыва/выключения Windows пользователь повторно:
+1. Запустил локальный RTDB Emulator 15.40.0 на `127.0.0.1:9000`, project `demo-deadheat-restore`.
+2. Проверил пустую новую сессию: GET `/.json?ns=demo-deadheat-restore` → `null`.
+3. Выполнил restore script из `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py` с архивом `E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz` и `--confirm-local-emulator`.
+4. Получил полный результат:
+   - Archive SHA-256: `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`
+   - Target: LOCAL emulator `127.0.0.1:9000` (`demo-deadheat-restore`)
+   - `Read-back JSON matches the source archive.`
+   - `RESTORE TEST PASSED`
+
+Это второй подтверждённый успешный restore в локальную emulator session, и первый после выключения/перезапуска ПК. Рабочая локальная копия данных снова находится в памяти текущего эмулятора. При следующем выключении/остановке эмулятора повторять запуск + restore по инструкции; архив и скрипт повторно скачивать не требуется.
+
+Следующий логичный read-only этап работы над Dead Heat — изучить фактическую структуру восстановленного RTDB backup: определить корневые узлы, объём данных, модели профилей/матчей/экономики, наличие web/Telegram профилей и признаки конфликтующих идентичностей. Сначала анализировать только локальную emulator copy; не выполнять миграции, массовые записи, cleanup или изменения production Firebase Rules. Подготовить карту схемы и рисков как документацию в рабочей ветке, чтобы затем согласовать архитектуру единого аккаунта и серверной авторитетности на основе реальных данных.
+
+Production Firebase, Rules, серверный backup service, основной и временный архивы Ubuntu, `main`, опубликованная игра и игровые данные не изменялись.
