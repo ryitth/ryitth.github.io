@@ -831,3 +831,17 @@ No RTDB writes performed.
 Это подтверждает referential consistency между `/matches/*/players/*` и `/users/*` для данных трёх матчей. Это не доказывает глобальную уникальность player identity, не подтверждает связь web и Telegram аккаунтов и не доказывает, что `/users` хранит полный игровой профиль.
 
 Следующий read-only шаг — агрегировать префиксы ID без самих ID (категории `tg`, `u`, other) для 11 users и трёх match participant snapshots, а также проверить совпадение `players.name` с `users.z` для связанной записи. `players.name` соответствует zombie name `S.zname`, `users.z` также соответствует `S.zname` в current client `beat()`. Вывести только category counts и equality counts, без идентификаторов или имён. No writes.
+
+
+### Identity-prefix distribution and match-name consistency (2026-12-17)
+
+Пользователь выполнил read-only aggregation на локальной restored emulator copy:
+- `/users`: 11 записей: `tg` prefix = 1; `u` prefix = 3; other prefixes = 7.
+- `/matches/*/players/*`: 3 records: `tg` prefix = 3; `u` = 0; other = 0.
+- Player `name` equals linked `/users/{id}.z` in all 3 cases (3 matches, 0 diffs, 0 missing users).
+
+Интерпретация: все три сохранённых match player records ссылаются на Telegram-style IDs, и для каждого найдена соответствующая public user record. Поскольку среди `/users` только одна `tg` entry, есть сильное предположение, что все три match records относятся к одному Telegram ID, но число уникальных participant keys ещё не проверено. Следующая проверка — только количество уникальных ID среди этих трёх матчевых записей и число повторных участий, не выводить сами IDs.
+
+Категория `other` (7 user records) не соответствует известным текущим генераторам `u...` browser и `tg...` Telegram. Её происхождение не установлено; не объявлять эти записи мусором, старым форматом или ошибочными без further code/history evidence. Возможно, historical IDs from previous releases or manually set identities; remain hypothesis only.
+
+Следующий шаг: посчитать уникальные player keys across 3 match records and frequency histogram, without showing any key. Then perform broad schema inventory of each `/users` profile property names only (already all seven fields consistent except one missing `wins`) and check user IDs prefix categories / lengths without values only if useful. No DB writes.
