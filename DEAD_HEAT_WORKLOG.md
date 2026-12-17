@@ -252,3 +252,13 @@ Test-Path "C:\Program Files\Eclipse Adoptium"
 Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Filter java.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
 ```
 По результатам определить: пакет не установлен, либо JDK установлен, но PATH не обновлён/не настроен. Не менять ExecutionPolicy и не устанавливать повторно до проверки.
+
+
+### Java/JDK installation confirmed; PATH issue (2026-12-17)
+
+Пользователь прислал результаты диагностической проверки Windows:
+- `winget list --id EclipseAdoptium.Temurin.21.JDK --exact` показывает установленный пакет Eclipse Temurin JDK with Hotspot 21.0.13.1+2 (x64), версия winget `21.0.13.10002`.
+- `Test-Path "C:\Program Files\Eclipse Adoptium"` → `True`.
+- Найден файл: `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe`.
+
+Вывод: JDK установлен. Ранее `java` и `javac` не распознавались текущим PowerShell, поскольку bin-каталог JDK не доступен через PATH. Переустановка не нужна. Следующий безопасный шаг — проверить `java.exe -version` и `javac.exe -version` по абсолютному пути; затем настроить пользовательские JAVA_HOME/PATH только если прямые проверки проходят.
