@@ -210,3 +210,17 @@ node -p "process.execPath"
 - RTDB Emulator запускается отдельно командой `firebase emulators:start --only database`; стандартный порт 9000: https://firebase.google.com/docs/rules/emulator-setup
 
 Следующий шаг — только read-only проверка доступности `winget`, `java` и существующих JDK каталогов. Не устанавливать ПО до выбора конкретного JDK и подтверждения пользователя. Production Firebase, сервер, другие проекты и `main` не изменялись.
+
+
+### Дополнение: проверка Java и winget на Windows (2026-12-17)
+
+Пользователь выполнил read-only проверки:
+- `winget --version` → `v1.30.320`: Windows Package Manager доступен.
+- `where.exe java` → Java не найдена в PATH.
+- Проверены стандартные каталоги `C:\Program Files\Java`, `C:\Program Files\Eclipse Adoptium`, `E:\Program Files\Java`, `E:\Program Files\Eclipse Adoptium`; вывода нет, в этих каталогах JDK не обнаружен.
+
+Следующий шаг: выполнить только поиск пакета, без установки:
+```powershell
+winget search --id EclipseAdoptium.Temurin.21.JDK --exact
+```
+Если пакет найден, предложить пользователю установку Temurin JDK 21 LTS. Перед установкой объяснить, что это единственный системный компонент, который сейчас отсутствует; не менять ExecutionPolicy и не переустанавливать Node/npm. После установки проверить `java -version`. Firebase CLI затем установить локально в `E:\DeadHeatRestoreTest` через `npm.cmd`, не глобально.
