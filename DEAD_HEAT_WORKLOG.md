@@ -599,3 +599,14 @@ Python Launcher проверен: `py -3 --version` → `Python 3.15.2`.
 2. Только после `null` отдельной командой запустить прямой вызов с literal paths: `py -3 "E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py" "E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator`.
 
 Restore script в commit `ac8b4320d9d2a8e553f875ad76c971ec688ac737` жёстко направляет запросы только на `http://127.0.0.1:9000/?ns=demo-deadheat-restore`; не принимает host/URL/token из CLI. Скрипт ещё не выполнился; production Firebase, Rules, backup service, архивы на сервере и игра не менялись.
+
+
+### First restore attempt failed due missing .json on REST URL; script corrected (2026-12-17)
+
+Пользователь запустил restore script с подтверждёнными входными файлами: архив прочитан; SHA-256 выведена и совпала с эталоном `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`; target — local emulator `127.0.0.1:9000`, namespace `demo-deadheat-restore`; скрипт получил `HTTP Error 400: Bad Request` на первом запросе PUT.
+
+Анализ исходного файла обнаружил конкретную ошибку разработанного скрипта: `EMULATOR_URL` был `http://127.0.0.1:9000/?ns=demo-deadheat-restore`, без обязательного суффикса `.json`. Пользовательский empty-check ранее работал на `/.json?ns=...`. Официальная Firebase REST API документация прямо требует добавлять `.json` к REST endpoint; документация Emulator подтверждает `ns` namespace query. Sources: https://firebase.google.com/docs/reference/rest/database and https://firebase.google.com/docs/rules/unit-tests.
+
+Скрипт исправлен в рабочей ветке: `EMULATOR_URL = "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`. Patch commit: 81df07b6f9884b54f01f5a85c56c5da4e69fcf7c.
+
+Важно: HTTP 400 произошёл в PUT-запросе, до успешной записи. Restore не завершился. Следующий шаг — сначала отдельной командой проверить, что GET на локальный `/.json?ns=demo-deadheat-restore` всё ещё возвращает `null`. Если не `null`, остановиться и не перезаписывать данные. Если `null`, скачать исправленный скрипт по immutable commit URL: https://raw.githubusercontent.com/ryitth/ryitth.github.io/81df07b6f9884b54f01f5a85c56c5da4e69fcf7c/restore_backup_to_local_emulator.py в тот же локальный путь и выполнить его после повторной проверки SHA-256 архива. Production Firebase, правила, backup service, архивы на сервере и опубликованная игра не затронуты.
