@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-EMULATOR_URL = "http://127.0.0.1:9000/?ns=demo-deadheat-restore"
+EMULATOR_URL = "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"
 CONFIRM_FLAG = "--confirm-local-emulator"
 
 
