@@ -524,3 +524,19 @@ Command:
 SSH host-key verification may be prompted on first connection. User should verify/accept only if it matches the trusted server connection they normally use; password/passphrase should be entered only into their local SSH prompt, never pasted into chat. Do not remove the temporary server copy until Windows hash verification and restore test are complete.
 
 The local RTDB Emulator remains running on `127.0.0.1:9000`, and the empty database check previously returned `null`. Restore has not yet been performed. Production database and published game are untouched.
+
+
+### Archive hash command was entered in Ubuntu shell, not Windows PowerShell (2026-12-17)
+
+Пользователь выполнил команду PowerShell:
+`Get-FileHash "E:\\DeadHeatRestoreTest\\deadheat-rtdb-20261217T031735Z.json.gz" -Algorithm SHA256`
+в окне SSH Ubuntu (приглашение `ubuntuuser@...`), где cmdlet `Get-FileHash` отсутствует. Получен ожидаемый ответ `command not found`.
+
+Это не означает, что файл повреждён или что копирование завершилось: по этому выводу команда `scp` с Windows ещё не подтверждена. Не было никаких операций изменения или удаления архива. Серверный временный файл всё ещё подготовлен по предыдущей проверке:
+`/home/ubuntuuser/deadheat-rtdb-20261217T031735Z.json.gz`, 1813 bytes, SHA-256 `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`.
+
+Следующий шаг: открыть отдельное Windows PowerShell окно через Win+R -> powershell (не использовать Ubuntu SSH и не закрывать окно эмулятора), выполнить scp:
+`scp ubuntuuser@81.94.158.71:/home/ubuntuuser/deadheat-rtdb-20261217T031735Z.json.gz "E:\\DeadHeatRestoreTest\\deadheat-rtdb-20261217T031735Z.json.gz"`
+После успешного скачивания выполнить на Windows:
+`Get-FileHash "E:\\DeadHeatRestoreTest\\deadheat-rtdb-20261217T031735Z.json.gz" -Algorithm SHA256`
+и сравнить контрольную сумму с эталоном. Пароли/passphrases не присылать в чат.
