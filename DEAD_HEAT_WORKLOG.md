@@ -362,3 +362,27 @@ https://firebase.google.com/docs/emulator-suite/install_and_configure
 https://firebase.google.com/docs/emulator-suite/connect_rtdb
 Firebase CLI cache variable source:
 https://raw.githubusercontent.com/firebase/firebase-tools/main/src/emulator/downloadableEmulators.ts
+
+
+### Firebase CLI local installation succeeded (2026-12-17)
+
+Пользователь выполнил:
+`npm.cmd install --prefix "E:\\DeadHeatRestoreTest" --cache "E:\\DeadHeatRestoreTest\\npm-cache" --no-audit --no-fund firebase-tools`
+
+Вывод:
+- `added 577 packages in 1m`
+- warnings о deprecated `json-ptr@3.1.1`, `node-domexception@1.0.0`, `glob@10.5.0` — это предупреждения от зависимостей, не ошибка завершения установки;
+- npm 11 сообщил, что два install lifecycle scripts пока не разрешены: `protobufjs@7.6.6` postinstall и `re2@1.27.2` install. Эти scripts пропущены защитной политикой npm. Не одобрять их автоматически и не применять `--dangerously-allow-all-scripts`. По документации npm список можно посмотреть `npm install-scripts ls`, а разрешение выдаётся отдельно и точечно. Пока безопаснее проверить требуемую функциональность Firebase CLI без разрешения scripts; при фактической ошибке определить, какой пакет нужен.
+- npm предложил обновление 11.20.0 → 12.2.3; обновление npm не выполнялось и сейчас не требуется.
+
+Пользователь проверил локальный Firebase CLI:
+`& "E:\\DeadHeatRestoreTest\\node_modules\\.bin\\firebase.cmd" --version`
+Результат: `16.0.0`.
+
+Итак, локальная установка CLI подтверждена. Следующий этап — подготовить изолированные конфиги в `E:\\DeadHeatRestoreTest` и запустить только RTDB Emulator с demo project ID `demo-deadheat-restore`, привязанный к `127.0.0.1:9000`. Не выполнять login, не использовать production project ID и не изменять никакие production ресурсы.
+
+Official references checked:
+- Firebase CLI requires Node.js v18+; https://firebase.google.com/docs/cli
+- Local Emulator Suite requires Node.js 16+ and Java JDK 11+; RTDB default port 9000; https://firebase.google.com/docs/emulator-suite/install_and_configure
+- demo- project IDs ensure emulator-only interactions; https://firebase.google.com/docs/emulator-suite/connect_rtdb
+- npm install scripts are blocked until reviewed/approved; https://docs.npmjs.com/cli/v11/commands/npm-install-scripts/
