@@ -224,3 +224,16 @@ node -p "process.execPath"
 winget search --id EclipseAdoptium.Temurin.21.JDK --exact
 ```
 Если пакет найден, предложить пользователю установку Temurin JDK 21 LTS. Перед установкой объяснить, что это единственный системный компонент, который сейчас отсутствует; не менять ExecutionPolicy и не переустанавливать Node/npm. После установки проверить `java -version`. Firebase CLI затем установить локально в `E:\DeadHeatRestoreTest` через `npm.cmd`, не глобально.
+
+
+### Дополнение: пакет Temurin JDK 21 найден в winget (2026-12-17)
+
+Пользователь выполнил в Windows PowerShell:
+`winget search --id EclipseAdoptium.Temurin.21.JDK --exact --source winget`
+
+Получен результат:
+- Имя: Eclipse Temurin JDK with Hotspot 21
+- ID: `EclipseAdoptium.Temurin.21.JDK`
+- Версия: `21.0.13.102`
+
+Пакет найден в источнике `winget`. Установка ещё не выполнялась. Следующий шаг — сообщить пользователю назначение установки и предложить одну команду `winget install --id EclipseAdoptium.Temurin.21.JDK --exact --source winget`. Не менять ExecutionPolicy; не устанавливать Firebase CLI глобально. После установки проверить `java -version` и `javac -version`, затем создать отдельное окружение в `E:\DeadHeatRestoreTest`.
