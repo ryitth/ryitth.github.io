@@ -774,3 +774,18 @@ Production Firebase, Rules, серверный backup service, основной 
 **Критический вывод:** текущая RTDB — это публичный игровой world snapshot, не полноценное хранилище аккаунтов. `/users` хранит только публичные live/leaderboard поля, а не баланс/инвентарь/профиль из `localStorage` или Telegram CloudStorage. Полный игровой профиль v2 хранится на клиенте в localStorage key `zomdash_v2`; Telegram additionally uses CloudStorage chunks `zd_c*` with metadata `zd_meta`. Следовательно, нельзя считать `/users` источником истинного баланса, инвентаря, покупок или общего профиля. `pid` split logic and independent storage show the legacy identity problem.
 
 **Ограничения**: расшифровка подтверждена кодом клиента `main`, но фактические данные всех records ещё не инвентаризированы. Не читали/не раскрывали значения полей. Следующий шаг — агрегировать формы всех записей в `users`, `chat`, `matches` и вложенных `players/results` (только counts, property names, type names; без IDs/личных значений), чтобы выявить неполные и исторические варианты схемы. Только локальная restored emulator copy; никаких writes.
+
+
+### Consistency check across all 11 `/users` records (2026-12-17)
+
+Пользователь выполнил read-only PowerShell schema check на локальной restored emulator copy. Результат:
+- Всего пользовательских записей: 11.
+- 10 записей имеют одинаковый набор полей: `lg, name, races, seen, tr, wins, z`.
+- 1 запись имеет набор полей: `lg, name, races, seen, tr, z` — поле `wins` отсутствует.
+- Типы: `lg=Int32`, `name=String`, `races=Int32`, `seen=Int64`, `tr=Int32`, `wins=Int32` в 10 записях и `missing` в одной, `z=String`.
+
+Это означает, что десять записей соответствуют текущей форме `beat()` в main, а одна запись структурно неполная относительно текущей схемы. В `beat()` код формирует поле `wins` из `S.career.wins` и отправляет patch на `/users/{pid}`. Причина отсутствия поля в одной записи не установлена: возможны старый формат записи или исторически неполная запись; нельзя автоматически исправлять её или считать запись мусором.
+
+Следующий этап — read-only инвентаризация всех трёх `/matches`: посчитать записи `players` и `results` в каждом матче, определить схемы записей игроков и результатов, не выводя сами match IDs, player IDs, имена или значения. После этого проверить, совпадают ли ключи/идентификаторы в `players` и `results`, но только в агрегированном виде (число совпадений/расхождений).
+
+No RTDB writes performed.
