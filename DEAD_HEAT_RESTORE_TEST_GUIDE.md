@@ -241,3 +241,12 @@ py -3 --version
 ```
 
 Не запускать скрипт до получения успешного ответа версии Python и повторного подтверждения, что локальный RTDB Emulator работает и пуст. Restore script жёстко направляет PUT/GET только на `http://127.0.0.1:9000/?ns=demo-deadheat-restore` и требует `--confirm-local-emulator`.
+
+
+## Скрипт скачан, Python доступен (2026-12-17)
+
+Скрипт сохранён в `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py` из commit `ac8b4320d9d2a8e553f875ad76c971ec688ac737`; скачивание завершилось без ошибки. Python Launcher показывает `Python 3.15.2`.
+
+Скрипт жёстко использует только `http://127.0.0.1:9000/?ns=demo-deadheat-restore`, требует `--confirm-local-emulator`, выполняет PUT/GET и сравнивает восстановленный JSON с исходным. Невозможно передать ему production URL через CLI.
+
+Перед запуском снова проверяются наличие скрипта и архива, SHA-256 архива против эталона и пустой ответ `null` от локального эмулятора. Restore пока не запускался.
