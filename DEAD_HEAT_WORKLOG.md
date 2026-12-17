@@ -789,3 +789,18 @@ Production Firebase, Rules, серверный backup service, основной 
 Следующий этап — read-only инвентаризация всех трёх `/matches`: посчитать записи `players` и `results` в каждом матче, определить схемы записей игроков и результатов, не выводя сами match IDs, player IDs, имена или значения. После этого проверить, совпадают ли ключи/идентификаторы в `players` и `results`, но только в агрегированном виде (число совпадений/расхождений).
 
 No RTDB writes performed.
+
+
+### Match inventory: three matches, one player each, no result nodes (2026-12-17)
+
+Пользователь выполнил read-only PowerShell inventory локальной restored emulator copy:
+- Всего `/matches`: 3 записи.
+- В каждом из трёх матчей есть `players`: ровно 1 запись участника.
+- Структура каждой из трёх player records одинаковая: `armed, care, cos, id, joinedAt, name, outfit, parts, tr`.
+- Во всех трёх матчах узел `results` отсутствует.
+
+Важное расхождение с текущим `main` (`index.html`, line 816 в текущем fetch): функция `myProfile()` сейчас формирует `id,name,cos,parts,muts,armed,tr,joinedAt`; восстановленные player records вместо `muts` содержат `care` и `outfit`. Это может означать, что архив записан другой/более старой версией клиента или другим кодовым путём, но без версионных метаданных нельзя утверждать точный источник. Требуется проверить упоминания `care`, `outfit`, `muts` и структуры `results` во всём исходнике и в старых Git history only as evidence; базу не менять.
+
+Отсутствие `results` означает только, что в данных этих трёх матчей нет сохранённого узла результатов. Нельзя утверждать, что исходы матчей никогда не существовали где-либо ещё или что отсутствуют ставки/история в клиентских профилях. В текущем коде `submit()` отдельно записывает `{place,t,at}` в `/matches/{mid}/results/{pid}`.
+
+Следующий этап: сопоставить legacy match player shape (`care`,`outfit`, no `muts`) с current client `myProfile()` and find any other write paths/old schema; separately aggregate, without values, total number of top-level fields in each match and count of extra nodes besides `players`/`results`. Read-only only.
