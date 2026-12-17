@@ -296,3 +296,13 @@ Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Filter java.exe -Recurse -Err
 - OpenJDK 64-Bit Server VM, запуск успешен.
 
 Вывод: Java Runtime исправен и JDK установлен. Следующий шаг — отдельно проверить `javac.exe` по тому же абсолютному пути. После успешной проверки настроить пользовательские `JAVA_HOME` и `PATH` без изменения системных переменных и без изменения PowerShell ExecutionPolicy.
+
+
+### Java compiler verification passed (2026-12-17)
+
+Пользователь запустил компилятор по полному пути:
+`& "c:\program files\eclipse adoptium\jdk-21.0.13.10002-hotspot\bin\javac.exe" -version`
+
+Результат: `javac 21.0.13.1`.
+
+И Java Runtime (`openjdk 21.0.13.1 LTS`), и компилятор JDK (`javac 21.0.13.1`) проверены успешно по абсолютному пути. JDK полностью работоспособен. Команды `java`/`javac` пока не разрешаются без абсолютного пути из-за отсутствующего JDK bin в PATH текущей среды. Следующий шаг — добавить JDK в пользовательские переменные среды `JAVA_HOME` и `PATH`, не меняя системные настройки и ExecutionPolicy. Затем проверить команды в текущей сессии и новой сессии PowerShell.
