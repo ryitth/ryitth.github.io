@@ -270,3 +270,10 @@ curl.exe --fail --location --silent --show-error "https://raw.githubusercontent.
 4. Только если GET вернул `null` и SHA-256 совпала, повторно запустить restore script.
 
 Источники: https://firebase.google.com/docs/reference/rest/database and https://firebase.google.com/docs/rules/unit-tests.
+
+
+## Повторная пустая база после HTTP 400
+
+Пользователь проверил локальный RTDB Emulator после первой неудачной попытки записи. GET на `/.json?ns=demo-deadheat-restore` вернул `null`, значит тестовая база осталась пустой.
+
+Исправленный скрипт в commit `81df07b6f9884b54f01f5a85c56c5da4e69fcf7c` использует `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`. Скачайте эту версию по immutable commit URL в локальную папку, затем проверьте SHA-256 архива и только после совпадения запускайте восстановление.
