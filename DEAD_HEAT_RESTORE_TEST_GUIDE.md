@@ -25,23 +25,26 @@
 - Node.js `v26.13.1`.
 - npm `11.20.0` (в PowerShell использовать `npm.cmd`, так как вызов `npm.ps1` блокируется ExecutionPolicy; менять ExecutionPolicy не нужно).
 - Eclipse Temurin JDK `21.0.13.1`; `java -version` и `javac -version` работают из нового окна PowerShell.
+- Для этого локального restore-test зафиксировать Firebase CLI на `15.40.0`: ветка CLI 15 ещё поддерживает Java 21 (с предупреждением о предстоящем повышении минимума), тогда как CLI 16 уже требует Java 25+. Это позволяет не менять системную Java 21 и не устанавливать второй JDK.
 - Свободное место: E: около 398 GB; C: около 1.8 GB (показания на 2026-12-17).
 
-Firebase CLI требует Node.js 18+. Local Emulator Suite требует Node.js 16+ и Java JDK 11+. Установленные версии подходят.
+Firebase CLI требует Node.js 18+. Для закреплённого CLI 15.40.0 установленного JDK 21 достаточно; версия CLI 16 несовместима с Java 21 и требует JDK 25+. Не устанавливать `firebase-tools` без версии, иначе npm может снова выбрать несовместимый major.
 
 ## Локальная установка Firebase CLI на E:
 
 Не устанавливать CLI глобально. В PowerShell выполнить:
 
 ```powershell
-npm.cmd install --prefix "E:\\DeadHeatRestoreTest" --cache "E:\\DeadHeatRestoreTest\\npm-cache" --no-audit --no-fund firebase-tools
+npm.cmd install --prefix "E:\\DeadHeatRestoreTest" --cache "E:\\DeadHeatRestoreTest\\npm-cache" --no-audit --no-fund firebase-tools@15.40.0
 ```
 
-Проверить версию локальной установки:
+Проверить, что локальная установка действительно закреплена на версии 15.40.0:
 
 ```powershell
 & "E:\\DeadHeatRestoreTest\\node_modules\\.bin\\firebase.cmd" --version
 ```
+
+Ожидается `15.40.0`. Не обновлять CLI до 16.x для этого теста, пока не установлен JDK 25.
 
 ## Отдельное место для кеша эмулятора
 
