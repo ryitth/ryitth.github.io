@@ -250,3 +250,23 @@ py -3 --version
 Скрипт жёстко использует только `http://127.0.0.1:9000/?ns=demo-deadheat-restore`, требует `--confirm-local-emulator`, выполняет PUT/GET и сравнивает восстановленный JSON с исходным. Невозможно передать ему production URL через CLI.
 
 Перед запуском снова проверяются наличие скрипта и архива, SHA-256 архива против эталона и пустой ответ `null` от локального эмулятора. Restore пока не запускался.
+
+
+## Исправление URL REST endpoint после HTTP 400 (2026-12-17)
+
+Первая попытка загрузки вернула HTTP 400, поскольку в исходном restore script был пропущен суффикс `.json` на REST URL. Официальный Firebase REST API требует endpoint, заканчивающийся на `.json`.
+
+Исправленный скрипт теперь использует только: `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`.
+
+Новая версия скрипта зафиксирована в commit 81df07b6f9884b54f01f5a85c56c5da4e69fcf7c.
+
+Перед повтором:
+1. Проверить локальный GET и убедиться, что база всё ещё пуста: ответ должен быть `null`.
+2. Скачать обновлённый скрипт по immutable commit URL:
+```powershell
+curl.exe --fail --location --silent --show-error "https://raw.githubusercontent.com/ryitth/ryitth.github.io/81df07b6f9884b54f01f5a85c56c5da4e69fcf7c/restore_backup_to_local_emulator.py" --output "E:\\DeadHeatRestoreTest\\restore_backup_to_local_emulator.py"
+```
+3. Повторить SHA-256 архива.
+4. Только если GET вернул `null` и SHA-256 совпала, повторно запустить restore script.
+
+Источники: https://firebase.google.com/docs/reference/rest/database and https://firebase.google.com/docs/rules/unit-tests.
