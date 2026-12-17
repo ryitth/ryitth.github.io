@@ -149,7 +149,7 @@ py -3 "E:\\DeadHeatRestoreTest\\restore_backup_to_local_emulator.py" "E:\\DeadHe
 
 Скрипт:
 1. Проверяет, что архив gzip читается и содержит корректный JSON.
-2. Отправляет полный JSON через HTTP PUT только на `http://127.0.0.1:9000/?ns=demo-deadheat-restore`.
+2. Отправляет полный JSON через HTTP PUT только на `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`.
 3. Считывает корень эмулятора обратно.
 4. Сравнивает прочитанный JSON с исходным JSON в памяти.
 5. Печатает SHA-256 исходного архива и результат сравнения.
@@ -240,14 +240,14 @@ Invoke-WebRequest -Uri "https://raw.githubusercontent.com/ryitth/ryitth.github.i
 py -3 --version
 ```
 
-Не запускать скрипт до получения успешного ответа версии Python и повторного подтверждения, что локальный RTDB Emulator работает и пуст. Restore script жёстко направляет PUT/GET только на `http://127.0.0.1:9000/?ns=demo-deadheat-restore` и требует `--confirm-local-emulator`.
+Не запускать скрипт до получения успешного ответа версии Python и повторного подтверждения, что локальный RTDB Emulator работает и пуст. Restore script жёстко направляет PUT/GET только на `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore` и требует `--confirm-local-emulator`.
 
 
 ## Скрипт скачан, Python доступен (2026-12-17)
 
 Скрипт сохранён в `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py` из commit `ac8b4320d9d2a8e553f875ad76c971ec688ac737`; скачивание завершилось без ошибки. Python Launcher показывает `Python 3.15.2`.
 
-Скрипт жёстко использует только `http://127.0.0.1:9000/?ns=demo-deadheat-restore`, требует `--confirm-local-emulator`, выполняет PUT/GET и сравнивает восстановленный JSON с исходным. Невозможно передать ему production URL через CLI.
+Скрипт жёстко использует только `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`, требует `--confirm-local-emulator`, выполняет PUT/GET и сравнивает восстановленный JSON с исходным. Невозможно передать ему production URL через CLI.
 
 Перед запуском снова проверяются наличие скрипта и архива, SHA-256 архива против эталона и пустой ответ `null` от локального эмулятора. Restore пока не запускался.
 
@@ -303,3 +303,49 @@ RESTORE TEST PASSED
 Это подтверждает, что архив читается, его JSON можно загрузить в локальный эмулятор, и обратное чтение даёт точное совпадение исходному JSON. Это не является проверкой production restore, production Security Rules, Firebase Auth или совместимости данных с текущей игрой.
 
 После фиксации результата остановить локальный эмулятор через Ctrl+C в первом окне PowerShell. Серверный оригинал и временную копию архива пока не удалять. Production Firebase, правила, backup service, `main` и опубликованная игра не менялись.
+
+
+## Повторный запуск после выключения Windows (2026-12-17)
+
+После закрытия/перезагрузки Windows локальный Database Emulator останавливается, а данные, загруженные в его оперативную память, могут быть потеряны. Это ожидаемо: исходный backup и все инструменты остаются в папке `E:\DeadHeatRestoreTest`, а для повторной работы нужно просто запустить эмулятор и повторно восстановить архив.
+
+### 1. Окно №1 — запустить локальный RTDB Emulator
+
+Открыть Windows PowerShell и выполнить одну команду:
+
+```powershell
+$env:FIREBASE_EMULATORS_PATH='E:\DeadHeatRestoreTest\emulator-cache'; Set-Location 'E:\DeadHeatRestoreTest'; & '.\node_modules\.bin\firebase.cmd' emulators:start --only database --project demo-deadheat-restore
+```
+
+Оставить окно открытым. Дождаться `All emulators ready!` и `Database 127.0.0.1:9000`. Не выполнять login и не подключать production project.
+
+### 2. Окно №2 — проверить чистую локальную базу
+
+Открыть второе окно Windows PowerShell и выполнить:
+
+```powershell
+curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"
+```
+
+После нового запуска ожидается `null`.
+
+### 3. Окно №2 — повторно загрузить проверенный архив
+
+Выполнить:
+
+```powershell
+py -3 "E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py" "E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator
+```
+
+Ожидаемый результат:
+
+```text
+Read-back JSON matches the source archive.
+RESTORE TEST PASSED
+```
+
+Этот шаг снова загружает сохранённый backup в память локального эмулятора; если компьютер будет выключен, повторить запуск и restore. Файлы повторно скачивать или устанавливать зависимости не нужно, если они присутствуют и версии команд проходят проверку.
+
+### 4. Остановка
+
+Когда закончите работу, вернуться в окно №1 и нажать Ctrl+C. При следующем включении повторить шаги 1–3. Серверный оригинал архива и временную копию не удалять.
