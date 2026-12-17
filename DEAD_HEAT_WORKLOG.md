@@ -633,3 +633,23 @@ Restore до сих пор не выполнен. Production Firebase, Rules, ba
 `py -3 "E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py" "E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator`
 
 Restore ещё не подтверждён как успешный. Production Firebase, Rules, backup service, архивы на сервере и опубликованная игра не менялись.
+
+
+### LOCAL RTDB RESTORE TEST PASSED (2026-12-17)
+
+Пользователь выполнил финальный тест на Windows 10 с работающим локальным Firebase Realtime Database Emulator:
+
+1. Предварительный GET `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore` вернул `null`, то есть тестовый namespace был пуст непосредственно перед restore.
+2. Запущен исправленный скрипт `restore_backup_to_local_emulator.py` с архивом `E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz` и обязательным флагом `--confirm-local-emulator`.
+3. Скрипт вывел SHA-256 `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`, совпадающую с ранее проверенной суммой исходного backup на сервере и копии Windows.
+4. Вывод скрипта:
+   - `Target: LOCAL emulator 127.0.0.1:9000 (demo-deadheat-restore)`
+   - `Uploading full JSON tree to the isolated emulator...`
+   - `Read-back JSON matches the source archive.`
+   - `RESTORE TEST PASSED`
+
+ИТОГ: полный JSON backup успешно PUT-нут в локальный RTDB Emulator, затем GET-нут обратно, структурно сравнен с JSON исходного gzip-архива и совпал полностью. Это подтверждает целостность архива, корректность процедуры загрузки и обратного чтения в изолированном локальном эмуляторе.
+
+ОГРАНИЧЕНИЯ: это не production restore и не тест реальной Firebase-инфраструктуры, Auth, production Security Rules, backup scheduling under failure, или совместимости текущей игры с содержимым базы. Не следует трактовать этот тест как проверку восстановления в production Firebase.
+
+БЕЗОПАСНОСТЬ: использован только `127.0.0.1:9000`, namespace `demo-deadheat-restore`, Firebase CLI 15.40.0 и Java 21. Production Firebase, Rules, серверный backup service, основной и временный архивы на Ubuntu, `main`, опубликованная игра и игровые данные не изменялись. На момент этой записи локальный emulator, вероятно, всё ещё работает и держит загруженные данные в памяти; завершить процесс в первом окне PowerShell через Ctrl+C. После остановки не удалять архивы и не менять production конфигурации без отдельного согласования.
