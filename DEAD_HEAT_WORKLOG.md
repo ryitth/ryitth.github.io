@@ -653,3 +653,17 @@ Restore ещё не подтверждён как успешный. Production F
 ОГРАНИЧЕНИЯ: это не production restore и не тест реальной Firebase-инфраструктуры, Auth, production Security Rules, backup scheduling under failure, или совместимости текущей игры с содержимым базы. Не следует трактовать этот тест как проверку восстановления в production Firebase.
 
 БЕЗОПАСНОСТЬ: использован только `127.0.0.1:9000`, namespace `demo-deadheat-restore`, Firebase CLI 15.40.0 и Java 21. Production Firebase, Rules, серверный backup service, основной и временный архивы на Ubuntu, `main`, опубликованная игра и игровые данные не изменялись. На момент этой записи локальный emulator, вероятно, всё ещё работает и держит загруженные данные в памяти; завершить процесс в первом окне PowerShell через Ctrl+C. После остановки не удалять архивы и не менять production конфигурации без отдельного согласования.
+
+
+### Restart procedure after PC shutdown (2026-12-17)
+
+Пользователь сообщил, что после перерыва выключал компьютер/всё окружение. Зафиксирован порядок возобновления локальной тестовой среды:
+1. Файлы и установки на диске E: не должны требовать переустановки: `E:\DeadHeatRestoreTest`, Firebase CLI 15.40.0, JDK 21, downloaded emulator JAR, archive and restore script.
+2. В новом PowerShell снова задать process env `FIREBASE_EMULATORS_PATH=E:\DeadHeatRestoreTest\emulator-cache`, перейти в `E:\DeadHeatRestoreTest` и запустить только Database Emulator с `--project demo-deadheat-restore`.
+3. Во втором окне проверить `GET http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`; после холодного старта ожидается `null`, так как emulator state хранится в памяти и не был экспортирован.
+4. Снова выполнить restore из локального архива командой `py -3 ... restore_backup_to_local_emulator.py ... --confirm-local-emulator`; ожидать `RESTORE TEST PASSED`.
+5. Для остановки нажимать Ctrl+C только в окне эмулятора.
+
+Guide updated: 849734f3acff1bc88a10e17cc0042067baabe619.
+
+Важно: повторное восстановление требуется именно для создания рабочей копии внутри новой сессии эмулятора; это не повторная установка программ и не production restore. Архив и скрипт хранятся на E:, серверные копии не трогать. No changes to production Firebase, Rules, backup service, main branch or live game.
