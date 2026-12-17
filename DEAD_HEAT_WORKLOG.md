@@ -502,3 +502,25 @@ Production Firebase, правила, backup service, архив оригинал
 `dst="$HOME/deadheat-rtdb-20261217T031735Z.json.gz"`.
 
 В Bash незаданные переменные в данном условии разворачиваются в пустые строки, поэтому `[ ! -f "$src" ]` проверила пустой путь и выдала ошибку. Это НЕ доказывает, что архив отсутствует; не было ни перемещения, ни удаления, ни перезаписи архива. Следующий шаг — повторить безопасный блок, начиная с явного присваивания обеих переменных, затем проверить source/destination и SHA-256. Оригинальный архив не менять.
+
+
+### Archive safely staged on Ubuntu; checksums match (2026-12-17)
+
+Пользователь подготовил временную копию архива на сервере:
+- Original: `/home/deadheatbackup/backups/deadheat-rtdb-20261217T031735Z.json.gz`
+- Copy: `/home/ubuntuuser/deadheat-rtdb-20261217T031735Z.json.gz`
+- Permissions: `-rw-------` (0600), owner/group `ubuntuuser:ubuntuuser`
+- Size: 1813 bytes.
+- Both SHA-256 values exactly match:
+`1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`.
+- SSH server endpoint exposed by SSH_CONNECTION: `81.94.158.71:22`.
+
+This confirms the temporary copy is byte-for-byte identical to the validated source archive. Original backup remains in the protected backup directory, not moved or deleted.
+
+Next step: from Windows PowerShell, copy the temporary file using OpenSSH scp to:
+`E:\\DeadHeatRestoreTest\\deadheat-rtdb-20261217T031735Z.json.gz`
+Command:
+`scp ubuntuuser@81.94.158.71:/home/ubuntuuser/deadheat-rtdb-20261217T031735Z.json.gz "E:\\DeadHeatRestoreTest\\deadheat-rtdb-20261217T031735Z.json.gz"`
+SSH host-key verification may be prompted on first connection. User should verify/accept only if it matches the trusted server connection they normally use; password/passphrase should be entered only into their local SSH prompt, never pasted into chat. Do not remove the temporary server copy until Windows hash verification and restore test are complete.
+
+The local RTDB Emulator remains running on `127.0.0.1:9000`, and the empty database check previously returned `null`. Restore has not yet been performed. Production database and published game are untouched.
