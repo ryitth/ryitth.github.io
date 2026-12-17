@@ -438,3 +438,19 @@ https://github.com/firebase/firebase-tools/releases
 
 Windows restore-test guide обновлён под CLI 15.40.0. Commit guide update: `46fff5d99ed3c4cee10a7de02578cd8e07b3ec6d`.
 На этом этапе эмулятор не работал, архив не загружался, production Firebase, правила, backup service и игра не затронуты.
+
+
+### Firebase CLI downgraded locally to 15.40.0; version verified (2026-12-17)
+
+Пользователь подтвердил командой:
+`& "E:\\DeadHeatRestoreTest\\node_modules\\.bin\\firebase.cmd" --version`
+результат: `15.40.0`.
+
+Значит, локальная установка в `E:\\DeadHeatRestoreTest` теперь закреплена на Firebase CLI 15.40.0 вместо 16.0.0. Системная Java 21 не менялась. Следующий шаг — повторный запуск только RTDB Emulator:
+```powershell
+$env:FIREBASE_EMULATORS_PATH='e:\\deadheatrestoretest\\emulator-cache'
+& '.\\node_modules\\.bin\\firebase.cmd' emulators:start --only database --project demo-deadheat-restore
+```
+PowerShell пользователя уже находится в `E:\\deadheatrestoretest`. Ожидать сообщения о запуске Database Emulator на loopback 127.0.0.1:9000. Если снова будет ошибка Java compatibility или предложение подключиться к реальному проекту — остановиться и прислать вывод.
+
+На момент этой записи эмулятор ещё не подтвердил запуск, пустота базы не проверена, архив в эмулятор не восстанавливался. Production Firebase, Rules, backup service и опубликованная игра не менялись.
