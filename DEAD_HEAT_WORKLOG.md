@@ -573,3 +573,16 @@ Windows archive path: `E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.jso
 Затем проверить доступность Python Launcher командой `py -3 --version`. До запуска скрипта ещё раз проверить `curl` и убедиться, что он возвращает `null`. Restore script содержит жёстко заданный URL `http://127.0.0.1:9000/?ns=demo-deadheat-restore`, не принимает целевой URL из аргументов и требует флаг `--confirm-local-emulator`.
 
 Никакой restore пока не выполнялся. Production Firebase, Rules, backup service, архивы на сервере и опубликованная игра не менялись.
+
+
+### Restore script downloaded; Python 3.15.2 available (2026-12-17)
+
+Пользователь выполнил скачивание скрипта через `curl.exe --fail --location --silent --show-error` из immutable commit URL в `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py`; curl завершился без ошибки и вернул приглашение PowerShell.
+
+Python Launcher проверен: `py -3 --version` → `Python 3.15.2`.
+
+Повторно проверен исходный restore script из commit `ac8b4320d9d2a8e553f875ad76c971ec688ac737`: константа назначения захардкожена как `http://127.0.0.1:9000/?ns=demo-deadheat-restore`; нет CLI-параметра для изменения хоста/URL, токена или production mode; требуется `--confirm-local-emulator`; после PUT скрипт делает GET и сравнивает прочитанный JSON с исходным, затем печатает `RESTORE TEST PASSED` только при полном совпадении.
+
+Перед запуском дать пользователю одну предохранительную PowerShell-последовательность: проверить оба файла существуют; сравнить SHA-256 архива с эталоном `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`; убедиться, что локальный emulator endpoint ещё отвечает `null`; только после этого выполнить `py -3` со скриптом, архивом и обязательным флагом.
+
+На данный момент restore ещё не выполнялся. Production Firebase, Rules, backup service, архивы на сервере и опубликованная игра не менялись.
