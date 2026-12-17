@@ -685,3 +685,12 @@ CLI оставляет предупреждение о будущей Java 25 re
 Следующий шаг — во втором окне PowerShell проверить пустоту новой сессии эмулятора командой `curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`. Ожидается `null`. После этого повторно загрузить сохранённый локальный архив командой `py -3 "E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py" "E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator` и получить `RESTORE TEST PASSED`.
 
 На данном шаге эмулятор запущен, но backup в его новую сессию ещё не восстановлен. Production Firebase, Rules, backup service, main и опубликованная игра не менялись.
+
+
+### Fresh emulator session confirmed empty before reloading backup (2026-12-17)
+
+После повторного запуска RTDB Emulator после выключения ПК пользователь выполнил GET:
+`curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`
+Ответ: `null`. Значит, новая сессия эмулятора доступна и namespace пуст. Следующий шаг — повторно восстановить уже скачанный и проверенный архив из `E:\DeadHeatRestoreTest` командой:
+`py -3 "E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py" "E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator`
+Ожидаемый результат `RESTORE TEST PASSED`. Это локальная тестовая загрузка, не production restore. Первое окно с эмулятором оставить открытым.
