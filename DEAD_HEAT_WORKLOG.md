@@ -262,3 +262,15 @@ Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Filter java.exe -Recurse -Err
 - Найден файл: `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe`.
 
 Вывод: JDK установлен. Ранее `java` и `javac` не распознавались текущим PowerShell, поскольку bin-каталог JDK не доступен через PATH. Переустановка не нужна. Следующий безопасный шаг — проверить `java.exe -version` и `javac.exe -version` по абсолютному пути; затем настроить пользовательские JAVA_HOME/PATH только если прямые проверки проходят.
+
+
+### Java direct-path check: command paste was corrupted (2026-12-17)
+
+Пользователь попытался выполнить проверку JDK через переменную `$jdk`, но вставленный многострочный блок был повреждён:
+- путь переменной потерял символы и стал выглядеть как `:ogram ilesclipse doptium\jdk-21.0.13.10002-hotspot\bin`;
+- `rite-ost` вместо `Write-Host`;
+- вызовы `java.exe` и `javac.exe` завершились ошибкой, потому что переменная содержала неверный путь.
+Это не является доказательством неисправности JDK. Следующая проверка — запуск каждой программы одной отдельной командой с полным известным путём, без переменных и многострочной вставки:
+`& "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe" -version`
+затем:
+`& "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\javac.exe" -version`
