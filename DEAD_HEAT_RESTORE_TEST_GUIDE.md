@@ -277,3 +277,12 @@ curl.exe --fail --location --silent --show-error "https://raw.githubusercontent.
 Пользователь проверил локальный RTDB Emulator после первой неудачной попытки записи. GET на `/.json?ns=demo-deadheat-restore` вернул `null`, значит тестовая база осталась пустой.
 
 Исправленный скрипт в commit `81df07b6f9884b54f01f5a85c56c5da4e69fcf7c` использует `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`. Скачайте эту версию по immutable commit URL в локальную папку, затем проверьте SHA-256 архива и только после совпадения запускайте восстановление.
+
+
+## Исправленный скрипт скачан; архив повторно проверен (2026-12-17)
+
+Скачан скрипт из commit `81df07b6f9884b54f01f5a85c56c5da4e69fcf7c` в `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py`; curl завершился без ошибки.
+
+Архив на Windows повторно проверен: SHA-256 `1EE6028B048AD4A821861FB1C6A1A44091DF61C624BE74A92D56B62D5ACC4FFD`, совпадает с серверной контрольной суммой.
+
+Перед запуском restore ещё раз проверить, что эмулятор доступен и пуст (`curl.exe .../.json?ns=demo-deadheat-restore` → `null`). Затем можно запустить исправленный скрипт с `--confirm-local-emulator`.
