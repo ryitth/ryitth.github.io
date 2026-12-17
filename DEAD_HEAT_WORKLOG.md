@@ -845,3 +845,16 @@ No RTDB writes performed.
 Категория `other` (7 user records) не соответствует известным текущим генераторам `u...` browser и `tg...` Telegram. Её происхождение не установлено; не объявлять эти записи мусором, старым форматом или ошибочными без further code/history evidence. Возможно, historical IDs from previous releases or manually set identities; remain hypothesis only.
 
 Следующий шаг: посчитать уникальные player keys across 3 match records and frequency histogram, without showing any key. Then perform broad schema inventory of each `/users` profile property names only (already all seven fields consistent except one missing `wins`) and check user IDs prefix categories / lengths without values only if useful. No DB writes.
+
+
+### Unique match participant ID count (2026-12-17)
+
+Пользователь выполнил read-only aggregation на локальной копии RTDB Emulator:
+- Всего match participant records: 3.
+- Уникальных participant IDs: 1.
+- Participant ID встречается в 3 матчах (frequency group count > 1: 1; frequency group count = 1: 0).
+- В предыдущей проверке все 3 IDs имели `tg` prefix; каждый participant key существовал в `/users`, а `players.name` совпадал с соответствующим `users.z`.
+
+Вывод: все три сохранённые записи об участии относятся к одному и тому же Telegram-style player ID; это один и тот же идентификатор во всех трёх матчах, а не три разных участника. Это подтверждает повторное участие одного ID в трёх сохранённых match records, но не устанавливает физическую личность пользователя. Каждый из трёх матчей содержит только одну participant record; `/results` в этих трёх матчах отсутствует согласно предыдущей инвентаризации. Нельзя делать вывод, что матчи завершились успешно или что в полном игровом мире не было других игроков.
+
+Проверка выполнялась только GET/read на локальной копии восстановленного архива. Production RTDB не изменялась. Следующий логичный анализ — исследовать временные поля `joinedAt` и `at` (если есть) и остальные метаданные матчей, не раскрывая IDs/имена; затем сопоставить с кодом создания и очистки матчей, чтобы понять, почему в архив попали три одноучастниковых записи. Не исправлять и не удалять данные.
