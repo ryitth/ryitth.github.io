@@ -558,3 +558,18 @@ The local RTDB Emulator remains running on `127.0.0.1:9000`, and the empty datab
 4. Запустить скрипт только после проверки всех трёх предусловий. Скрипт отправляет архив только в зашитый URL `http://127.0.0.1:9000/?ns=demo-deadheat-restore` и требует `--confirm-local-emulator`.
 
 Production Firebase, правила, backup service, архивы на сервере и опубликованная игра не менялись.
+
+
+### Local emulator still empty; archive transfer complete; next is restore-script prep (2026-12-17)
+
+Пользователь повторно проверил локальный RTDB Emulator командой:
+`curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`
+Ответ: `null`. Значит, эмулятор доступен, namespace `demo-deadheat-restore` остаётся пустым после успешного скачивания архива на Windows.
+
+Windows archive path: `E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz`. Его SHA-256 ранее проверен и совпадает с серверной контрольной суммой `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`.
+
+Следующий шаг: скачать restore script в `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py` по immutable commit URL, чтобы не зависеть от branch name containing slash:
+`https://raw.githubusercontent.com/ryitth/ryitth.github.io/ac8b4320d9d2a8e553f875ad76c971ec688ac737/restore_backup_to_local_emulator.py`
+Затем проверить доступность Python Launcher командой `py -3 --version`. До запуска скрипта ещё раз проверить `curl` и убедиться, что он возвращает `null`. Restore script содержит жёстко заданный URL `http://127.0.0.1:9000/?ns=demo-deadheat-restore`, не принимает целевой URL из аргументов и требует флаг `--confirm-local-emulator`.
+
+Никакой restore пока не выполнялся. Production Firebase, Rules, backup service, архивы на сервере и опубликованная игра не менялись.
