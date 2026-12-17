@@ -1,50 +1,71 @@
-# DEAD HEAT — безопасная проверка восстановления Firebase backup
+# DEAD HEAT — безопасная проверка восстановления Firebase backup на Windows
 
-Дата подготовки: 2026-12-17.
+Дата актуализации: 2026-12-17.
 
 ## Цель и границы
 
-Проверить, что архив RTDB `deadheat-rtdb-20261217T031735Z.json.gz` можно распаковать и загрузить в изолированный Firebase Realtime Database Emulator, а затем прочитать обратно и сравнить с исходным JSON.
+Проверить, что архив RTDB `deadheat-rtdb-20261217T031735Z.json.gz` можно распаковать и загрузить в изолированный Firebase Realtime Database Emulator на локальном Windows 10 ПК, а затем прочитать обратно и сравнить с исходным JSON.
 
-**Production Firebase не используется.** Процедура не содержит адреса production-базы, не требует Firebase service account, токена или пароля. Скрипт восстановления принимает только локальный адрес `127.0.0.1:9000` и project namespace с префиксом `demo-`.
+**Production Firebase не используется.** Процедура не содержит адреса production-базы, не требует Firebase service account, токена или пароля. Скрипт восстановления принимает только локальный адрес `127.0.0.1:9000` и namespace `demo-deadheat-restore`.
 
 Не запускать скрипт против реальной Firebase-базы. Не менять Firebase Rules, backup script, production-данные или настройки других сервисов.
 
-## Почему локальный эмулятор
+## Почему локальный эмулятор и Windows ПК
 
-На Firebase Spark разрешена только одна RTDB instance на проект; дополнительные instances в том же проекте требуют Blaze. Поэтому отдельная база в текущем production-проекте не является бесплатным и безопасным предположением. Firebase рекомендует demo project ID для Emulator Suite: demo-проект не имеет живых ресурсов, и обращения к неэмулируемым ресурсам завершаются ошибкой. Официальные инструкции:
+Удалённый Ubuntu-сервер имеет ограниченные ресурсы (около 1.8 GB свободного диска и около 1 GB RAM на момент проверки), поэтому ставить на него Node/Java/Emulator не следует. Локальный Windows диск E: имеет достаточное свободное место; диск C: имеет около 1.8 GB свободного места, поэтому установку CLI, npm cache и emulator cache следует направлять на E:.
+
+Официальные инструкции:
+- https://firebase.google.com/docs/cli
 - https://firebase.google.com/docs/emulator-suite/install_and_configure
 - https://firebase.google.com/docs/emulator-suite/connect_rtdb
-- https://firebase.google.com/docs/database/faq-and-troubleshooting
 
-## Предварительные требования
+## Подтверждённые предварительные требования
 
-На Linux-машине должны быть Node.js 16+ и Java JDK 11+. Установка Firebase CLI и кэш эмулятора выполняются в отдельной папке пользователя, не в каталогах других проектов.
+На Windows 10 проверено:
+- Node.js `v26.13.1`.
+- npm `11.20.0` (в PowerShell использовать `npm.cmd`, так как вызов `npm.ps1` блокируется ExecutionPolicy; менять ExecutionPolicy не нужно).
+- Eclipse Temurin JDK `21.0.13.1`; `java -version` и `javac -version` работают из нового окна PowerShell.
+- Свободное место: E: около 398 GB; C: около 1.8 GB (показания на 2026-12-17).
 
-Сначала только проверить наличие программ:
+Firebase CLI требует Node.js 18+. Local Emulator Suite требует Node.js 16+ и Java JDK 11+. Установленные версии подходят.
 
-```bash
-node --version
-npm --version
-java -version
+## Локальная установка Firebase CLI на E:
+
+Не устанавливать CLI глобально. В PowerShell выполнить:
+
+```powershell
+npm.cmd install --prefix "E:\\DeadHeatRestoreTest" --cache "E:\\DeadHeatRestoreTest\\npm-cache" --no-audit --no-fund firebase-tools
 ```
 
-Если Node.js или Java отсутствует/старее требуемого, остановиться. Не устанавливать системные пакеты и не менять окружение без отдельного согласования.
+Проверить версию локальной установки:
 
-## Подготовить изолированную папку
-
-Команды ниже создают только каталог `$HOME/deadheat-restore-test`:
-
-```bash
-mkdir -p "$HOME/deadheat-restore-test"
-cd "$HOME/deadheat-restore-test"
-npm install --no-audit --no-fund firebase-tools
+```powershell
+& "E:\\DeadHeatRestoreTest\\node_modules\\.bin\\firebase.cmd" --version
 ```
 
-Создать конфигурацию эмулятора:
+## Отдельное место для кеша эмулятора
 
-```bash
-cat > "$HOME/deadheat-restore-test/firebase.json" <<'EOF'
+Перед запуском эмулятора в каждом новом окне PowerShell, где будет запускаться Firebase CLI:
+
+```powershell
+$env:FIREBASE_EMULATORS_PATH = "E:\\DeadHeatRestoreTest\\emulator-cache"
+```
+
+Firebase CLI использует `FIREBASE_EMULATORS_PATH` как каталог бинарных файлов эмуляторов; это предотвращает загрузку JAR в пользовательский кеш на C:. Проверено по исходному коду Firebase CLI:
+https://raw.githubusercontent.com/firebase/firebase-tools/main/src/emulator/downloadableEmulators.ts
+
+## Подготовить изолированную конфигурацию
+
+Создать каталог проекта:
+
+```powershell
+New-Item -ItemType Directory -Force -Path "E:\\DeadHeatRestoreTest" | Out-Null
+```
+
+Создать `firebase.json`:
+
+```powershell
+@'
 {
   "database": {
     "rules": "database.rules.json"
@@ -59,53 +80,68 @@ cat > "$HOME/deadheat-restore-test/firebase.json" <<'EOF'
     }
   }
 }
-EOF
+'@ | Set-Content -Path "E:\\DeadHeatRestoreTest\\firebase.json" -Encoding ascii
 ```
 
-Создать временные правила только для локального тестового эмулятора:
+Создать `database.rules.json`:
 
-```bash
-cat > "$HOME/deadheat-restore-test/database.rules.json" <<'EOF'
+```powershell
+@'
 {
   "rules": {
     ".read": true,
     ".write": true
   }
 }
-EOF
+'@ | Set-Content -Path "E:\\DeadHeatRestoreTest\\database.rules.json" -Encoding ascii
 ```
 
 Эти открытые правила предназначены исключительно для локального эмулятора, слушающего loopback `127.0.0.1`; их нельзя переносить в production.
 
 ## Запустить только RTDB Emulator
 
-В первом SSH-окне:
+В первом окне PowerShell:
 
-```bash
-cd "$HOME/deadheat-restore-test"
-./node_modules/.bin/firebase emulators:start --only database --project demo-deadheat-restore
+```powershell
+$env:FIREBASE_EMULATORS_PATH = "E:\\DeadHeatRestoreTest\\emulator-cache"
+Set-Location "E:\\DeadHeatRestoreTest"
+& ".\\node_modules\\.bin\\firebase.cmd" emulators:start --only database --project demo-deadheat-restore
 ```
 
 Дождаться сообщения, что Realtime Database Emulator запущен на `127.0.0.1:9000`. Окно оставить открытым. Если CLI предлагает связать реальный Firebase project или сообщает о production resource — остановиться.
 
-## Проверить, что локальный адрес — именно эмулятор
+## Проверить, что локальный адрес — именно пустой эмулятор
 
-Во втором SSH-окне:
+Во втором окне PowerShell:
 
-```bash
-curl --fail --silent --show-error 'http://127.0.0.1:9000/.json?ns=demo-deadheat-restore'
+```powershell
+curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"
 ```
 
 На пустой базе ожидается `null`. Если запрос не проходит или ответ неожиданный — не продолжать.
 
+## Подготовить архив и скрипт
+
+Архив находится на удалённом сервере:
+`/home/deadheatbackup/backups/deadheat-rtdb-20261217T031735Z.json.gz`
+
+Перед restore-test требуется безопасно скопировать этот файл на Windows в:
+`E:\\DeadHeatRestoreTest\\deadheat-rtdb-20261217T031735Z.json.gz`
+
+Не удалять и не перемещать оригинал на сервере.
+
+Скачать скрипт из рабочей ветки GitHub в тестовую папку:
+
+```powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/ryitth/ryitth.github.io/deadheat/phase-1-audit/restore_backup_to_local_emulator.py" -OutFile "E:\\DeadHeatRestoreTest\\restore_backup_to_local_emulator.py"
+```
+
 ## Загрузить архив и сверить результат
 
-Скопировать файл `restore_backup_to_local_emulator.py` из этой же рабочей ветки репозитория в отдельную папку на сервере. Затем выполнить:
+Только после проверки, что эмулятор запущен локально, архив скопирован и имеет ожидаемый размер/имя, выполнить:
 
-```bash
-python3 "$HOME/deadheat-restore-test/restore_backup_to_local_emulator.py" \
-  /home/deadheatbackup/backups/deadheat-rtdb-20261217T031735Z.json.gz \
-  --confirm-local-emulator
+```powershell
+py -3 "E:\\DeadHeatRestoreTest\\restore_backup_to_local_emulator.py" "E:\\DeadHeatRestoreTest\\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator
 ```
 
 Скрипт:
@@ -119,7 +155,7 @@ python3 "$HOME/deadheat-restore-test/restore_backup_to_local_emulator.py" \
 
 ## Завершение
 
-Вернуться в первое SSH-окно и нажать Ctrl+C. Эмулятор остановится. Тестовые данные останутся только в памяти эмулятора и не записываются в production Firebase. Не использовать `--export-on-exit`: для данной проверки сохранение тестовой копии не требуется.
+Вернуться в первое окно PowerShell и нажать Ctrl+C. Эмулятор остановится. Тестовые данные были только в памяти эмулятора и не записывались в production Firebase.
 
 ## Что будет считаться успешной проверкой
 
@@ -128,8 +164,8 @@ python3 "$HOME/deadheat-restore-test/restore_backup_to_local_emulator.py" \
 - локальный GET возвращает JSON, полностью равный исходному;
 - скрипт выводит `RESTORE TEST PASSED`.
 
-Это докажет, что архив можно распаковать и восстановить в локальную RTDB Emulator. Это не является проверкой восстановления в реальной Firebase-инфраструктуре, проверки Auth, Security Rules production или совместимости с текущей игрой.
+Это докажет, что архив можно распаковать и восстановить в локальной RTDB Emulator. Это не является проверкой восстановления в реальной Firebase-инфраструктуре, проверки Auth, Security Rules production или совместимости с текущей игрой.
 
 ## Статус
 
-Подготовлена процедура локального restore-test. Она ещё не запускалась на сервере пользователя. Установка CLI, запуск эмулятора и загрузка архива требуют выполнения команд на сервере; прямого SSH-доступа у ассистента нет.
+Подготовлена Windows-процедура локального restore-test. Она ещё не запускалась на ПК пользователя. Перенос архива с удалённого сервера на Windows ещё не выполнен. Production Firebase, Firebase Rules, backup script, опубликованная игра и данные не изменялись.
