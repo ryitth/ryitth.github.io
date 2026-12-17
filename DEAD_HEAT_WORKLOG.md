@@ -319,3 +319,22 @@ Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Filter java.exe -Recurse -Err
 - `javac -version` успешно показывает 21.0.13.1.
 
 Постоянное сохранение пользовательского PATH в реестре ещё не подтверждено и, судя по ошибке, не выполнилось. Исправление: повторно сохранить User PATH без использования Trim(), используя только строчные буквы в команде, чтобы избежать наблюдавшегося искажения заглавных букв при копировании. После сохранения открыть новое окно PowerShell и проверить `java -version`, `javac -version`, `$env:java_home`.
+
+
+### Java/JDK setup complete and persistent PATH verified (2026-12-17)
+
+Пользователь подтвердил в PowerShell:
+- `javac -version` → `javac 21.0.13.1`
+- `java -version` → OpenJDK 21.0.13.1 LTS, Temurin 21.0.13.1+2.
+
+Проверка выполнена в обычном приглашении PowerShell после перезапуска окна, без абсолютных путей. Это подтверждает, что JDK установлен, `JAVA_HOME` и пользовательский `PATH` настроены достаточно для запуска `java` и `javac`.
+
+Актуальная официальная документация Firebase проверена 2026-12-17:
+- Firebase CLI через npm требует Node.js 18.0.0 или новее; у пользователя ранее подтверждён Node v26.13.1 и npm 11.20.0.
+- Local Emulator Suite требует Java JDK 11+; у пользователя JDK 21.
+- RTDB Emulator default port 9000; запускать только `database` emulator.
+- План остаётся локальным в `E:\DeadHeatRestoreTest`; глобальную установку Firebase CLI и логин в production Firebase для локального restore test не делать.
+Официальные источники:
+https://firebase.google.com/docs/cli
+https://firebase.google.com/docs/emulator-suite/install_and_configure
+https://firebase.google.com/docs/emulator-suite/connect_rtdb
