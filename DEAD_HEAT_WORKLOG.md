@@ -121,3 +121,16 @@
 - [x] Таймер и запуск службы подтверждены по ранее предоставленному выводу systemd.
 - [x] Архив от 2026-12-17 найден, gzip проверен, JSON разобран.
 - [ ] Восстановление проверено на отдельной тестовой базе/копии.
+
+
+### Подготовка безопасного restore-test через Firebase Emulator (2026-12-17)
+
+Подготовлены в этой же рабочей ветке, без новых веток/форков:
+- `DEAD_HEAT_RESTORE_TEST_GUIDE.md` — пошаговая инструкция по локальному RTDB Emulator, commit `0bc65038f0d2feb34fdea60d52f15cd3eb5ff9b5`.
+- `restore_backup_to_local_emulator.py` — скрипт загрузки архива и read-back проверки, commit `ac8b4320d9d2a8e553f875ad76c971ec688ac737`.
+
+Скрипт намеренно жёстко ограничен адресом `127.0.0.1:9000`, namespace `demo-deadheat-restore` и требует явный флаг `--confirm-local-emulator`. В нём нет параметра для production URL, токена или удалённой базы. Он распаковывает gzip JSON, делает PUT в локальный эмулятор, затем GET и сравнивает прочитанный JSON с исходным.
+
+Выбор эмулятора обусловлен ограничением Firebase: на Spark доступна одна RTDB instance на проект; дополнительные instances требуют Blaze. Demo project ID для Emulator Suite не имеет живых ресурсов. Официальные документы: https://firebase.google.com/docs/emulator-suite/install_and_configure ; https://firebase.google.com/docs/emulator-suite/connect_rtdb ; https://firebase.google.com/docs/database/faq-and-troubleshooting .
+
+Важно: процедура пока только подготовлена. Ассистент не имеет SSH-доступа к серверу; установка Firebase CLI, запуск эмулятора и restore-test ещё не выполнялись. Production Firebase, Rules, игровые данные, backup script и другие серверные сервисы не изменялись.
