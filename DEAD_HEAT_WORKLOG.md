@@ -804,3 +804,17 @@ No RTDB writes performed.
 Отсутствие `results` означает только, что в данных этих трёх матчей нет сохранённого узла результатов. Нельзя утверждать, что исходы матчей никогда не существовали где-либо ещё или что отсутствуют ставки/история в клиентских профилях. В текущем коде `submit()` отдельно записывает `{place,t,at}` в `/matches/{mid}/results/{pid}`.
 
 Следующий этап: сопоставить legacy match player shape (`care`,`outfit`, no `muts`) с current client `myProfile()` and find any other write paths/old schema; separately aggregate, without values, total number of top-level fields in each match and count of extra nodes besides `players`/`results`. Read-only only.
+
+
+### Correction: current main wraps myProfile() to add outfit and care (2026-12-17)
+
+Дополнительная сверка текущего `index.html` обнаружила, что первоначальное объяснение отличий match player fields было неполным. Базовая `myProfile()` на line 816 выдаёт `muts`, а более поздние обёртки в том же файле расширяют запись:
+- lines 1524–1525: `G.myProfile()` добавляет `outfit`;
+- lines 2715–2718: ещё одна обёртка `G.myProfile()` добавляет `care` через `careSnapshot()`.
+Следовательно, текущая ожидаемая запись игрока матча должна включать базовые `id,name,cos,parts,muts,armed,tr,joinedAt` и дополнения `outfit,care`. Фактически все три сохранённых match player records имеют `armed,care,cos,id,joinedAt,name,outfit,parts,tr`, то есть `muts` отсутствует во всех трёх.
+
+Это не доказывает конкретную версию, сгенерировавшую записи. Возможные причины: старый клиент/исторический формат, либо пустое/непереданное поле на момент записи. В текущем `toLine()` (line 820) клиент использует `p.muts||[]`, что указывает на предусмотренный fallback при отсутствии `muts`; потому нельзя считать такие записи некорректными без дальнейшей проверки.
+
+Результаты матчей: текущий `submit()` (line 882) пытается отдельно записать `/matches/{mid}/results/{pid}` с полями `{place,t,at}`, но все три архивных match records не содержат node `results`. Это означает отсутствие сохранённых результатов именно в этих трёх records, а не отсутствие истории вообще.
+
+Следующий этап — исследовать все поля `matches` root (без выдачи IDs), затем агрегировать структуру вложенных player records и определить, есть ли какие-либо дополнительные child nodes кроме `players`. Дальше проанализировать localStorage profile schema and add-on extensions from code; live data remains read-only.
