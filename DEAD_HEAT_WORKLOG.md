@@ -619,3 +619,17 @@ Restore script в commit `ac8b4320d9d2a8e553f875ad76c971ec688ac737` жёстко
 Текущая версия `restore_backup_to_local_emulator.py` в рабочей ветке проверена: константа EMULATOR_URL содержит `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`. Точный код находится в commit `81df07b6f9884b54f01f5a85c56c5da4e69fcf7c`. Следующий шаг — скачать этот файл по immutable commit URL в `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py`, повторно проверить SHA256 архива и затем запустить скрипт прямыми полными путями с `--confirm-local-emulator`. Не менять production данные.
 
 Restore до сих пор не выполнен. Production Firebase, Rules, backup service, архивы на сервере и опубликованная игра не изменялись.
+
+
+### Corrected restore script downloaded; backup hash reconfirmed (2026-12-17)
+
+Пользователь скачал исправленный `restore_backup_to_local_emulator.py` с immutable commit `81df07b6f9884b54f01f5a85c56c5da4e69fcf7c` в `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py`. Команда curl с `--fail --location --silent --show-error` завершилась без сообщения об ошибке.
+
+Пользователь повторно проверил архив `E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz`: SHA256 `1EE6028B048AD4A821861FB1C6A1A44091DF61C624BE74A92D56B62D5ACC4FFD`, совпадает с серверным эталоном `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`.
+
+Исправленная версия скрипта по содержимому commit проверена: URL ровно `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`; требует `--confirm-local-emulator`; выполняет PUT, затем GET, сравнивает прочитанный JSON с исходным. Никакого production endpoint нет.
+
+Следующий шаг: отдельной командой повторить GET локального эмулятора и убедиться, что он возвращает `null`. Если да, отдельной короткой командой запустить:
+`py -3 "E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py" "E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator`
+
+Restore ещё не подтверждён как успешный. Production Firebase, Rules, backup service, архивы на сервере и опубликованная игра не менялись.
