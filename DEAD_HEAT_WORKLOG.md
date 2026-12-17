@@ -990,3 +990,28 @@ This supersedes the earlier emphasis on GET latency as the main explanation for 
 Эти временные окна согласуются с частью наблюдаемой активности unknown IDs: profile #4 чатился 2026-12-13 13:08–13:10 и имел `/users.seen` 13:26:56 (около границы удаления auth commit); profile #1 имел `seen` 2026-12-15 13:38:35 (после upload auth-enabled file в 13:37:50); profiles #2/#3 чатились 2026-12-15 18:46 и имели `seen` 18:51:38/18:52:18 (около auth removal commit 18:51:49). Это очень сильное соответствие коду и временной шкале, но не является побайтным подтверждением Firebase Auth UID: в доступном архиве нет Firebase Auth user records/token metadata, а commit time не устанавливает момент, когда конкретный browser/Telegram WebView загрузил новую страницу. Оставшиеся три unknown IDs без chat sender activity также могут происходить из auth windows, но их timestamps пока не сопоставлены.
 
 Рабочая гипотеза с высокой уверенностью: 28-character unknown IDs были созданы именно временной Firebase Anonymous Auth интеграцией, которая кратковременно присутствовала в `index.html` 13 декабря и 15 декабря. Эти записи нельзя автоматически привязывать к `tg` IDs или считать отдельными/объединёнными игроками без auth-provider evidence. Не удалять; не выполнять merges. Следующий шаг — обезличенно посмотреть все 7 профилей в порядке `seen` и проверить, попадают ли три без chat activity в эти auth-enabled периоды.
+
+
+### Complete timeline of all seven unknown-format user IDs (2026-12-17)
+
+Пользователь получил обезличенную сводку по всем 7 `/users` keys, не начинающимся на `tg` или `u`, отсортированную по `seen` (UTC):
+
+| Ряд | Last seen (`users.seen`) | Chat messages | races | trophies |
+|---:|---|---:|---:|---:|
+| 1 | 2026-12-13 13:26:56 | 9 | 43 | 55 |
+| 2 | 2026-12-15 13:38:35 | 12 | 54 | 0 |
+| 3 | 2026-12-15 13:40:49 | 0 | 54 | 0 |
+| 4 | 2026-12-15 18:51:38 | 4 | 61 | 0 |
+| 5 | 2026-12-15 18:52:18 | 1 | 54 | 0 |
+| 6 | 2026-12-15 19:32:08 | 0 | 61 | 0 |
+| 7 | 2026-12-16 08:42:36 | 0 | 56 | 0 |
+
+All 7 keys had length 28 and lowercase alphanumeric format. All 7 have nonzero `races` field (43–61); 4 have chat messages, 3 do not. One has 55 trophies. Therefore all 7 records contain indicators of historical game activity; lack of chat activity for 3 does not make them unused/garbage.
+
+Context: historical `index.html` commit `f5a82e9...` on 2026-12-13 added Firebase Anonymous Auth (`signUp`, then `S.pid=DH_AUTH.uid`, persisted refresh token); commit `a60a766...` on 2026-12-13 removed it; commit `6dbb2ba...` on 2026-12-15 13:37:50 reintroduced the Auth-enabled build; commit `bbffe32...` on 2026-12-15 18:51:49 removed it again. The observations include last-seen values after the second removal (profiles #5 at +29 seconds, #6 at +40 minutes, #7 next day). This is compatible with already-open browser/Telegram WebView contexts continuing to execute earlier Auth-enabled JavaScript and refresh persisted auth sessions. However, `seen` is written by the client's periodic `beat()` every 20s and is not an account-creation timestamp; a cached/stale script is plausible, not proven.
+
+Important code nuance: in the Firebase Auth-enabled `f5a82e9...` change, the `norm(d)` line assigning `pid='tg'+TGU.id` was removed, and startup later assigned `S.pid=await DH_AUTH.ready`. Thus clients running that build would use the Firebase anonymous UID as `S.pid` even inside Telegram rather than the normal Telegram-prefixed ID. That creates a credible pathway for a single person/platform identity to appear under a Firebase UID during that build and under `tg...` after Auth was removed, but this cannot be resolved by current archive fields alone.
+
+Interpretation limits: `races` and `trophies` are client-originated `/users` heartbeat summary fields, not server-validated evidence of completed races or rewards; `chat.at` and `users.seen` are also client timestamps. The seven unknown IDs must be preserved as separate legacy identities pending further evidence. Do not merge any with `tg...` or `u...`, and do not delete any. A migration later should include a manual/account-link proof step and treat these legacy Firebase UIDs as candidate accounts, not known aliases.
+
+Next safe analysis: inspect the structure and fields of all seven user records and compare only field presence/types, plus whether there are correlations between identical `races`, `tr`, and heartbeat time. Avoid outputting IDs/names and do not modify data.
