@@ -610,3 +610,12 @@ Restore script в commit `ac8b4320d9d2a8e553f875ad76c971ec688ac737` жёстко
 Скрипт исправлен в рабочей ветке: `EMULATOR_URL = "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`. Patch commit: 81df07b6f9884b54f01f5a85c56c5da4e69fcf7c.
 
 Важно: HTTP 400 произошёл в PUT-запросе, до успешной записи. Restore не завершился. Следующий шаг — сначала отдельной командой проверить, что GET на локальный `/.json?ns=demo-deadheat-restore` всё ещё возвращает `null`. Если не `null`, остановиться и не перезаписывать данные. Если `null`, скачать исправленный скрипт по immutable commit URL: https://raw.githubusercontent.com/ryitth/ryitth.github.io/81df07b6f9884b54f01f5a85c56c5da4e69fcf7c/restore_backup_to_local_emulator.py в тот же локальный путь и выполнить его после повторной проверки SHA-256 архива. Production Firebase, правила, backup service, архивы на сервере и опубликованная игра не затронуты.
+
+
+### Empty test database reconfirmed after HTTP 400; corrected script ready (2026-12-17)
+
+Пользователь повторно запросил локальный endpoint `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`. Ответ: `null`. Это подтверждает, что предыдущая неудачная попытка HTTP PUT не изменила базу.
+
+Текущая версия `restore_backup_to_local_emulator.py` в рабочей ветке проверена: константа EMULATOR_URL содержит `http://127.0.0.1:9000/.json?ns=demo-deadheat-restore`. Точный код находится в commit `81df07b6f9884b54f01f5a85c56c5da4e69fcf7c`. Следующий шаг — скачать этот файл по immutable commit URL в `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py`, повторно проверить SHA256 архива и затем запустить скрипт прямыми полными путями с `--confirm-local-emulator`. Не менять production данные.
+
+Restore до сих пор не выполнен. Production Firebase, Rules, backup service, архивы на сервере и опубликованная игра не изменялись.
