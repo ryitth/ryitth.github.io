@@ -134,3 +134,13 @@
 Выбор эмулятора обусловлен ограничением Firebase: на Spark доступна одна RTDB instance на проект; дополнительные instances требуют Blaze. Demo project ID для Emulator Suite не имеет живых ресурсов. Официальные документы: https://firebase.google.com/docs/emulator-suite/install_and_configure ; https://firebase.google.com/docs/emulator-suite/connect_rtdb ; https://firebase.google.com/docs/database/faq-and-troubleshooting .
 
 Важно: процедура пока только подготовлена. Ассистент не имеет SSH-доступа к серверу; установка Firebase CLI, запуск эмулятора и restore-test ещё не выполнялись. Production Firebase, Rules, игровые данные, backup script и другие серверные сервисы не изменялись.
+
+
+### Проверка окружения для локального Firebase Emulator (2026-12-17)
+
+Пользователь выполнил read-only проверку версий на сервере:
+- `node --version`: команда не найдена.
+- `npm --version`: команда не найдена.
+- `java -version`: команда не найдена.
+
+Следовательно, запуск Firebase Emulator на текущем окружении пока невозможен. Никакие пакеты не устанавливались, системные настройки и другие проекты не затрагивались. Следующий шаг — read-only проверка доступности sudo, архитектуры ОС и свободного места; затем выбрать изолированный способ установки/запуска, не меняющий системные зависимости без согласования.
