@@ -183,3 +183,13 @@ curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadh
 ```
 
 Ожидаемый ответ: `null`. Не выполнять restore до получения этого ответа.
+
+
+## Пустая база подтверждена (2026-12-17)
+
+Проверка из второго окна PowerShell:
+`curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`
+вернула `null`. Локальный RTDB Emulator доступен и namespace пуст. Первое окно с эмулятором оставить открытым.
+
+Следующий шаг — подготовить копию архива на сервере и передать её на Windows в `E:\\DeadHeatRestoreTest`; оригинал в backup-папке не перемещать и не удалять. После скачивания сверить SHA-256 с эталоном:
+`1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`.
