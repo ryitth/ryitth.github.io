@@ -282,3 +282,17 @@ Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Filter java.exe -Recurse -Err
 `:ogram ilesclipse doptium\jdk-21.0.13.10002-hotspot\bin\java.exe`
 Ожидаемый путь был `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe`.
 Предположение: механизм копирования/вставки или терминал обрабатывает часть заглавных букв как управляющие сочетания. Следующая попытка — та же команда полностью строчными буквами (пути Windows регистронезависимы), чтобы избежать потери символов. JDK остаётся подтверждённо установленным; запуск Java/Javac напрямую ещё не подтверждён.
+
+
+### Java runtime direct-path check passed (2026-12-17)
+
+Пользователь запустил Java по полному пути (строчными буквами):
+`& "c:\program files\eclipse adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe" -version`
+
+Результат:
+- OpenJDK version `21.0.13.1`
+- Temurin `21.0.13.1+2`
+- LTS
+- OpenJDK 64-Bit Server VM, запуск успешен.
+
+Вывод: Java Runtime исправен и JDK установлен. Следующий шаг — отдельно проверить `javac.exe` по тому же абсолютному пути. После успешной проверки настроить пользовательские `JAVA_HOME` и `PATH` без изменения системных переменных и без изменения PowerShell ExecutionPolicy.
