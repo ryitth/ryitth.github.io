@@ -1055,3 +1055,14 @@ Interpretation: one legacy record shares the same displayed player name and zomb
 Interpretation: counter changes do not contradict same-account continuity; in fact they are mechanically compatible with two further non-winning races. The later legacy profile timestamp and +2 races could fit transition from ordinary `u...` ID to Firebase anonymous UID while preserving local profile state: Auth-enabled build assigns `S.pid=await DH_AUTH.ready` after loading existing S and then saves, without resetting counters. But the observed two records alone do not prove this chain; names are mutable/non-unique, counters are client-side and can reset/edit/split across devices, and exact ownership/sequence is unknown. This candidate may be upgraded from weak to plausible continuity candidate, never confirmed alias. Do not merge.
 
 Next safe step: inspect whether any stored object under `matches`, `chat`, or elsewhere contains exact references to this candidate pair beyond public name; IDs must not be printed. Since match inventory has only 3 match snapshots all under the single Telegram-style ID, matching across other records may be absent. Can first compare chat sender message time windows for the single matching pair in aggregate (counts, first/last timestamps, no IDs/text).
+
+
+### Chat timestamps for the single matching name-pair candidate (2026-12-17)
+
+Пользователь сопоставил sender ID в /chat для единственной пары профилей с совпадающими name+z:
+- Legacy ID: 9 сообщений; первое 2026-12-13 13:08:30 UTC, последнее 2026-12-13 13:10:00 UTC.
+- Matching U-format ID: 4 сообщения; первое 2026-12-01 13:55:06 UTC, последнее 2026-12-07 18:39:05 UTC.
+
+Это показывает, что U-ID оставлял сообщения в начале декабря, а legacy-ID — отдельную серию сообщений 13 декабря. Исторический commit f5a82e9e5a4dca781f480266e89c7bf340bc5102 добавил Firebase Anonymous Auth в index.html в 2026-12-13T13:05:09Z; первая legacy chat message следует примерно через 3 минуты 21 секунду. В том Auth-enabled коде S.pid устанавливался в Firebase anonymous UID (DH_AUTH.ready) после загрузки профиля, а обычная Telegram tg-нормализация была удалена. В совокупности (совпадение name+z, ранняя серия сообщений U-ID, поздняя серия legacy-ID сразу после введения Auth, совместимые изменения counters) это заметно усиливает гипотезу, что legacy ID мог быть новым Firebase anonymous UID того же игрового состояния/устройства после включения Auth.
+
+Но chat sender IDs и время — это только данные клиента. История не связывает физического человека с ID, имена могли совпасть/повториться, а точное состояние локального хранилища и момент смены ID не записаны. Поэтому классификация: СИЛЬНЫЙ КАНДИДАТ на техническую непрерывность одного профиля, но не доказанный alias и не доказанная личность. Не объединять, не удалять и не менять записи. Данные chat content для этой оценки не требовались и не анализировались.
