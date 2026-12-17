@@ -737,3 +737,40 @@ Production Firebase, Rules, серверный backup service, основной 
 Пользовательский PowerShell вывод не включал значения полей, только names/counts. Строка вывода полей имела случайно потерянную первую кириллическую букву (`оля примера` вместо `Поля примера`); это не влияет на извлечённые названия.
 
 Это только предварительный снимок. Не подтверждено, что структура каждой записи одинакова, и не расшифрованы аббревиатуры `lg`, `tr`, `z`. Следующий шаг — read-only схема одного representative record для каждого узла: имя поля, PowerShell type, array/object child count, nested child field names (без значений, идентификаторов и имён пользователей). По результатам сопоставить поля с клиентским кодом `index.html`; не выводить личные данные и не менять RTDB.
+
+
+### Map restored RTDB fields to the live client data model (source review, 2026-12-17)
+
+Сопоставлены названия и типы полей из локальной restored RTDB с кодом `index.html` в `main` (blob SHA `d959d53bbdedd7d56e39ddb778c254990314843c`, 2,814 lines). Проверены участки `wf/wurl`, `myProfile`, `connect`, `beat`, `queue`, `submit`, `chatSend`, `chatList`.
+
+**`/users/{pid}`**: первая выборка содержит 11 записей. Все поля первого образца напрямую совпадают с `beat()`:
+- `name` — display name игрока (`S.name`, до 14 символов).
+- `z` — имя зомби (`S.zname`, до 14 символов).
+- `seen` — текущая отметка времени `Date.now()` в миллисекундах.
+- `tr` — `S.trophies` (трофеи).
+- `lg` — `league()` (номер лиги).
+- `races` — `S.career.races`.
+- `wins` — `S.career.wins`.
+Ключ `{pid}` — идентификатор игрока, который клиент использует в URL `/users/` + `S.pid`. В браузере по умолчанию pid генерируется как `u` + timestamp/random suffix; Telegram `norm()` переопределяет его как `tg` + Telegram user ID. Это прямое объяснение того, почему web и Telegram могут создавать разные записи для одного человека, если их профили не привязаны.
+
+**`/matches/{matchId}/players/{pid}`**: `queue()` пишет `myProfile()` в `/matches/{id}/players/{S.pid}`. Поля `id,name,cos,parts,muts,armed,tr,joinedAt` соответствуют возвращаемому `myProfile()`:
+- `id` — `S.pid`;
+- `name` — зомби-имя `S.zname` (это не user display name);
+- `cos` — косметика;
+- `parts` — `myParts()`;
+- `muts` — активные мутации `S.mutsOn`;
+- `armed` — состояние заряженных бустеров;
+- `tr` — трофеи;
+- `joinedAt` — время вступления в матч в миллисекундах.
+В RTDB образце поле `players` — объект участников. Текущая выборка показала 3 match records; один sampled record содержит 1 player record. Не проверено, есть ли другие дополнительные ключи/результаты у двух других матчей.
+
+**`/chat/{messageId}`**: `chatSend()` пишет объект `{n,p,t,at}`:
+- `n` — display name отправителя;
+- `p` — player ID;
+- `t` — текст сообщения (до 140 символов);
+- `at` — timestamp в миллисекундах.
+В RTDB сейчас 42 chat records по пользовательской инвентаризации.
+
+**Критический вывод:** текущая RTDB — это публичный игровой world snapshot, не полноценное хранилище аккаунтов. `/users` хранит только публичные live/leaderboard поля, а не баланс/инвентарь/профиль из `localStorage` или Telegram CloudStorage. Полный игровой профиль v2 хранится на клиенте в localStorage key `zomdash_v2`; Telegram additionally uses CloudStorage chunks `zd_c*` with metadata `zd_meta`. Следовательно, нельзя считать `/users` источником истинного баланса, инвентаря, покупок или общего профиля. `pid` split logic and independent storage show the legacy identity problem.
+
+**Ограничения**: расшифровка подтверждена кодом клиента `main`, но фактические данные всех records ещё не инвентаризированы. Не читали/не раскрывали значения полей. Следующий шаг — агрегировать формы всех записей в `users`, `chat`, `matches` и вложенных `players/results` (только counts, property names, type names; без IDs/личных значений), чтобы выявить неполные и исторические варианты схемы. Только локальная restored emulator copy; никаких writes.
