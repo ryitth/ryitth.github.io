@@ -190,3 +190,23 @@ Get-PSDrive -PSProvider FileSystem
 node -p "process.execPath"
 ```
 Если `npm.cmd` не находится, дополнительно выяснить расположение npm без изменения execution policy. Restore-test остаётся на Windows ПК как предпочтительный вариант; архив Firebase не публиковать и не загружать в открытый репозиторий. Production Firebase, сервер и другие проекты не изменялись.
+
+
+### Дополнение: проверка Node/npm и дисков Windows (2026-12-17)
+
+Пользователь выполнил команды в PowerShell:
+- `npm.cmd --version` → `11.20.0`: npm работает при вызове `.cmd`; менять PowerShell ExecutionPolicy не требуется.
+- `node -p "process.execPath"` → `E:\program files\node.exe`: Node.js установлен на диске E.
+- `Get-PSDrive -PSProvider FileSystem`:
+  - C: свободно 1.80 GB;
+  - D: свободно 242.62 GB;
+  - E: свободно 398.29 GB.
+
+Вывод: для изолированного restore-test достаточно места на D: или E:. Предварительно выбран путь `E:\DeadHeatRestoreTest`; глобальную установку npm-пакетов и изменения в системном Node.js не планировать. Firebase CLI можно будет установить локально в эту папку через `npm.cmd`.
+
+Сверены актуальные официальные требования Firebase:
+- Firebase CLI требует Node.js 18.0.0 или новее; установленный Node.js 26.13.1 удовлетворяет этому требованию: https://firebase.google.com/docs/cli
+- Для Local Emulator Suite требуется Java JDK 11 или новее; Java в PATH пока не обнаружена: https://firebase.google.com/docs/emulator-suite/install_and_configure
+- RTDB Emulator запускается отдельно командой `firebase emulators:start --only database`; стандартный порт 9000: https://firebase.google.com/docs/rules/emulator-setup
+
+Следующий шаг — только read-only проверка доступности `winget`, `java` и существующих JDK каталогов. Не устанавливать ПО до выбора конкретного JDK и подтверждения пользователя. Production Firebase, сервер, другие проекты и `main` не изменялись.
