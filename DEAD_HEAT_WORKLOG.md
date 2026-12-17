@@ -1015,3 +1015,10 @@ Important code nuance: in the Firebase Auth-enabled `f5a82e9...` change, the `no
 Interpretation limits: `races` and `trophies` are client-originated `/users` heartbeat summary fields, not server-validated evidence of completed races or rewards; `chat.at` and `users.seen` are also client timestamps. The seven unknown IDs must be preserved as separate legacy identities pending further evidence. Do not merge any with `tg...` or `u...`, and do not delete any. A migration later should include a manual/account-link proof step and treat these legacy Firebase UIDs as candidate accounts, not known aliases.
 
 Next safe analysis: inspect the structure and fields of all seven user records and compare only field presence/types, plus whether there are correlations between identical `races`, `tr`, and heartbeat time. Avoid outputting IDs/names and do not modify data.
+
+
+### Follow-up note: all seven legacy identities show nonzero client races counter (2026-12-17)
+
+The full seven-profile timeline supplied by user confirms `races` is nonzero for every unknown-format ID (values 43, 54, 54, 61, 54, 61, 56). Three have no chat messages but still have `races` summary values. These `races` values are written by client `beat()` and are not server-validated, so describe them as client-reported activity indicators, not independently verified race completions. Profile #3 `seen=2026-12-15 13:40:49 UTC` is close to the archived single Telegram-style ID match snapshots (`joinedAt` 13:40:07–13:40:29), but no identity link is present. All 7 remain separate candidate legacy identities; don't merge/delete.
+
+Worklog updated in branch only; no production changes.
