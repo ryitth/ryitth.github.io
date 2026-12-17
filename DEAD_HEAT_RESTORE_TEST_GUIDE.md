@@ -172,3 +172,14 @@ py -3 "E:\\DeadHeatRestoreTest\\restore_backup_to_local_emulator.py" "E:\\DeadHe
 ## Статус
 
 Подготовлена Windows-процедура локального restore-test. Она ещё не запускалась на ПК пользователя. Перенос архива с удалённого сервера на Windows ещё не выполнен. Production Firebase, Firebase Rules, backup script, опубликованная игра и данные не изменялись.
+
+
+## Актуальное состояние запуска (2026-12-17)
+
+Локальный RTDB Emulator успешно запущен через Firebase CLI 15.40.0 на `127.0.0.1:9000`, project ID `demo-deadheat-restore`. Оставить первое окно PowerShell открытым. В отдельном втором окне проверить пустую базу:
+
+```powershell
+curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"
+```
+
+Ожидаемый ответ: `null`. Не выполнять restore до получения этого ответа.
