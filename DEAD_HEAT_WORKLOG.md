@@ -454,3 +454,23 @@ $env:FIREBASE_EMULATORS_PATH='e:\\deadheatrestoretest\\emulator-cache'
 PowerShell пользователя уже находится в `E:\\deadheatrestoretest`. Ожидать сообщения о запуске Database Emulator на loopback 127.0.0.1:9000. Если снова будет ошибка Java compatibility или предложение подключиться к реальному проекту — остановиться и прислать вывод.
 
 На момент этой записи эмулятор ещё не подтвердил запуск, пустота базы не проверена, архив в эмулятор не восстанавливался. Production Firebase, Rules, backup service и опубликованная игра не менялись.
+
+
+### RTDB Emulator successfully started on Windows (2026-12-17)
+
+Пользователь запустил локальный Firebase RTDB Emulator из `E:\\DeadHeatRestoreTest` командой:
+`$env:firebase_emulators_path='e:\\deadheatrestoretest\\emulator-cache'; & '.\\node_modules\\.bin\\firebase.cmd' emulators:start --only database --project demo-deadheat-restore`
+
+Подтверждённый вывод:
+- CLI 15.40.0 предупреждает, что поддержка Java <25 будет удалена в firebase-tools@16; это предупреждение не помешало запуску CLI 15.40.0.
+- Demo project ID `demo-deadheat-restore` распознан, Firebase сообщил, что обращения к неэмулируемым сервисам этого demo project будут завершаться ошибкой.
+- RTDB Emulator JAR `firebase-database-emulator-v4.11.2.jar` скачан (35 MB).
+- `All emulators ready! It is now safe to connect your app.`
+- Database emulator слушает `127.0.0.1:9000`; Emulator Hub `127.0.0.1:4400`; UI отключён (ожидаемо, так как UI component не запускается).
+- Процесс остаётся активным в первом окне PowerShell; это нормальное поведение foreground emulator. Не закрывать и не нажимать Ctrl+C до завершения теста.
+
+Следующий шаг: открыть второе окно PowerShell и выполнить read-only проверку пустой базы:
+`curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`
+Ожидаемый ответ на пустой RTDB: `null`. При любом другом ответе или ошибке остановиться и прислать вывод. Не загружать архив, пока пустая база не подтверждена.
+
+Эмулятор локальный; production Firebase, Rules, backup service, архив на сервере и опубликованная игра не менялись.
