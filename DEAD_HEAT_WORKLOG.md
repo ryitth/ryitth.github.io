@@ -274,3 +274,11 @@ Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Filter java.exe -Recurse -Err
 `& "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe" -version`
 затем:
 `& "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\javac.exe" -version`
+
+
+### Повторная порча вставки пути; проверка полностью строчными буквами (2026-12-17)
+
+Пользовательская строка команды снова пришла с потерянными заглавными буквами в начале компонентов пути:
+`:ogram ilesclipse doptium\jdk-21.0.13.10002-hotspot\bin\java.exe`
+Ожидаемый путь был `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe`.
+Предположение: механизм копирования/вставки или терминал обрабатывает часть заглавных букв как управляющие сочетания. Следующая попытка — та же команда полностью строчными буквами (пути Windows регистронезависимы), чтобы избежать потери символов. JDK остаётся подтверждённо установленным; запуск Java/Javac напрямую ещё не подтверждён.
