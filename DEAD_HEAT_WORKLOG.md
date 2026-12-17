@@ -1033,3 +1033,14 @@ Worklog updated in branch only; no production changes.
 Следствие для миграции: 7 legacy `users` keys подтверждают существование identity/presence records с клиентскими сводными counters, но сами по себе не дают содержимого игровых аккаунтов для переноса. `races`, `wins`, `tr`, `lg`, `seen` — client-originated публичные summary values, не authoritative ledger. Не переносить их в новый verified profile как достоверные активы/награды без сверки с источником полного профиля и доказательства владения identity. Не сливать с `tg`/`u` IDs и не удалять.
 
 Следующий безопасный шаг — проверить, есть ли среди `tg`/`u` public users записи с таким же отображаемым сочетанием `name+z`, как у unknown-format records, выводя только число совпадений, без имён и IDs. Совпадение будет лишь кандидатом на continuity, не доказательством тождества.
+
+
+### Legacy-to-current public name-pair cross-check (2026-12-17)
+
+Пользователь выполнил обезличенное сравнение 7 unknown-format `/users` records against 4 `tg*`/`u*` records:
+- Legacy IDs: 7; TG/U IDs: 4.
+- Legacy records having at least one match on exact pair (`name` AND `z`): 1.
+- Total matching legacy-to-TG/U pairs: 1 (there is exactly one such pair).
+- Exact matching public summary (`races`,`wins`,`tr`,`lg`) among that pair: 0.
+
+Interpretation: one legacy record shares the same displayed player name and zombie name with one current-format record, but its public summary fields differ. This is only a candidate continuity link; display names can be reused and mutable counters can change. No identity ownership evidence exists. No account merging or deletion is permitted. Next safe check: for this single pair, output only anonymized ordinal positions, record types (`legacy` vs `tg`/`u`), last-seen timestamps and counter deltas (`races`,`wins`,`tr`,`lg`), not names or IDs. If the data are internally consistent with later activity, preserve as a candidate match only, not confirmed account alias.
