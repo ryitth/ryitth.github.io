@@ -338,3 +338,27 @@ Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Filter java.exe -Recurse -Err
 https://firebase.google.com/docs/cli
 https://firebase.google.com/docs/emulator-suite/install_and_configure
 https://firebase.google.com/docs/emulator-suite/connect_rtdb
+
+
+### Restore-test guide adapted to Windows 10 workstation (2026-12-17)
+
+Because the Ubuntu server was intentionally not used for Emulator Suite installation (limited resources) and the user's Windows PC has ample free space on E:, `DEAD_HEAT_RESTORE_TEST_GUIDE.md` was rewritten for Windows 10. The Linux-only sequence was removed.
+
+The updated procedure:
+- installs Firebase CLI locally (not globally) under `E:\\DeadHeatRestoreTest`;
+- directs npm cache and emulator binary cache to E:;
+- uses verified `FIREBASE_EMULATORS_PATH` (confirmed in Firebase CLI source code);
+- starts only RTDB Emulator, bound to `127.0.0.1:9000`, using isolated `demo-deadheat-restore` namespace;
+- downloads the restore script from the active GitHub work branch;
+- requires the gzip backup to be copied to the Windows test folder before restore;
+- retains the strict local-only restore script and the no-production guarantee.
+
+Guide update commit: `4e31747ddf5de80962b43e7dd81857f94b7b58e3`.
+The actual CLI installation has not yet been performed. No emulator has been started. No archive transfer or restore test has happened. No production service or data changed.
+
+Useful official sources:
+https://firebase.google.com/docs/cli
+https://firebase.google.com/docs/emulator-suite/install_and_configure
+https://firebase.google.com/docs/emulator-suite/connect_rtdb
+Firebase CLI cache variable source:
+https://raw.githubusercontent.com/firebase/firebase-tools/main/src/emulator/downloadableEmulators.ts
