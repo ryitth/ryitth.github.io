@@ -356,3 +356,17 @@ RESTORE TEST PASSED
 Локальный RTDB Emulator снова успешно запущен в новой сессии на `127.0.0.1:9000`, project ID `demo-deadheat-restore`. Окно запуска оставить открытым.
 
 Следующий шаг во втором PowerShell: проверить `curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"` (ожидается `null`), затем восстановить архив из `E:\DeadHeatRestoreTest` и получить `RESTORE TEST PASSED`.
+
+
+## Повторное восстановление после перезапуска — успешно (2026-12-17)
+
+Пользователь запустил локальный RTDB Emulator, проверил пустую новую сессию (`null`) и снова восстановил архив из `E:\DeadHeatRestoreTest`. Результат:
+
+```text
+Archive SHA-256: 1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd
+Target: LOCAL emulator 127.0.0.1:9000 (demo-deadheat-restore)
+Read-back JSON matches the source archive.
+RESTORE TEST PASSED
+```
+
+Теперь можно использовать текущую emulator session для read-only анализа фактической структуры базы. После остановки/выключения потребуется снова запустить эмулятор и повторить restore. Не удалять архив. Production data не затрагивать.
