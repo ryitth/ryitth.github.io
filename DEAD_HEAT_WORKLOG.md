@@ -667,3 +667,21 @@ Restore ещё не подтверждён как успешный. Production F
 Guide updated: 849734f3acff1bc88a10e17cc0042067baabe619.
 
 Важно: повторное восстановление требуется именно для создания рабочей копии внутри новой сессии эмулятора; это не повторная установка программ и не production restore. Архив и скрипт хранятся на E:, серверные копии не трогать. No changes to production Firebase, Rules, backup service, main branch or live game.
+
+
+### Local RTDB Emulator restarted successfully after PC shutdown (2026-12-17)
+
+Пользователь снова запустил эмулятор в PowerShell из `E:\deadheatrestoretest` с `FIREBASE_EMULATORS_PATH` на E: и project ID `demo-deadheat-restore`.
+
+Подтверждён вывод:
+- `Starting emulators: database`;
+- demo project ID распознан;
+- `All emulators ready!`;
+- Database Emulator `127.0.0.1:9000`;
+- Hub `127.0.0.1:4400`.
+
+CLI оставляет предупреждение о будущей Java 25 requirement для firebase-tools@16, но на закреплённой версии 15.40.0 запуск завершился успешно. Не требуется устанавливать Java 25 сейчас.
+
+Следующий шаг — во втором окне PowerShell проверить пустоту новой сессии эмулятора командой `curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`. Ожидается `null`. После этого повторно загрузить сохранённый локальный архив командой `py -3 "E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py" "E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator` и получить `RESTORE TEST PASSED`.
+
+На данном шаге эмулятор запущен, но backup в его новую сессию ещё не восстановлен. Production Firebase, Rules, backup service, main и опубликованная игра не менялись.
