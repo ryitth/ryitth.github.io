@@ -1022,3 +1022,14 @@ Next safe analysis: inspect the structure and fields of all seven user records a
 The full seven-profile timeline supplied by user confirms `races` is nonzero for every unknown-format ID (values 43, 54, 54, 61, 54, 61, 56). Three have no chat messages but still have `races` summary values. These `races` values are written by client `beat()` and are not server-validated, so describe them as client-reported activity indicators, not independently verified race completions. Profile #3 `seen=2026-12-15 13:40:49 UTC` is close to the archived single Telegram-style ID match snapshots (`joinedAt` 13:40:07–13:40:29), but no identity link is present. All 7 remain separate candidate legacy identities; don't merge/delete.
 
 Worklog updated in branch only; no production changes.
+
+
+### Seven legacy `/users` records have identical presence-schema (2026-12-17)
+
+Пользователь получил из локального RTDB Emulator результат schema inventory: все 7 unknown-format records имеют ровно 7 полей и одинаковые типы: `lg:Number`, `name:String`, `races:Number`, `seen:Number`, `tr:Number`, `wins:Number`, `z:String`. Все поля присутствуют во всех семи записях.
+
+Сопоставление с `index.html` `beat()` (текущий main и исторические версии, где функция присутствует): функция создаёт объект `rec={name,z,seen,tr,lg,races,wins}` и PATCH-ит `/users/{S.pid}`. Поля и типы полностью совпадают с наблюдаемой схемой. Это указывает, что данные семи записей — стандартные публичные presence/leaderboard summaries, записанные `beat()`, а не полноценные игровыe профили (в них нет `gold`, `cry`, `xp`, `inv`, `installed`, `bets`, `ledger` и других полей личного профиля). Полный игровой state в проверенной архитектуре хранится в браузерном localStorage и Telegram CloudStorage, а не в `/users`.
+
+Следствие для миграции: 7 legacy `users` keys подтверждают существование identity/presence records с клиентскими сводными counters, но сами по себе не дают содержимого игровых аккаунтов для переноса. `races`, `wins`, `tr`, `lg`, `seen` — client-originated публичные summary values, не authoritative ledger. Не переносить их в новый verified profile как достоверные активы/награды без сверки с источником полного профиля и доказательства владения identity. Не сливать с `tg`/`u` IDs и не удалять.
+
+Следующий безопасный шаг — проверить, есть ли среди `tg`/`u` public users записи с таким же отображаемым сочетанием `name+z`, как у unknown-format records, выводя только число совпадений, без имён и IDs. Совпадение будет лишь кандидатом на continuity, не доказательством тождества.
