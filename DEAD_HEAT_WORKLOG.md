@@ -586,3 +586,16 @@ Python Launcher проверен: `py -3 --version` → `Python 3.15.2`.
 Перед запуском дать пользователю одну предохранительную PowerShell-последовательность: проверить оба файла существуют; сравнить SHA-256 архива с эталоном `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`; убедиться, что локальный emulator endpoint ещё отвечает `null`; только после этого выполнить `py -3` со скриптом, архивом и обязательным флагом.
 
 На данный момент restore ещё не выполнялся. Production Firebase, Rules, backup service, архивы на сервере и опубликованная игра не менялись.
+
+
+### Restore invocation not reached: PowerShell paste arrived in reverse order (2026-12-17)
+
+Пользователь прислал результат многострочного PowerShell-блока, где строки пришли в обратном порядке: сначала `py -3 $script $archive --confirm-local-emulator`, а определения `$script`, `$archive`, `$expected` и последующие проверки — ниже. Поэтому на момент вызова переменные `$script` и `$archive` были пусты, Python Launcher получил `--confirm-local-emulator` как опцию самого интерпретатора и вывел `Unknown option: --confirm-local-emulator`. Далее проверка `$empty` также отработала на неинициализированном/непроверенном значении и выбросила сообщение о недоступности или непустой базе.
+
+Это означает, что restore script не был запущен, HTTP PUT не выполнялся и данные в локальном эмуляторе не менялись. Ошибочное сообщение `эмулятор недоступен или база не пуста` не является достоверной проверкой состояния эмулятора, поскольку `$empty` не был установлен curl-проверкой в данном выполнении.
+
+Следующий безопасный порядок без переменных и многострочных блоков:
+1. Одной отдельной командой выполнить `curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`; подтвердить ответ `null`.
+2. Только после `null` отдельной командой запустить прямой вызов с literal paths: `py -3 "E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py" "E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz" --confirm-local-emulator`.
+
+Restore script в commit `ac8b4320d9d2a8e553f875ad76c971ec688ac737` жёстко направляет запросы только на `http://127.0.0.1:9000/?ns=demo-deadheat-restore`; не принимает host/URL/token из CLI. Скрипт ещё не выполнился; production Firebase, Rules, backup service, архивы на сервере и игра не менялись.
