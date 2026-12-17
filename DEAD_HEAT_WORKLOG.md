@@ -540,3 +540,21 @@ The local RTDB Emulator remains running on `127.0.0.1:9000`, and the empty datab
 После успешного скачивания выполнить на Windows:
 `Get-FileHash "E:\\DeadHeatRestoreTest\\deadheat-rtdb-20261217T031735Z.json.gz" -Algorithm SHA256`
 и сравнить контрольную сумму с эталоном. Пароли/passphrases не присылать в чат.
+
+
+### Archive downloaded to Windows; SHA-256 matches (2026-12-17)
+
+Пользователь подтвердил на Windows PowerShell результат:
+- File: `E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz`
+- Algorithm: SHA256
+- Hash: `1EE6028B048AD4A821861FB1C6A1A44091DF61C624BE74A92D56B62D5ACC4FFD`.
+
+Эталонная SHA-256 исходного архива на сервере и временной копии: `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`. Суммы полностью совпадают (регистр шестнадцатеричных символов значения не имеет). Следовательно, скачанный архив идентичен проверенному серверному архиву. Файл передан на Windows успешно; исходник и временная копия на сервере пока не удаляются.
+
+Следующий шаг:
+1. Убедиться, что RTDB Emulator всё ещё работает (в отдельном окне `curl.exe --fail --silent --show-error "http://127.0.0.1:9000/.json?ns=demo-deadheat-restore"`; ожидается `null`, если эмулятор не был остановлен и база ещё пустая).
+2. Скачать restore script с рабочей ветки GitHub в `E:\DeadHeatRestoreTest\restore_backup_to_local_emulator.py`.
+3. Убедиться, что Python launcher доступен (`py -3 --version`).
+4. Запустить скрипт только после проверки всех трёх предусловий. Скрипт отправляет архив только в зашитый URL `http://127.0.0.1:9000/?ns=demo-deadheat-restore` и требует `--confirm-local-emulator`.
+
+Production Firebase, правила, backup service, архивы на сервере и опубликованная игра не менялись.
