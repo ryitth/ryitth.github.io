@@ -1481,3 +1481,11 @@ Cloudflare D1 / Miniflare отклонила INSERT с сообщением:
 `wallet_ledger_is_immutable: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_TRIGGER)`.
 
 Итог: триггер `wallet_ledger_no_update` реально блокирует UPDATE финансовой записи на уровне локальной D1. Проверен прямой SQL-запрос, не Worker API. Отдельная проверка запрета DELETE ещё не выполнена.
+
+
+### Локальная D1: проверка неизменяемости wallet ledger — DELETE (2026-12-18)
+
+В локальной Miniflare D1 выполнена попытка удалить уже существующую финансовую запись `dh-ledger-credit-001` через DELETE. База отклонила удаление ошибкой:
+`wallet_ledger_is_immutable: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_TRIGGER)`.
+
+Итог: триггер `wallet_ledger_no_delete` реально блокирует DELETE финансовой записи на уровне локальной D1. Вместе с ранее проверенным UPDATE это подтверждает срабатывание обоих триггеров неизменяемости. Контрольное чтение наличия исходной записи после отказа DELETE ещё предстоит выполнить. Проверялись прямые SQL-запросы к локальной D1, не Worker API.
