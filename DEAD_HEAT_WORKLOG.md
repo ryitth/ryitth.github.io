@@ -1412,3 +1412,43 @@ https://github.com/ryitth/ryitth.github.io/actions/runs/50295525299
 - https://learn.microsoft.com/windows/wsl/install-manual
 
 Все изменения находятся только в `deadheat/phase-1-audit`. `main`, опубликованный сайт, текущая Firebase RTDB, её Rules и архивы не затрагивались.
+
+
+### Локальная среда Cloudflare Workers и первичная проверка D1 (2026-12-18)
+
+Работа выполнена владельцем на Windows 10 через WSL2 / Ubuntu 24.04 в рабочей копии `~/projects/DeadHeat`, ветка `deadheat/phase-1-audit`. Системные параметры WSL: x86_64, GLIBC 2.39. Windows-версия Node.js не заменялась.
+
+Подготовка инструментов:
+- Установлен NVM в домашнюю папку Ubuntu и через него Node.js v26.15.1; npm v11.21.3. Команды `node` и `npm` разрешаются в `/home/vovus/.nvm/versions/node/v26.15.1/bin/`, а не в Windows-пути.
+- Глобально установлен Cloudflare CLI `cf` v1.2.0.
+- Для глобального пакета CLI разрешён и выполнен install script `workerd@1.20261216.1`.
+- Создан отдельный Worker-проект `backend/` командой `cf init backend --package-manager npm --no-install`. Корневой игровой `index.html` не заменялся.
+- В `backend` установлены 122 npm-пакета; `npm audit` сообщил 0 vulnerabilities. Install scripts разрешены только для конкретных установленных версий `workerd@1.20261216.1` и `esbuild@0.28.2`; `npm install-scripts ls` подтвердил отсутствие непроверенных скриптов.
+- `npm run check` прошёл: форматирование всех проверенных файлов, lint и TypeScript — без ошибок.
+- `npm run dev` успешно поднял локальный Worker; в браузере по `http://localhost:5173/` получен ответ `Hello World!`. Сервер затем остановлен перед настройкой D1.
+
+Локальная D1:
+- В `backend/cloudflare.config.ts` добавлен binding `DB` через `bindings.d1`, с локальной настройкой `dev.remote: false`, именем `deadheat-local` и тестовым UUID `deadbeef-0000-4000-8000-000000000001`. Это локальная конфигурационная заглушка, не ID удалённой базы.
+- Исходный draft `database/schema_v1_draft.sql` скопирован без изменения содержимого в `backend/migrations/0001_initial_schema.sql`.
+- `npm run check` повторно прошёл после автоформатирования конфигурации.
+- `cf d1 migrations list ... --local` обнаружил `0001_initial_schema.sql`.
+- `cf d1 migrations apply ... --local` применил миграцию успешно.
+- Запрос к локальной `sqlite_master` обнаружил все 28 прикладных таблиц и служебную `d1_migrations`.
+- `PRAGMA quick_check` через `cf d1 raw ... --local` вернул `ok`.
+- `PRAGMA foreign_key_check` вернул пустой набор строк (нарушений внешних ключей не обнаружено).
+- В изолированной локальной БД создан тестовый игрок `dh-local-test-wallet-001`. Через прямые SQL-вставки в операции и ledger проведены кредит +5000 gold и дебет -1200 gold. Wallet trigger автоматически сформировал баланс: gold=3800, crystals=0, revision=3. Сумма gold ledger равна 3800. Отдельный SELECT непосредственно подтвердил баланс в `wallets`.
+- Команда D1 raw возвращала только последний result set из многокомандного SQL batch, поэтому фактический wallet balance был дополнительно проверен отдельным SELECT.
+
+Ограничения и честный статус:
+- Это первая локальная проверка D1/Miniflare, не production и не удалённая D1. В командах использовался `--local`; удалённая авторизация и deploy не выполнялись.
+- Первичная проверка кошелька выполнена прямыми SQL-командами, не через Worker API. Она подтверждает работу D1 schema/trigger для простого кредитования и списания, но не полноценную серверную бизнес-логику.
+- Ещё НЕ проверены на D1: отказ при отрицательном балансе, неизменяемость ledger, идемпотентность operationId, duplicate settlement/payment event, атомарность/rollback через D1 batch, конкурентные списания, а также реальные HTTP endpoints Worker.
+- Локальная папка `backend/` и миграция созданы в рабочей копии владельца. На момент этой записи они ещё не были синхронизированы отдельным Git-коммитом в репозиторий; данный worklog фиксирует результаты этапа. Следующий Git-шаг должен сохранить исходники backend, конфигурацию, миграцию и lockfile в этой же рабочей ветке, не затрагивая `main`.
+
+Следующие действия:
+1. Продолжить локальные D1-тесты: попытка overspend должна завершиться отказом без изменения баланса; отдельно проверить ledger UPDATE/DELETE guards и уникальность операций.
+2. Добавить проверку через Worker API и тесты D1 batch/rollback.
+3. Синхронизировать backend-файлы и lockfile в `deadheat/phase-1-audit`.
+4. После этого переходить к реализации реальных API endpoints. Не подключать production Firebase, не создавать удалённую D1 и не deploy без отдельного решения владельца.
+
+В ходе этапа `main`, опубликованный сайт, production Firebase RTDB, её Rules и пользовательские данные не изменялись.
