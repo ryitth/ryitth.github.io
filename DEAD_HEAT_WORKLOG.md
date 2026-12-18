@@ -1098,3 +1098,16 @@ Implementation interpretation: an independent website checkout can be a separate
 Content requirement added: keep the ironic/warm Zombie voice; include the line «Зомби никогда тебе этого не скажет, но он тебя любит» and the Zombie pseudo-speech «арррр-хуарррр-ииии тк-ва» as a way of saying «Я тебя люблю». Allow new random syllable/sound combinations on repeat display while retaining recognizable Zombie phonetics and affectionate meaning. Treat the phrase bank/generator as content/UI work for a future implementation phase; no game source code changed.
 
 Safety/status: only documentation in branch deadheat/phase-1-audit was changed. No source index.html, Firebase Rules, live Firebase data, backup service, production website, payment provider, or main branch was modified. Current docs commit for payment checklist: 5187c05b1c5722db67b0a4282aaf24719d61f34f. Prior requirements update: 097ecfdabf6d4d60216f720841bc86a2df966940.
+
+
+### Website positioning: first doorway into the Dead Heat universe (2026-12-18)
+
+По уточнению владельца проекта, даже если первая версия сайта является только лендингом, он с самого начала должен создавать ощущение самостоятельной вселенной Dead Heat. Добавлен отдельный обязательный раздел 11 в DEAD_HEAT_REQUIREMENTS.md:
+- лендинг не должен быть безликой рекламной страницей/типовым магазином;
+- визуальный язык и тексты должны передавать характер игры до запуска;
+- использовать уже утверждённые элементы игры, юмор и образы, не объявляя новый неподтверждённый lore каноном;
+- можно использовать дозированные фрагменты мира, цитаты, заметки, сообщения персонажей и визуальные намёки;
+- сохранить ясную навигацию в игру и прозрачность коммерческих/юридических условий;
+- на первом этапе достаточно цельного атмосферного лендинга, портал и энциклопедия не обязательны.
+
+This captures a brand/worldbuilding requirement, not merely a marketing-site requirement. No code, production site, `main`, Firebase or user data was changed. Requirements update commit: 7f8442cba19ab57c54b477d06613989bf8090e12.
