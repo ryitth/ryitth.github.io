@@ -68,7 +68,7 @@ class D1SchemaSmokeTests(unittest.TestCase):
         }
         self.assertTrue(
             {"players", "identities", "player_profiles", "wallets", "wallet_ledger",
-             "operations", "matches", "bets", "match_settlements", "payments"}.issubset(names)
+             "operations", "matches", "bets", "match_settlements", "payments", "achievement_definitions", "player_achievement_progress",\n             "player_achievements", "trophy_definitions", "player_trophies"}.issubset(names)
         )
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
 
@@ -157,12 +157,13 @@ class D1SchemaSmokeTests(unittest.TestCase):
             )
 
 
+
     def test_achievement_unlock_is_unique_and_requires_definition(self):
         self.db.execute(
             "INSERT INTO achievement_definitions "
             "(achievement_id, category, title_key, description_key, criteria_json) "
             "VALUES ('first-finish', 'first_steps', 'ach.first.title', "
-            "'ach.first.description', '{\\"races\\":1}')"
+            "'ach.first.description', json_object('races', 1))"
         )
         self.add_operation("achievement-award-1")
         self.db.execute(
@@ -185,7 +186,7 @@ class D1SchemaSmokeTests(unittest.TestCase):
             "INSERT INTO trophy_definitions "
             "(trophy_id, category, rarity, title_key, description_key, criteria_json) "
             "VALUES ('season-cup', 'season', 'rare', 'trophy.season.title', "
-            "'trophy.season.description', '{\\"placement\\":[1]}')"
+            "'trophy.season.description', json_array(1))"
         )
         self.add_operation("trophy-award-s1")
         self.db.execute(
