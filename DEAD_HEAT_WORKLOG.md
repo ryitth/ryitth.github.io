@@ -1193,3 +1193,16 @@ This confirms the previous corrected grouping and shows exactly which inventory 
 Classification policy revised: treat the PC/WEB `Vovus/BOBBY` record (CURRENT #1, 2026-12-02, 19 races, 6 chat messages) as an unexplained independent browser record, NOT as evidence that the owner intentionally used Telegram BOBBY on PC. Treat the Telegram `Vovus-569--569/BOBBY` record (CURRENT #4) as the Telegram BOBBY record. Legacy `BOBBY` record(s) remain unassigned pending evidence; do not merge them into PC LOOK or Telegram BOBBY solely because zombie name matches. Shared human ownership of all play is user-confirmed; whether technical IDs represent one or two logical profiles remains to be mapped cautiously. The user's direct recollection takes precedence over speculative identity inference from shared names.
 
 No profile merge, deletion, or database edits. The next investigation should use historical source/commit timeline to understand how a PC/WEB record named BOBBY could be created (initial defaults, profile reset, zombie rename, testing) without assuming a cross-platform switch. Ask the user only if a concrete and narrowly framed question becomes necessary.
+
+
+### Historical code explains the PC `Vovus/BOBBY` record without cross-platform switching (2026-12-18)
+
+Inspected historical `index.html` commits from Dec 1–2:
+- Commit `8a616d997e5f1fc8c7ea7b32186d05de16f9c233` (2026-12-01 08:13:11 UTC) and subsequent commits `174a7c8...`, `5793d5...`, `be8ecc...` show `defSave()` defaulting every fresh profile to `zname:'BOBBY'`; the profile's public `name` initially defaults to empty. The page exposes an editable `inp-zname`, and its input handler updates `S.zname` and saves it. The same code creates a browser `pid` with a `u...` prefix, while `norm(d)` replaces it with `tg...` only when Telegram WebApp context is detected.
+- The current `Vovus/BOBBY` PC/WEB user record has `seen` 2026-12-02 13:26:43 UTC; that profile's chat messages begin 2026-12-01 13:56:00 UTC. This is after the code snapshot in which BOBBY is the default zombie name.
+
+This provides a concrete explanation consistent with the owner's recollection: `Vovus/BOBBY` can simply be an early PC/browser state whose zombie still had the default name BOBBY; the owner could later have changed the PC zombie name to LOOK and the display/login label to `vvv`. It does NOT require entering the Telegram profile on PC. Since the later PC/WEB `vvv/LOOK` has a different `u...` ID, this could reflect a separate browser storage instance/profile generation or another initialization, and cannot be proven from `/users` summary data alone.
+
+Working classification: do not classify CURRENT #1 `Vovus/BOBBY` as Telegram-origin. Place it tentatively on the PC/browser side as an early pre-LOOK or test/initial state, subject to future evidence. Keep it separate in technical data for now; no automatic merge. The owner's statement that he used only the PC LOOK profile and Telegram BOBBY profile remains the controlling user-level account map; their memories do not support intentional cross-platform switching.
+
+No application code was changed. Historical-source inspection only; production and restored database untouched.
