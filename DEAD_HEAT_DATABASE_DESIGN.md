@@ -240,3 +240,8 @@ Firebase Cloud Functions требуют плана Blaze с привязанны
 **Граница доказанного:** эта проверка подтверждает применение схемы в локальной D1/Miniflare, базовые foreign-key constraints, quick check и триггер обновления кошелька. Она пока не подтверждает полную корректность Worker API, D1 batch atomicity при реальных запросах, конкурентные списания, operationId idempotency, защиту от overspend в отдельном D1-тесте, запрет UPDATE/DELETE ledger, settlement/payment event idempotency, Workers authentication, Telegram/Firebase auth, Durable Objects или платежные webhooks.
 
 Для следующего шага необходимо воспроизвести на D1 отрицательные и повторные сценарии, затем реализовать и протестировать операции через Worker API. Не подключать production Firebase, не создавать удалённую D1 и не переключать опубликованную игру до отдельного решения владельца.
+
+
+### Дополнение к локальной D1-проверке: overspend guard
+
+После предыдущей попытки чрезмерного списания выполнен контрольный SELECT в Miniflare D1: `gold_balance=3800`, `revision=3`, `overspend_entries=0`. Повторный INSERT с `delta=-5000` при остатке 3800 завершился ожидаемой ошибкой триггера `insufficient_gold`. Таким образом, в изолированной локальной D1 подтверждено, что отрицательный остаток не допускается и неудачное списание не меняет ни баланс, ни ledger. Это прямой SQL-тест триггера, а не тест HTTP Worker API.
