@@ -1281,3 +1281,22 @@ Interpretation:
 3. CURRENT #3 PC/WEB `Vovus-569` carries a suffix matching CURRENT #4 Telegram ID tail; CURRENT #4 `Vovus-569--569` also carries the same final suffix matching its own tail. This is a strong name-generation/ID-tail correlation, but it does not demonstrate that the owner logged in to Telegram with the PC profile or intentionally switched platforms. Treat as unresolved technical overlap, potentially duplicate-name logic and/or name persistence across ID changes. Owner explicitly recalls with ~90% confidence that he never intentionally switched profiles/platforms; respect this in account-level mapping.
 
 No profile aliases are confirmed from suffixes alone. Keep two logical user personas as owner-confirmed (PC LOOK; Telegram BOBBY), while preserving unexplained technical records. Do not merge CURRENT #3 into Telegram BOBBY merely because of the suffix match; do not conclude cross-platform switching. No DB changes.
+
+
+### Owner permits a clean-slate DB design for this early-stage project (2026-12-18)
+
+Владелец отметил, что игра находится на очень ранней стадии, старые технические профили не обязательно ценны и их при необходимости можно удалить/создать заново; существующую БД допустимо изменить под реальные нужды проекта. Это принято как архитектурное предпочтение: не тратить неоправданно много времени на восстановление каждого legacy UID и не считать текущую RTDB структуру обязательной.
+
+Requirement `DEAD_HEAT_REQUIREMENTS.md` updated in section 12 and section 4 wording adjusted:
+- проектировать новую БД под утверждённые нужды, разрешён clean-slate для технических/тестовых записей;
+- перед любыми удалениями архивировать и проверять backup;
+- классифицировать данные per dataset: KEEP / ARCHIVE / DISCARD;
+- чётко разделять owner, playerId, login identities, characters/profiles and technical sessions;
+- не переносить автоматически все legacy IDs and historical chat/match records;
+- current architecture facts: localStorage `zomdash_v2` stores the main browser profile; Telegram CloudStorage stores its client save; RTDB `/users` currently stores leaderboard/presence metadata; `/matches` stores transient participant snapshots; `/chat` stores messages. Therefore, clearing `/users` alone does not reset or delete the actual local browser/Telegram game saves. This is the current observed client architecture, not a future schema recommendation.
+- do not reset/forfeit genuine paid purchases, refund/dispute obligations, or paid entitlements; preserve their ledger if any exist;
+- production deletion is NOT authorized by this preference alone; exact target and rollback plan require separate explicit approval.
+
+Change of work priority: stop deep per-ID forensics once enough is known to avoid unsafe data loss. Continue only checks that materially influence target data model or migration decisions. Next phase should design the new data model and authentication/identity-linking flow first, then test in isolated environment, while leaving main, production Firebase, rules and old backups untouched.
+
+No RTDB records were changed or deleted. No game code or production site was changed. Requirements commit: 040a1ccfed8e22c985b5ca1a9c4a9a7d639040c9.
