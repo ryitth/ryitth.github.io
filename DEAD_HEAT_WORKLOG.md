@@ -1116,3 +1116,31 @@ This captures a brand/worldbuilding requirement, not merely a marketing-site req
 ### Repeat local RTDB restore after emulator restart (2026-12-18)
 
 Пользователь подтвердил очередной повторный запуск восстановления после того, как эмулятор был остановлен/компьютер выключен. Сначала безопасный read-only запрос к 127.0.0.1:9000 завершился ошибкой соединения (эмулятор не был запущен); после запуска эмулятора чтение вернуло пустую базу, ожидаемо для нового ephemeral runtime. Затем пользователь повторно выполнил restore script с флагом `--confirm-local-emulator` для архива `E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz`. Результат: архив SHA-256 `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`; target `LOCAL emulator 127.0.0.1:9000 (demo-deadheat-restore)`; upload succeeded; read-back JSON exactly matched source; `RESTORE TEST PASSED`. This is another confirmed restore rehearsal, not a production restore and not evidence about live Firebase/Auth/Rules. Emulator should currently contain the restored snapshot. No production data was touched.
+
+
+### Full `/users` profile inventory from the restored 2026-12-17 RTDB snapshot (2026-12-18)
+
+Пользователь повторно восстановил архив в изолированный RTDB emulator; restore script вывел RESTORE TEST PASSED и verified read-back equality. Затем получена полная таблица 7 legacy IDs и 4 current-format IDs. Идентификаторы не выводились, только порядковые номера.
+
+Legacy IDs (all have 28-char anonymous-ID-like format, previously inventoried):
+- L#1: name `vvv`, zombie `LOOK`, seen 2026-12-13 13:26:56 UTC, races 43, wins 1, trophies 55, league 0, chat 9.
+- L#2: `vvv-Z73`, `LOOK`, 2026-12-15 13:38:35 UTC, races 54, wins 1, trophies 0, league 0, chat 0.
+- L#3: `vvv-Z73`, `LOOK`, 2026-12-15 13:40:49 UTC, races 54, wins 1, trophies 0, league 0, chat 0.
+- L#4: `Vovus-569-SG2`, `BOBBY`, 2026-12-15 18:51:38 UTC, races 61, wins 0, trophies 0, league 0, chat 0.
+- L#5: `vvv-Z73`, `LOOK`, 2026-12-15 18:52:18 UTC, races 54, wins 1, trophies 0, league 0, chat 0.
+- L#6: `Vovus-569-SG2`, `BOBBY`, 2026-12-15 19:32:08 UTC, races 61, wins 0, trophies 0, league 0, chat 0.
+- L#7: `vvv-Z73-MT2`, `LOOK`, 2026-12-16 08:42:36 UTC, races 56, wins 1, trophies 0, league 0, chat 0.
+
+Current-format IDs:
+- C#1 PC/WEB: `Vovus`, `BOBBY`, 2026-12-02 13:26:43 UTC, races 19, wins field missing, trophies 0, league 0, chat 0.
+- C#2 PC/WEB: `vvv`, `LOOK`, 2026-12-13 12:41:50 UTC, races 41, wins 1, trophies 65, league 0, chat 0.
+- C#3 PC/WEB: `Vovus-569`, `BOBBY`, 2026-12-15 16:30:17 UTC, races 60, wins 0, trophies 0, league 0, chat 0.
+- C#4 TELEGRAM: `Vovus-569--569`, `BOBBY`, 2026-12-16 09:16:08 UTC, races 63, wins 0, trophies 0, league 0, chat 0.
+
+Interpretation with user's direct confirmation (only one human/player, two intended logical profiles: PC profile zombie `look`, login `vvv`; Telegram profile zombie `bobby`, login not remembered):
+- `LOOK` group: 5 legacy records plus 1 U-format record. C#2 and L#1 are exact name+z matches (`vvv` / `LOOK`); C#2 is earlier by 45.1 min, has 2 fewer races, same wins, and 10 more trophies. This is a strong likely technical continuity candidate for the PC `look` profile. The other LOOK legacy records share the zombie name and evolving `vvv-Z73` labels; plausible further PC-profile sessions/UIDs, but not proven as one continuous local profile.
+- `BOBBY` group: 2 legacy records + C#1/C#3 PC/WEB + C#4 Telegram. The chronological naming/stats progression is suggestive (`Vovus` -> `Vovus-569` -> legacy `Vovus-569-SG2` -> Telegram `Vovus-569--569`), but presence of browser IDs and a Telegram ID means do not automatically equate all these records. Given the auth-enabled build removed Telegram ID normalization, a legacy Firebase UID can have originated in Telegram; ID prefix alone does not classify it. User's two-profile statement gives human-level context but exact technical aliasing remains unresolved.
+
+Note an inconsistency requiring verification: a prior sender-specific chat check reported 4 messages for the matching current U/TG profile (first 2026-12-01, last 2026-12-07), while the full inventory command reports 0 messages for all current-format profiles, including C#2. Do not rely on the earlier 4-message match until sender aggregation is rechecked. Snapshot currently contains 42 chat records total; this next check should group by sender without displaying raw IDs, map sender IDs to `/users` when possible, and show counts/time ranges only.
+
+No merges, deletions, edits to RTDB, production changes, or code changes were made. This inventory is a read-only observation of the restored archive.
