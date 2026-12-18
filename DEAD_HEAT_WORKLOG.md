@@ -1356,3 +1356,21 @@ Test log: 8 tests ran and passed:
 Test environment was GitHub-hosted Ubuntu runner using Python `sqlite3` (standard SQLite). This confirms SQL syntax and tested relational/trigger constraints in SQLite. It is not yet a Cloudflare D1 integration test and does not verify D1 `batch()` concurrency, Workers runtime, Durable Objects, Firebase ID token validation, Telegram initData verification or actual payment webhooks. These remain future integration tests.
 
 Commits: schema draft `cf86b4b5...`, foreign-key alignment `73d5d308...`, tests `0185699...`, non-deploying workflow `75efeac9...`, design test-result update `6b58f030...`. All updates are on `deadheat/phase-1-audit`. `main`, GitHub Pages production and live Firebase are untouched.
+
+
+### Требования к ачивкам и коллекции трофеев добавлены (2026-12-18)
+
+По просьбе владельца система достижений и трофеев закреплена как обязательная часть Dead Heat.
+
+Раздел 13 в `DEAD_HEAT_REQUIREMENTS.md` описывает:
+- разницу между ачивкой (выполненное условие/испытание) и трофеем (памятная награда в коллекции);
+- категории, редкость, секретные ачивки, отображение прогресса и необязательные награды;
+- серверную проверку условий, синхронизацию PC/Telegram и защиту от повторной выдачи;
+- сохранение сезонной истории трофеев;
+- стартовый список ачивок и примеры трофеев как предложения для совместного дизайна, не утверждённый окончательный список.
+
+В `DEAD_HEAT_DATABASE_DESIGN.md` и draft SQL добавлены отдельные таблицы:
+`achievement_definitions`, `player_achievement_progress`, `player_achievements`, `trophy_definitions`, `player_trophies`.
+Ачивки и трофеи связаны с серверными operations; уникальные ограничения блокируют повторную разблокировку и повторную выдачу одного и того же экземпляра награды. Один и тот же тип сезонного трофея разрешён в разных сезонах по разным award_key.
+
+Добавлены два SQLite smoke-теста: уникальность разблокировки ачивки и повторяемость трофея между сезонами с запретом дублирования одного события. После обновления схема всё ещё остаётся draft в ветке `deadheat/phase-1-audit`; production, main, опубликованная игра, Firebase и старые архивы не затрагивались. Следующий шаг — прогнать тесты и продолжить локальную D1/Workers проверку.
