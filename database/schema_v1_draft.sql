@@ -290,6 +290,33 @@ CREATE TABLE IF NOT EXISTS player_trophies (
 CREATE INDEX IF NOT EXISTS idx_player_trophies_player_time
   ON player_trophies(player_id, awarded_at);
 
+
+CREATE TRIGGER IF NOT EXISTS player_achievements_validate_operation
+BEFORE INSERT ON player_achievements
+BEGIN
+  SELECT CASE
+    WHEN NOT EXISTS (
+      SELECT 1 FROM operations
+      WHERE operation_id = NEW.completion_operation_id
+        AND player_id = NEW.player_id
+    )
+    THEN RAISE(ABORT, 'achievement_operation_owner_mismatch')
+  END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS player_trophies_validate_operation
+BEFORE INSERT ON player_trophies
+BEGIN
+  SELECT CASE
+    WHEN NOT EXISTS (
+      SELECT 1 FROM operations
+      WHERE operation_id = NEW.award_operation_id
+        AND player_id = NEW.player_id
+    )
+    THEN RAISE(ABORT, 'trophy_operation_owner_mismatch')
+  END;
+END;
+
 CREATE TABLE IF NOT EXISTS store_catalog (
   sku TEXT PRIMARY KEY,
   title TEXT NOT NULL,
