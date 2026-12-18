@@ -225,3 +225,18 @@ Firebase Cloud Functions требуют плана Blaze с привязанны
 Проверено на SQLite runner: создание core tables и проверка foreign keys; кредит/дебет через ledger и обновление wallet trigger; отказ списания сверх баланса без изменения остатка; запрет UPDATE/DELETE ledger; уникальность provider identity; ограничение одной identity на provider на player; один settlement на match; защита от повторной обработки payment event; однократная разблокировка ачивки; повторное получение типа сезонного трофея в разных сезонах при запрете дублирования одного конкретного награждения.
 
 Ограничение проверки: это smoke-test на стандартной SQLite через Python `sqlite3`. Он подтверждает синтаксис схемы и перечисленные ограничения SQLite, но ещё не подтверждает поведение Cloudflare D1 API, D1 `batch()` при конкурентных запросах, Workers runtime, Durable Objects, Firebase token verification или Telegram auth. Эти проверки остаются следующим этапом в локальном D1/Workers прототипе.
+
+
+## 12. Первая локальная проверка Cloudflare D1 (18.12.2026)
+
+Промежуточный результат локального прототипа на WSL2 / Ubuntu 24.04:
+- Worker-проект создан отдельно в `backend/`; локальный `cf dev` успешно ответил `Hello World!` на `http://localhost:5173/`.
+- Локальная D1 привязана к Worker с `dev.remote: false`; используется тестовый идентификатор `deadbeef-0000-4000-8000-000000000001`. Удалённая база не создавалась.
+- Draft SQL скопирован в `backend/migrations/0001_initial_schema.sql` и применён через `cf d1 migrations apply ... --local`.
+- В локальной D1 обнаружены все 28 прикладных таблиц; отдельно присутствует служебная `d1_migrations`.
+- `PRAGMA quick_check` вернул `ok`; `PRAGMA foreign_key_check` вернул пустой набор.
+- Прямым локальным SQL проверены два ledger entry: +5000 gold и -1200 gold. Триггер обновил `wallets`; отдельный запрос показал gold=3800, crystals=0, revision=3. Сумма gold в ledger равна 3800.
+
+**Граница доказанного:** эта проверка подтверждает применение схемы в локальной D1/Miniflare, базовые foreign-key constraints, quick check и триггер обновления кошелька. Она пока не подтверждает полную корректность Worker API, D1 batch atomicity при реальных запросах, конкурентные списания, operationId idempotency, защиту от overspend в отдельном D1-тесте, запрет UPDATE/DELETE ledger, settlement/payment event idempotency, Workers authentication, Telegram/Firebase auth, Durable Objects или платежные webhooks.
+
+Для следующего шага необходимо воспроизвести на D1 отрицательные и повторные сценарии, затем реализовать и протестировать операции через Worker API. Не подключать production Firebase, не создавать удалённую D1 и не переключать опубликованную игру до отдельного решения владельца.
