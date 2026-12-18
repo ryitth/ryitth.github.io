@@ -1300,3 +1300,40 @@ Requirement `DEAD_HEAT_REQUIREMENTS.md` updated in section 12 and section 4 word
 Change of work priority: stop deep per-ID forensics once enough is known to avoid unsafe data loss. Continue only checks that materially influence target data model or migration decisions. Next phase should design the new data model and authentication/identity-linking flow first, then test in isolated environment, while leaving main, production Firebase, rules and old backups untouched.
 
 No RTDB records were changed or deleted. No game code or production site was changed. Requirements commit: 040a1ccfed8e22c985b5ca1a9c4a9a7d639040c9.
+
+
+### Target database/backend architecture drafted (2026-12-18)
+
+Created `DEAD_HEAT_DATABASE_DESIGN.md` (commit `9bd6839f5f36a7cf0e246eddb3f0cafb0898b2df`) and `database/schema_v1_draft.sql` (initial commit `cf86b4b5b1e9420aa702098d292d6257e736b843`, D1 foreign-key alignment follow-up `73d5d3084e531348a3cc57ed7732cc33278226f0`). Both live only in `deadheat/phase-1-audit`; neither is deployed.
+
+Provisional prototype architecture recommendation: Cloudflare Workers API + D1 relational database + Durable Objects with SQLite for real-time match rooms/WebSockets. Firebase Authentication (non-phone methods) considered as a separate web identity provider; Telegram Mini App identity validated server-side from signed `initData`. No Firebase Cloud Functions, existing production RTDB, payment provider, or deployed app changes are included in this design.
+
+Official limits verified 2026-12-18:
+- Workers Free: 100,000 requests/day, 10 ms CPU/request, 128 MB memory. Static asset requests are free/unlimited; Worker invocations are metered against request quota.
+- D1 Free: 5 million rows read/day, 100,000 rows written/day, 5 GB storage/account, 10 databases/account; each free DB up to 500 MB and 7-day Time Travel. D1 `batch()` performs ordered statements in one SQLite transaction with all-or-nothing commit; note that a conditional UPDATE affecting zero rows does not itself fail the batch, so operations must check results/guard statements carefully. Each D1 DB is single-threaded; concurrency must be load-tested.
+- Durable Objects Free (SQLite backend): 100,000 requests/day, 13,000 GB-s/day; incoming WebSocket message billing is reduced by the documented 20:1 ratio. Free quota exhaustion causes further operations of that type to fail.
+- Firebase Auth: most auth methods are free; Cloud Functions require Blaze billing account. Do not rely on Functions for backend in this candidate architecture.
+- Supabase Free: 500 MB DB, 5 GB egress, 50k MAU, pauses after one week of inactivity; Pro currently starts at $25/month with daily backups retained 7 days.
+
+Architecture decisions captured:
+- Generate own server-side UUID `playerId`; separate player identity from Firebase UID, Telegram user ID, public display name, and Zombie name.
+- `identities` table has unique provider+subject; use a one-time hashed, short-lived, target-platform link code to attach second identity. Identity already linked elsewhere blocks auto-merge.
+- One main shared player profile initially (not one per platform); old LOOK/BOBBY saves remain an explicit later keep/archive/discard decision.
+- Tables drafted for players, identities, profiles, progress, wallets, immutable wallet ledger, operations/idempotency, catalog, inventory, mutations, achievements, matches, participants, bets, single settlement per match, payments/events/grants, chat and audit.
+- All critical writes through Worker API; ledger and wallet changes atomic; each operation has unique operationId; payment external transaction and provider event IDs unique; client never controls prices, balances, outcomes, or payouts.
+- Matchmaking/realtime is handled by Durable Objects; persistent results, wallet ledger and settlement live in D1. Existing client-side `settle()` is not trusted as payout authority; server simulation/replay validation is a separate required engineering task.
+- Website web checkout and Telegram Stars remain separate payment rails; only successful verified web webhook / Telegram successful_payment grants products into same player account.
+
+Validation status: design and draft SQL are committed, but schema has NOT yet been executed against local D1/SQLite or integration-tested. The local production data, RTDB Rules, backup service, site, main branch and live players are untouched. Next step should be a local schema smoke-test plus atomicity/idempotency tests before any database provisioning. No provider account has been created and no spending/billing was enabled.
+
+Official docs consulted:
+- https://developers.cloudflare.com/workers/platform/limits/
+- https://developers.cloudflare.com/d1/platform/pricing/
+- https://developers.cloudflare.com/d1/platform/limits/
+- https://developers.cloudflare.com/d1/worker-api/d1-database/
+- https://developers.cloudflare.com/durable-objects/platform/pricing/
+- https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
+- https://firebase.google.com/docs/projects/billing/firebase-pricing-plans
+- https://firebase.google.com/docs/functions/quotas
+- https://core.telegram.org/bots/webapps
+- https://supabase.com/pricing
