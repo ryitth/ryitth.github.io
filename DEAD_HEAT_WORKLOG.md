@@ -1261,3 +1261,23 @@ Updated working interpretation:
 - PC/WEB C#3 `Vovus-569` does not match its current ID tail. This may indicate its label arose under a different PID or was manually entered; do not infer platform switching.
 
 No merges or deletions. No DB mutation. Worklog records match evidence separately from nonmatch uncertainty.
+
+
+### Cross-record ID-tail matches for generated display-name suffixes (2026-12-18)
+
+User ran the cross-record suffix matcher. Output:
+- LEGACY #2 `vvv-Z73` -> suffix `Z73` matches technical ID tail of LEGACY #2 (self).
+- LEGACY #3 `vvv-Z73` -> suffix `Z73` matches LEGACY #2.
+- LEGACY #5 `vvv-Z73` -> suffix `Z73` matches LEGACY #2.
+- LEGACY #4 `Vovus-569-SG2` -> suffix `SG2` matches LEGACY #4 (self).
+- LEGACY #6 `Vovus-569-SG2` -> suffix `SG2` matches LEGACY #4.
+- LEGACY #7 `vvv-Z73-MT2` -> suffix `MT2` matches LEGACY #7 (self).
+- CURRENT #3 `Vovus-569` -> suffix `569` matches CURRENT #4 (Telegram).
+- CURRENT #4 `Vovus-569--569` -> final suffix `569` matches CURRENT #4 (self).
+
+Interpretation:
+1. The repeated legacy names `vvv-Z73` on L#3/L#5 carry the suffix that was generated for L#2, and repeated `Vovus-569-SG2` on L#6 carries the suffix generated for L#4. This strongly suggests display names persisted/reused across later anonymous UID changes, rather than each suffix being newly generated from each later technical ID. That aligns with Auth-enabled code preserving the existing profile and assigning a new Auth UID at startup when a saved refresh token is unavailable/invalid.
+2. L#7 has its own `MT2` tail match, so it likely represents a separately generated duplicate-name suffix under its own Auth UID.
+3. CURRENT #3 PC/WEB `Vovus-569` carries a suffix matching CURRENT #4 Telegram ID tail; CURRENT #4 `Vovus-569--569` also carries the same final suffix matching its own tail. This is a strong name-generation/ID-tail correlation, but it does not demonstrate that the owner logged in to Telegram with the PC profile or intentionally switched platforms. Treat as unresolved technical overlap, potentially duplicate-name logic and/or name persistence across ID changes. Owner explicitly recalls with ~90% confidence that he never intentionally switched profiles/platforms; respect this in account-level mapping.
+
+No profile aliases are confirmed from suffixes alone. Keep two logical user personas as owner-confirmed (PC LOOK; Telegram BOBBY), while preserving unexplained technical records. Do not merge CURRENT #3 into Telegram BOBBY merely because of the suffix match; do not conclude cross-platform switching. No DB changes.
