@@ -1206,3 +1206,28 @@ This provides a concrete explanation consistent with the owner's recollection: `
 Working classification: do not classify CURRENT #1 `Vovus/BOBBY` as Telegram-origin. Place it tentatively on the PC/browser side as an early pre-LOOK or test/initial state, subject to future evidence. Keep it separate in technical data for now; no automatic merge. The owner's statement that he used only the PC LOOK profile and Telegram BOBBY profile remains the controlling user-level account map; their memories do not support intentional cross-platform switching.
 
 No application code was changed. Historical-source inspection only; production and restored database untouched.
+
+
+### Auth UID generation explains the cluster of anonymous IDs during the Dec 13 / Dec 15 experiments (2026-12-18)
+
+Inspected the full Auth implementation in `index.html` at commit `6dbb2ba2...` (Dec 15 13:37:50 UTC). It:
+- reads `deadheat_firebase_anon_v1` from localStorage;
+- if a saved refresh token exists, tries to refresh it;
+- if no saved token or refresh fails, creates a new Firebase Anonymous Auth account via `accounts:signUp`;
+- persists `{refreshToken, uid}` in localStorage;
+- later assigns `S.pid=await DH_AUTH.ready` and saves the profile.
+Thus multiple 28-char alphanumeric legacy IDs are technically consistent with separate browser/WebView storage contexts or re-authentication after a missing/invalid refresh token; they do not imply extra human players or intentional cross-platform switching. The code cannot show which of these conditions occurred for each specific ID.
+
+The Auth-enabled source was reintroduced at commit `6dbb2ba2...` on Dec 15 13:37:50 UTC. In the restored snapshot:
+- L#2 LOOK last-seen 13:38:35 (45 seconds later).
+- L#3 LOOK last-seen 13:40:49 (2m59 later).
+Auth removal commit `bbffe32...` was at Dec 15 18:51:49 UTC. The snapshot shows L#4 BOBBY last-seen 18:51:38 (11 sec before removal), L#5 LOOK 18:52:18 (29 sec after), L#6 BOBBY 19:32:08, and L#7 LOOK on Dec 16 08:42:36. These later heartbeats are plausible from already-open pages continuing to run the loaded Auth-enabled JavaScript after the repository source changed; a deployment does not retroactively replace JS in a page already loaded. This is a plausible explanation, not exact proof of runtime deployment time.
+
+Historical Auth code also contains duplicate-name handling in `A.enter()`: when `NET.on` and another user already has the same `S.name`, the client changes it to `S.name.slice(0,10)+'-'+S.pid.slice(-3).toUpperCase()`. Therefore suffixes such as `...-MT2` and `...-SG2` may be generated from the technical ID's last three characters after a name collision. Must verify these suffixes against the anonymized key tails before treating the suffix as proof of that mechanism.
+
+Provisional mapping now strongly supported by owner testimony and the zombie-name labels:
+- LOOK legacy cluster (L#1, #2, #3, #5, #7) belongs on the PC/LOOK side as technical records from identity experiments/contexts; no evidence of intentional cross-platform switching.
+- BOBBY legacy cluster (L#4, #6) belongs on the Telegram/BOBBY side as likely Auth-era technical IDs; keep separate from the stable Telegram `tg...` record until proven aliasing.
+- CURRENT #1 and CURRENT #3 are PC/WEB BOBBY snapshots; the original code defaults every fresh profile to zombie name BOBBY, so these may be early/stale browser states or profile copies, not evidence that user launched Telegram profile on PC. The owner states he did not intentionally switch the two profiles.
+
+No profile aliases are confirmed, no merge recommendation, and no DB changes. Next narrow read-only check: see whether technical ID tails (not IDs themselves) match suffixes `SG2` / `MT2` and other profile labels; output only record ordinal and MATCH/NO MATCH.
