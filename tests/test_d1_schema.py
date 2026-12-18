@@ -157,5 +157,62 @@ class D1SchemaSmokeTests(unittest.TestCase):
             )
 
 
+    def test_achievement_unlock_is_unique_and_requires_definition(self):
+        self.db.execute(
+            "INSERT INTO achievement_definitions "
+            "(achievement_id, category, title_key, description_key, criteria_json) "
+            "VALUES ('first-finish', 'first_steps', 'ach.first.title', "
+            "'ach.first.description', '{\\"races\\":1}')"
+        )
+        self.add_operation("achievement-award-1")
+        self.db.execute(
+            "INSERT INTO player_achievements "
+            "(player_id, achievement_id, achieved_at, definition_version, "
+            "completion_operation_id) VALUES ('player-1', 'first-finish', 10, 1, "
+            "'achievement-award-1')"
+        )
+        self.add_operation("achievement-award-2")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO player_achievements "
+                "(player_id, achievement_id, achieved_at, definition_version, "
+                "completion_operation_id) VALUES ('player-1', 'first-finish', 11, 1, "
+                "'achievement-award-2')"
+            )
+
+    def test_trophy_can_repeat_across_seasons_but_not_for_same_award(self):
+        self.db.execute(
+            "INSERT INTO trophy_definitions "
+            "(trophy_id, category, rarity, title_key, description_key, criteria_json) "
+            "VALUES ('season-cup', 'season', 'rare', 'trophy.season.title', "
+            "'trophy.season.description', '{\\"placement\\":[1]}')"
+        )
+        self.add_operation("trophy-award-s1")
+        self.db.execute(
+            "INSERT INTO player_trophies "
+            "(trophy_instance_id, player_id, trophy_id, award_key, source_type, "
+            "source_id, placement, award_operation_id, awarded_at) "
+            "VALUES ('trophy-1', 'player-1', 'season-cup', 'season-1:championship', "
+            "'season', 'season-1', 1, 'trophy-award-s1', 20)"
+        )
+        self.add_operation("trophy-award-s2")
+        self.db.execute(
+            "INSERT INTO player_trophies "
+            "(trophy_instance_id, player_id, trophy_id, award_key, source_type, "
+            "source_id, placement, award_operation_id, awarded_at) "
+            "VALUES ('trophy-2', 'player-1', 'season-cup', 'season-2:championship', "
+            "'season', 'season-2', 1, 'trophy-award-s2', 30)"
+        )
+        self.add_operation("trophy-award-s1-duplicate")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO player_trophies "
+                "(trophy_instance_id, player_id, trophy_id, award_key, source_type, "
+                "source_id, placement, award_operation_id, awarded_at) "
+                "VALUES ('trophy-3', 'player-1', 'season-cup', 'season-1:championship', "
+                "'season', 'season-1', 1, 'trophy-award-s1-duplicate', 31)"
+            )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
