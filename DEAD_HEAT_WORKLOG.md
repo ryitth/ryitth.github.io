@@ -1489,3 +1489,10 @@ Cloudflare D1 / Miniflare отклонила INSERT с сообщением:
 `wallet_ledger_is_immutable: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_TRIGGER)`.
 
 Итог: триггер `wallet_ledger_no_delete` реально блокирует DELETE финансовой записи на уровне локальной D1. Вместе с ранее проверенным UPDATE это подтверждает срабатывание обоих триггеров неизменяемости. Контрольное чтение наличия исходной записи после отказа DELETE ещё предстоит выполнить. Проверялись прямые SQL-запросы к локальной D1, не Worker API.
+
+
+Итоговая контрольная проверка после отклонённых UPDATE и DELETE выполнена отдельным SELECT по кошельку тестового игрока. В журнале по-прежнему присутствуют обе исходные записи:
+- `dh-ledger-credit-001`: `gold +5000`, reason `local_test_credit`;
+- `dh-ledger-debit-001`: `gold -1200`, reason `local_test_debit`.
+
+Запись credit не была изменена и не удалена. Тесты UPDATE/DELETE guards для локальной D1 **пройдены полностью**. Ранее подтверждённый баланс — 3800 gold, revision=3. Все проверки проведены прямыми SQL-запросами в Miniflare D1; Worker API ещё не задействован.
