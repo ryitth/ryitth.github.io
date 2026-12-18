@@ -68,7 +68,8 @@ class D1SchemaSmokeTests(unittest.TestCase):
         }
         self.assertTrue(
             {"players", "identities", "player_profiles", "wallets", "wallet_ledger",
-             "operations", "matches", "bets", "match_settlements", "payments", "achievement_definitions", "player_achievement_progress",\n             "player_achievements", "trophy_definitions", "player_trophies"}.issubset(names)
+             "operations", "matches", "bets", "match_settlements", "payments", "achievement_definitions", "player_achievement_progress",
+             "player_achievements", "trophy_definitions", "player_trophies"}.issubset(names)
         )
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
 
