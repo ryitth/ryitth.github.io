@@ -1337,3 +1337,22 @@ Official docs consulted:
 - https://firebase.google.com/docs/functions/quotas
 - https://core.telegram.org/bots/webapps
 - https://supabase.com/pricing
+
+
+### Automated schema smoke tests: 8/8 passed (2026-12-18)
+
+Added `tests/test_d1_schema.py` and `.github/workflows/test-d1-schema.yml` in the work branch. Workflow was triggered on push to `deadheat/phase-1-audit` only; no deploy/publish action. GitHub Actions run `50277288293` completed successfully (run URL https://github.com/ryitth/ryitth.github.io/actions/runs/50277288293).
+
+Test log: 8 tests ran and passed:
+1. core tables exist and foreign_key_check is clean;
+2. wallet ledger credit/debit updates the cached wallet balance;
+3. overspending is rejected and balance remains unchanged;
+4. wallet ledger cannot be updated/deleted;
+5. same provider subject cannot belong to two players;
+6. second identity from the same provider is blocked for one player;
+7. a match can have only one settlement;
+8. a payment event cannot be processed twice.
+
+Test environment was GitHub-hosted Ubuntu runner using Python `sqlite3` (standard SQLite). This confirms SQL syntax and tested relational/trigger constraints in SQLite. It is not yet a Cloudflare D1 integration test and does not verify D1 `batch()` concurrency, Workers runtime, Durable Objects, Firebase ID token validation, Telegram initData verification or actual payment webhooks. These remain future integration tests.
+
+Commits: schema draft `cf86b4b5...`, foreign-key alignment `73d5d308...`, tests `0185699...`, non-deploying workflow `75efeac9...`, design test-result update `6b58f030...`. All updates are on `deadheat/phase-1-audit`. `main`, GitHub Pages production and live Firebase are untouched.
