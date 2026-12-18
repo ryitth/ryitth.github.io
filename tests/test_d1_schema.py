@@ -1,0 +1,161 @@
+from pathlib import Path
+import sqlite3
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA_PATH = ROOT / "database" / "schema_v1_draft.sql"
+
+
+class D1SchemaSmokeTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.execute("PRAGMA foreign_keys = ON")
+        self.db.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        self.add_player("player-1")
+
+    def tearDown(self):
+        self.db.close()
+
+    def add_player(self, player_id):
+        self.db.execute(
+            "INSERT INTO players (player_id, created_at, updated_at) VALUES (?, ?, ?)",
+            (player_id, 1, 1),
+        )
+        self.db.execute(
+            "INSERT INTO wallets (player_id, updated_at) VALUES (?, ?)",
+            (player_id, 1),
+        )
+        self.db.execute(
+            "INSERT INTO player_profiles (player_id, display_name, zombie_name, updated_at) "
+            "VALUES (?, ?, ?, ?)",
+            (player_id, "Racer", "BOBBY", 1),
+        )
+        self.db.execute(
+            "INSERT INTO player_progress (player_id, updated_at) VALUES (?, ?)",
+            (player_id, 1),
+        )
+
+    def add_operation(self, operation_id, player_id="player-1"):
+        self.db.execute(
+            "INSERT INTO operations "
+            "(operation_id, player_id, operation_type, request_hash, status, created_at) "
+            "VALUES (?, ?, ?, ?, 'completed', ?)",
+            (operation_id, player_id, "test", "hash-" + operation_id, 2),
+        )
+
+    def add_ledger_entry(self, ledger_id, operation_id, delta, currency="gold", player_id="player-1"):
+        self.db.execute(
+            "INSERT INTO wallet_ledger "
+            "(ledger_id, operation_id, entry_index, player_id, currency, delta, reason, created_at) "
+            "VALUES (?, ?, 0, ?, ?, ?, 'test', 3)",
+            (ledger_id, operation_id, player_id, currency, delta),
+        )
+
+    def wallet(self, column="gold_balance"):
+        row = self.db.execute(
+            "SELECT " + column + " FROM wallets WHERE player_id = ?",
+            ("player-1",),
+        ).fetchone()
+        return row[0]
+
+    def test_schema_creates_all_core_tables(self):
+        names = {
+            row[0]
+            for row in self.db.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        self.assertTrue(
+            {"players", "identities", "player_profiles", "wallets", "wallet_ledger",
+             "operations", "matches", "bets", "match_settlements", "payments"}.issubset(names)
+        )
+        self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+    def test_ledger_updates_wallet_balance(self):
+        self.add_operation("credit-1")
+        self.add_ledger_entry("ledger-1", "credit-1", 500)
+        self.add_operation("debit-1")
+        self.add_ledger_entry("ledger-2", "debit-1", -150)
+        self.assertEqual(self.wallet(), 350)
+
+    def test_negative_balance_is_rejected_without_changing_wallet(self):
+        self.add_operation("credit-2")
+        self.add_ledger_entry("ledger-3", "credit-2", 40)
+        self.add_operation("overspend")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.add_ledger_entry("ledger-4", "overspend", -41)
+        self.assertEqual(self.wallet(), 40)
+
+    def test_wallet_ledger_is_immutable(self):
+        self.add_operation("credit-3")
+        self.add_ledger_entry("ledger-5", "credit-3", 10)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE wallet_ledger SET delta = 999 WHERE ledger_id = 'ledger-5'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("DELETE FROM wallet_ledger WHERE ledger_id = 'ledger-5'")
+        self.assertEqual(self.wallet(), 10)
+
+    def test_identity_subject_cannot_belong_to_two_players(self):
+        self.add_player("player-2")
+        self.db.execute(
+            "INSERT INTO identities "
+            "(identity_id, player_id, provider, provider_subject, linked_at) "
+            "VALUES ('identity-1', 'player-1', 'telegram', 'telegram-123', 1)"
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO identities "
+                "(identity_id, player_id, provider, provider_subject, linked_at) "
+                "VALUES ('identity-2', 'player-2', 'telegram', 'telegram-123', 2)"
+            )
+
+    def test_second_identity_from_same_provider_is_blocked(self):
+        self.db.execute(
+            "INSERT INTO identities "
+            "(identity_id, player_id, provider, provider_subject, linked_at) "
+            "VALUES ('identity-3', 'player-1', 'firebase', 'firebase-uid-1', 1)"
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO identities "
+                "(identity_id, player_id, provider, provider_subject, linked_at) "
+                "VALUES ('identity-4', 'player-1', 'firebase', 'firebase-uid-2', 2)"
+            )
+
+    def test_match_can_have_only_one_settlement(self):
+        self.db.execute(
+            "INSERT INTO matches "
+            "(match_id, state, rules_version, seed, created_at, updated_at) "
+            "VALUES ('match-1', 'finished', 'v1', 'seed-1', 1, 2)"
+        )
+        self.add_operation("settle-1")
+        self.db.execute(
+            "INSERT INTO match_settlements "
+            "(match_id, operation_id, rules_version, final_result_json, result_hash, settled_at) "
+            "VALUES ('match-1', 'settle-1', 'v1', '{\"winner\":\"player-1\"}', 'hash-1', 3)"
+        )
+        self.add_operation("settle-2")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO match_settlements "
+                "(match_id, operation_id, rules_version, final_result_json, result_hash, settled_at) "
+                "VALUES ('match-1', 'settle-2', 'v1', '{\"winner\":\"player-1\"}', 'hash-1', 4)"
+            )
+
+    def test_payment_event_cannot_be_processed_twice(self):
+        self.db.execute(
+            "INSERT INTO payment_events "
+            "(payment_event_id, provider, external_event_id, payload_hash, received_at) "
+            "VALUES ('event-1', 'telegram-stars', 'charge-1', 'payload-hash', 1)"
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO payment_events "
+                "(payment_event_id, provider, external_event_id, payload_hash, received_at) "
+                "VALUES ('event-2', 'telegram-stars', 'charge-1', 'payload-hash', 2)"
+            )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
