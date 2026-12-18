@@ -1182,3 +1182,14 @@ Interpretation: the LOOK chat sequence reinforces a likely transition from regul
 - Sender #7 → LEGACY #5, `vvv-Z73/LOOK`, 1 message.
 
 This confirms the previous corrected grouping and shows exactly which inventory rows authored chat. Aggregate: LOOK 26 messages across current #2 and legacy #1/#2/#5; BOBBY 16 messages across current #1/#4 and legacy #4. The three remaining inventory records with no chat sender in this snapshot: legacy #3, legacy #6, legacy #7, and current #3 (zero chat senders). This means no-chat does not imply unused: all have heartbeat records and game counters. The inventory order is based on `seen` at the time of this restored snapshot; refer to row numbers only within this snapshot, not as stable identifiers. No merges or data modifications.
+
+
+### Owner confirmation: no intentional cross-platform profile switching (2026-12-18)
+
+Пользователь не помнит, чтобы запускал PC-профиль под Telegram или Telegram-профиль на PC; оценивает уверенность примерно в 90%, что никогда намеренно не менял платформы входа и не пытался войти одним профилем на другой платформе. При дальнейшей инвентаризации учитывать его прямое свидетельство:
+- logical PC profile: LOOK (`vvv`);
+- logical Telegram profile: BOBBY (login unknown).
+
+Classification policy revised: treat the PC/WEB `Vovus/BOBBY` record (CURRENT #1, 2026-12-02, 19 races, 6 chat messages) as an unexplained independent browser record, NOT as evidence that the owner intentionally used Telegram BOBBY on PC. Treat the Telegram `Vovus-569--569/BOBBY` record (CURRENT #4) as the Telegram BOBBY record. Legacy `BOBBY` record(s) remain unassigned pending evidence; do not merge them into PC LOOK or Telegram BOBBY solely because zombie name matches. Shared human ownership of all play is user-confirmed; whether technical IDs represent one or two logical profiles remains to be mapped cautiously. The user's direct recollection takes precedence over speculative identity inference from shared names.
+
+No profile merge, deletion, or database edits. The next investigation should use historical source/commit timeline to understand how a PC/WEB record named BOBBY could be created (initial defaults, profile reset, zombie rename, testing) without assuming a cross-platform switch. Ask the user only if a concrete and narrowly framed question becomes necessary.
