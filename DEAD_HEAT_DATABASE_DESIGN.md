@@ -220,8 +220,8 @@ Firebase Cloud Functions требуют плана Blaze с привязанны
 
 ## 11. Результат первой автоматической проверки схемы
 
-Для `database/schema_v1_draft.sql` добавлены `tests/test_d1_schema.py` и workflow `.github/workflows/test-d1-schema.yml`. GitHub Actions run `50277288293` завершился успешно (18.12.2026): **8 тестов прошли**.
+Для `database/schema_v1_draft.sql` добавлены `tests/test_d1_schema.py` и workflow `.github/workflows/test-d1-schema.yml`. GitHub Actions run `50277288293` завершился успешно (18.12.2026): первоначально **8 тестов прошли**. После добавления ачивок и трофеев расширенный run `50295525299` также завершился успешно: **10 тестов прошли**.
 
-Проверено на SQLite runner: создание core tables и проверка foreign keys; кредит/дебет через ledger и обновление wallet trigger; отказ списания сверх баланса без изменения остатка; запрет UPDATE/DELETE ledger; уникальность provider identity; ограничение одной identity на provider на player; один settlement на match; защита от повторной обработки payment event.
+Проверено на SQLite runner: создание core tables и проверка foreign keys; кредит/дебет через ledger и обновление wallet trigger; отказ списания сверх баланса без изменения остатка; запрет UPDATE/DELETE ledger; уникальность provider identity; ограничение одной identity на provider на player; один settlement на match; защита от повторной обработки payment event; однократная разблокировка ачивки; повторное получение типа сезонного трофея в разных сезонах при запрете дублирования одного конкретного награждения.
 
 Ограничение проверки: это smoke-test на стандартной SQLite через Python `sqlite3`. Он подтверждает синтаксис схемы и перечисленные ограничения SQLite, но ещё не подтверждает поведение Cloudflare D1 API, D1 `batch()` при конкурентных запросах, Workers runtime, Durable Objects, Firebase token verification или Telegram auth. Эти проверки остаются следующим этапом в локальном D1/Workers прототипе.
