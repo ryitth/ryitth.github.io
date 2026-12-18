@@ -1,0 +1,23 @@
+name: Dead Heat D1 schema smoke tests
+
+on:
+  push:
+    branches:
+      - deadheat/phase-1-audit
+    paths:
+      - database/**
+      - tests/**
+      - .github/workflows/test-d1-schema.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema-smoke-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Run SQLite schema smoke tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
