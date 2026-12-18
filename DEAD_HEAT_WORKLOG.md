@@ -1384,3 +1384,31 @@ Commits: schema draft `cf86b4b5...`, foreign-key alignment `73d5d308...`, tests 
 
 
 CI follow-up: второй запуск выявил ещё один форматный дефект в перечне таблиц smoke-теста: литеральный `\\n` попал в исходник вместо фактического переноса строки. Исправлен исходник теста; SQL и правила награждения не изменялись. Требуется подтвердить следующий CI run.
+
+
+### Расширенная проверка схемы: 10/10 тестов пройдены (2026-12-18)
+
+GitHub Actions run `50295525299` завершился успешно:
+https://github.com/ryitth/ryitth.github.io/actions/runs/50295525299
+
+Всего 10 тестов прошли. К прежним 8 проверкам добавлены:
+9. одна ачивка не может быть повторно разблокирована тем же playerId;
+10. один тип сезонного трофея может быть выдан в разные сезоны, но один и тот же award_key нельзя выдать повторно.
+
+В схеме также есть триггеры проверки, что операция разблокировки/выдачи принадлежит тому же playerId, которому записывается награда. Текущие 10 тестов проверяют SQLite schema smoke behavior, но не полноценное выполнение в Cloudflare D1/Workers. Никаких production-ресурсов не создавали.
+
+### Актуализация локальной среды Cloudflare (2026-12-18)
+
+Перед следующим локальным этапом проверена документация Cloudflare: локальный D1 создаётся/используется инструментами разработки отдельно; `--local` направляет SQL и миграции в локальное состояние, а локальные изменения не воздействуют на production. Для новых Cloudflare-проектов Cloudflare теперь рекомендует CLI `cf` 1.0; Wrangler остаётся поддержанным для существующих Wrangler-проектов.
+
+Важное ограничение компьютера владельца: актуальная карточка Wrangler указывает Windows 11, а не Windows 10, как поддерживаемую Windows-среду для Wrangler/workerd. Поэтому не следует сразу устанавливать текущий Wrangler нативно в Windows 10. Для локального runtime первым кандидатом будет WSL 2 + Ubuntu, если версия/сборка Windows подходит; иначе использовать изолированный Linux runner/CI для проверки и не заставлять владельца менять рабочую систему. Проверка WSL/сборки Windows нужна перед следующим локальным шагом.
+
+Источники:
+- https://developers.cloudflare.com/d1/best-practices/local-development/
+- https://developers.cloudflare.com/workers/local-development/local-data/
+- https://developers.cloudflare.com/cf/
+- https://www.npmjs.com/package/wrangler
+- https://learn.microsoft.com/windows/wsl/install
+- https://learn.microsoft.com/windows/wsl/install-manual
+
+Все изменения находятся только в `deadheat/phase-1-audit`. `main`, опубликованный сайт, текущая Firebase RTDB, её Rules и архивы не затрагивались.
