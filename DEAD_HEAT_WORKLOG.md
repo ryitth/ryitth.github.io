@@ -1144,3 +1144,27 @@ Interpretation with user's direct confirmation (only one human/player, two inten
 Note an inconsistency requiring verification: a prior sender-specific chat check reported 4 messages for the matching current U/TG profile (first 2026-12-01, last 2026-12-07), while the full inventory command reports 0 messages for all current-format profiles, including C#2. Do not rely on the earlier 4-message match until sender aggregation is rechecked. Snapshot currently contains 42 chat records total; this next check should group by sender without displaying raw IDs, map sender IDs to `/users` when possible, and show counts/time ranges only.
 
 No merges, deletions, edits to RTDB, production changes, or code changes were made. This inventory is a read-only observation of the restored archive.
+
+
+### Corrected chat sender attribution: all 42 messages mapped to 7 user records (2026-12-18)
+
+Пользователь запустил исправленную PowerShell-команду с переменными `userMap`, `chatRecords`, `groups`, `senderKey`, `profileRecord`, избегая регистрационных коллизий. Итог: 42 сообщения; 7 уникальных отправителей; все 7 ключей отправителей найдены в `/users` (ни одного `NO MATCH IN USERS`). Группы:
+
+LOOK:
+- PC/WEB `vvv/LOOK`: 4 messages, 2026-12-01 13:55:06 — 2026-12-07 18:39:05 UTC.
+- legacy `vvv/LOOK`: 9 messages, 2026-12-13 13:08:30 — 13:10:00 UTC.
+- legacy `vvv-Z73/LOOK`: 12 messages, 2026-12-13 13:27:51 — 2026-12-15 07:54:38 UTC.
+- another distinct legacy record also displayed `vvv-Z73/LOOK`: 1 message, 2026-12-15 18:46:40 UTC.
+Total LOOK-related messages: 26.
+
+BOBBY:
+- PC/WEB `Vovus/BOBBY`: 6 messages, 2026-12-01 13:56:00 — 2026-12-02 11:15:24 UTC.
+- Telegram `Vovus-569--569/BOBBY`: 6 messages, 2026-12-07 18:39:09 — 2026-12-15 07:54:01 UTC.
+- legacy `Vovus-569-SG2/BOBBY`: 4 messages, 2026-12-15 18:46:30 — 18:46:45 UTC.
+Total BOBBY-related messages: 16.
+
+Totals check: 26+16=42; sender counts 4+9+12+1+6+6+4=42. There are 0 chat records with missing sender (previous command confirmed) and all seven sender IDs match a `/users` record.
+
+Important correction: an earlier inventory command computed per-profile `CHAT=` using `$C` for the chat collection and `$c` for the per-profile count. PowerShell variable names are case-insensitive, so those names collide; after the first iteration, the `CHAT=0` values reported for later profiles were invalid. Do not rely on that earlier per-user chat-count column. The sender-group output above is the authoritative chat attribution.
+
+Interpretation: the LOOK chat sequence reinforces a likely transition from regular browser UID `vvv` to legacy Firebase UID(s) during/after the Auth-enabled period; multiple distinct legacy IDs display `vvv-Z73/LOOK`, so their exact ordinal cross-reference among L#2/L#3/L#5 must be extracted with a case-safe index dictionary before interpreting individual activity. BOBBY chat sequence shows an early PC/WEB identity `Vovus/BOBBY`, followed by Telegram identity `Vovus-569--569/BOBBY`, then legacy identity `Vovus-569-SG2/BOBBY`. This supports two logical player personas but does not prove which technical IDs should be merged; the early browser BOBBY record is notable and should be confirmed by owner before classification. No DB changes or merges.
