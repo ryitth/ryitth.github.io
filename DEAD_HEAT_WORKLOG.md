@@ -1111,3 +1111,8 @@ Safety/status: only documentation in branch deadheat/phase-1-audit was changed. 
 - на первом этапе достаточно цельного атмосферного лендинга, портал и энциклопедия не обязательны.
 
 This captures a brand/worldbuilding requirement, not merely a marketing-site requirement. No code, production site, `main`, Firebase or user data was changed. Requirements update commit: 7f8442cba19ab57c54b477d06613989bf8090e12.
+
+
+### Repeat local RTDB restore after emulator restart (2026-12-18)
+
+Пользователь подтвердил очередной повторный запуск восстановления после того, как эмулятор был остановлен/компьютер выключен. Сначала безопасный read-only запрос к 127.0.0.1:9000 завершился ошибкой соединения (эмулятор не был запущен); после запуска эмулятора чтение вернуло пустую базу, ожидаемо для нового ephemeral runtime. Затем пользователь повторно выполнил restore script с флагом `--confirm-local-emulator` для архива `E:\DeadHeatRestoreTest\deadheat-rtdb-20261217T031735Z.json.gz`. Результат: архив SHA-256 `1ee6028b048ad4a821861fb1c6a1a44091df61c624be74a92d56b62d5acc4ffd`; target `LOCAL emulator 127.0.0.1:9000 (demo-deadheat-restore)`; upload succeeded; read-back JSON exactly matched source; `RESTORE TEST PASSED`. This is another confirmed restore rehearsal, not a production restore and not evidence about live Firebase/Auth/Rules. Emulator should currently contain the restored snapshot. No production data was touched.
