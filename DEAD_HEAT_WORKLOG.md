@@ -1168,3 +1168,17 @@ Totals check: 26+16=42; sender counts 4+9+12+1+6+6+4=42. There are 0 chat record
 Important correction: an earlier inventory command computed per-profile `CHAT=` using `$C` for the chat collection and `$c` for the per-profile count. PowerShell variable names are case-insensitive, so those names collide; after the first iteration, the `CHAT=0` values reported for later profiles were invalid. Do not rely on that earlier per-user chat-count column. The sender-group output above is the authoritative chat attribution.
 
 Interpretation: the LOOK chat sequence reinforces a likely transition from regular browser UID `vvv` to legacy Firebase UID(s) during/after the Auth-enabled period; multiple distinct legacy IDs display `vvv-Z73/LOOK`, so their exact ordinal cross-reference among L#2/L#3/L#5 must be extracted with a case-safe index dictionary before interpreting individual activity. BOBBY chat sequence shows an early PC/WEB identity `Vovus/BOBBY`, followed by Telegram identity `Vovus-569--569/BOBBY`, then legacy identity `Vovus-569-SG2/BOBBY`. This supports two logical player personas but does not prove which technical IDs should be merged; the early browser BOBBY record is notable and should be confirmed by owner before classification. No DB changes or merges.
+
+
+### Exact chat sender-to-record mapping by inventory ordinal (2026-12-18)
+
+Пользователь получил окончательную read-only сводку отправителей чата с сопоставлением к порядковым номерам `/users`:
+- Sender #1 → LEGACY #2, `vvv-Z73/LOOK`, 12 messages.
+- Sender #2 → LEGACY #1, `vvv/LOOK`, 9 messages.
+- Sender #3 → CURRENT #4, TELEGRAM `Vovus-569--569/BOBBY`, 6 messages.
+- Sender #4 → CURRENT #1, PC/WEB `Vovus/BOBBY`, 6 messages.
+- Sender #5 → LEGACY #4, `Vovus-569-SG2/BOBBY`, 4 messages.
+- Sender #6 → CURRENT #2, PC/WEB `vvv/LOOK`, 4 messages.
+- Sender #7 → LEGACY #5, `vvv-Z73/LOOK`, 1 message.
+
+This confirms the previous corrected grouping and shows exactly which inventory rows authored chat. Aggregate: LOOK 26 messages across current #2 and legacy #1/#2/#5; BOBBY 16 messages across current #1/#4 and legacy #4. The three remaining inventory records with no chat sender in this snapshot: legacy #3, legacy #6, legacy #7, and current #3 (zero chat senders). This means no-chat does not imply unused: all have heartbeat records and game counters. The inventory order is based on `seen` at the time of this restored snapshot; refer to row numbers only within this snapshot, not as stable identifiers. No merges or data modifications.
