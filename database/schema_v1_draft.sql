@@ -214,13 +214,81 @@ CREATE TABLE IF NOT EXISTS player_mutations (
   PRIMARY KEY (player_id, mutation_id)
 );
 
+CREATE TABLE IF NOT EXISTS achievement_definitions (
+  achievement_id TEXT PRIMARY KEY,
+  category TEXT NOT NULL CHECK (category IN (
+    'first_steps', 'race_results', 'streaks', 'collection',
+    'development', 'seasonal', 'special', 'secret'
+  )),
+  rarity TEXT NOT NULL DEFAULT 'common'
+    CHECK (rarity IN ('common', 'uncommon', 'rare', 'epic', 'legendary')),
+  title_key TEXT NOT NULL,
+  description_key TEXT NOT NULL,
+  icon_key TEXT,
+  criteria_json TEXT NOT NULL CHECK (json_valid(criteria_json)),
+  reward_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(reward_json)),
+  is_hidden INTEGER NOT NULL DEFAULT 0 CHECK (is_hidden IN (0, 1)),
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  definition_version INTEGER NOT NULL DEFAULT 1 CHECK (definition_version >= 1),
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS player_achievement_progress (
+  player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE RESTRICT,
+  achievement_id TEXT NOT NULL REFERENCES achievement_definitions(achievement_id) ON DELETE RESTRICT,
+  current_value INTEGER NOT NULL DEFAULT 0 CHECK (current_value >= 0),
+  target_value INTEGER NOT NULL CHECK (target_value > 0),
+  progress_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(progress_json)),
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (player_id, achievement_id)
+);
+
 CREATE TABLE IF NOT EXISTS player_achievements (
   player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE RESTRICT,
-  achievement_id TEXT NOT NULL,
+  achievement_id TEXT NOT NULL REFERENCES achievement_definitions(achievement_id) ON DELETE RESTRICT,
   achieved_at INTEGER NOT NULL,
+  definition_version INTEGER NOT NULL CHECK (definition_version >= 1),
+  completion_operation_id TEXT NOT NULL UNIQUE REFERENCES operations(operation_id) ON DELETE RESTRICT,
   metadata_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(metadata_json)),
   PRIMARY KEY (player_id, achievement_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_player_achievements_time
+  ON player_achievements(player_id, achieved_at);
+
+CREATE TABLE IF NOT EXISTS trophy_definitions (
+  trophy_id TEXT PRIMARY KEY,
+  category TEXT NOT NULL CHECK (category IN (
+    'race', 'tournament', 'season', 'event', 'special'
+  )),
+  rarity TEXT NOT NULL DEFAULT 'common'
+    CHECK (rarity IN ('common', 'uncommon', 'rare', 'epic', 'legendary')),
+  title_key TEXT NOT NULL,
+  description_key TEXT NOT NULL,
+  icon_key TEXT,
+  criteria_json TEXT NOT NULL CHECK (json_valid(criteria_json)),
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  definition_version INTEGER NOT NULL DEFAULT 1 CHECK (definition_version >= 1)
+);
+
+CREATE TABLE IF NOT EXISTS player_trophies (
+  trophy_instance_id TEXT PRIMARY KEY,
+  player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE RESTRICT,
+  trophy_id TEXT NOT NULL REFERENCES trophy_definitions(trophy_id) ON DELETE RESTRICT,
+  award_key TEXT NOT NULL,
+  source_type TEXT NOT NULL CHECK (source_type IN (
+    'match', 'tournament', 'season', 'event', 'system'
+  )),
+  source_id TEXT,
+  placement INTEGER CHECK (placement IS NULL OR placement >= 1),
+  award_operation_id TEXT NOT NULL UNIQUE REFERENCES operations(operation_id) ON DELETE RESTRICT,
+  awarded_at INTEGER NOT NULL,
+  metadata_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(metadata_json)),
+  UNIQUE (player_id, trophy_id, award_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_player_trophies_player_time
+  ON player_trophies(player_id, awarded_at);
 
 CREATE TABLE IF NOT EXISTS store_catalog (
   sku TEXT PRIMARY KEY,
