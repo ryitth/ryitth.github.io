@@ -1473,3 +1473,11 @@ Cloudflare D1 / Miniflare отклонила INSERT с сообщением:
 - `overspend_entries=0`.
 
 Итог: тест запрета чрезмерного списания в локальной D1 **пройден полностью**. Неудачная попытка не добавила ledger row и не изменила баланс/ревизию. Это проверено на уровне D1 trigger, не через Worker API.
+
+
+### Локальная D1: проверка неизменяемости wallet ledger — UPDATE (2026-12-18)
+
+В локальной Miniflare D1 выполнена попытка изменить поле `reason` у уже существующей записи `dh-ledger-credit-001` через UPDATE. База отклонила изменение ошибкой:
+`wallet_ledger_is_immutable: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_TRIGGER)`.
+
+Итог: триггер `wallet_ledger_no_update` реально блокирует UPDATE финансовой записи на уровне локальной D1. Проверен прямой SQL-запрос, не Worker API. Отдельная проверка запрета DELETE ещё не выполнена.
