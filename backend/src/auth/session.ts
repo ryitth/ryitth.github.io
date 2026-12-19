@@ -272,7 +272,7 @@ export async function authenticateAccessToken(
 		} else if (
 			row &&
 			row.revoked_at === null &&
-			(row.access_expires_at <= now || row.idle_expires_at <= now || row.absolute_expires_at <= now)
+			(row.idle_expires_at <= now || row.absolute_expires_at <= now)
 		) {
 			await revokeById(db, row.session_id, "expired", now);
 		}

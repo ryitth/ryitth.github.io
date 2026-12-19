@@ -112,6 +112,16 @@ it("rejects malformed, unknown, expired and revoked access tokens", async () => 
 			now: () => expiredSession.accessExpiresAt,
 		}),
 	).rejects.toThrow("invalid_session");
+	const renewedAfterAccessExpiry = await rotateRefreshToken(env.DB, expiredSession.refreshToken, {
+		now: () => expiredSession.accessExpiresAt,
+	});
+	expect(
+		(
+			await authenticateAccessToken(env.DB, renewedAfterAccessExpiry.accessToken, {
+				now: () => expiredSession.accessExpiresAt + 1,
+			})
+		).playerId,
+	).toBe(playerId);
 
 	const revokedSession = await createTestSession(playerId);
 	expect(await revokeSession(env.DB, revokedSession.sessionId, TEST_NOW + 2)).toBe(true);
