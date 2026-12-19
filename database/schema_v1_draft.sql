@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS players (
 CREATE TABLE IF NOT EXISTS identities (
   identity_id TEXT PRIMARY KEY,
   player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE RESTRICT,
-  provider TEXT NOT NULL CHECK (provider IN ('firebase', 'telegram')),
+  provider TEXT NOT NULL CHECK (length(provider) BETWEEN 2 AND 32 AND provider GLOB '[a-z]*' AND provider NOT GLOB '*[^a-z0-9_-]*'),
   provider_subject TEXT NOT NULL,
   linked_at INTEGER NOT NULL,
   last_authenticated_at INTEGER,
@@ -30,7 +30,7 @@ CREATE INDEX IF NOT EXISTS idx_identities_player
 CREATE TABLE IF NOT EXISTS identity_link_codes (
   token_hash TEXT PRIMARY KEY,
   player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
-  target_provider TEXT NOT NULL CHECK (target_provider IN ('firebase', 'telegram')),
+  target_provider TEXT NOT NULL CHECK (length(target_provider) BETWEEN 2 AND 32 AND target_provider GLOB '[a-z]*' AND target_provider NOT GLOB '*[^a-z0-9_-]*'),
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
   consumed_at INTEGER,
