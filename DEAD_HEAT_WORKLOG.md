@@ -1562,3 +1562,26 @@ Workflow `.github/workflows/test-worker.yml` автоматически запу
 Основание: актуальная документация Cloudflare рекомендует расширять публичный `Cloudflare.Env` через declaration merging в отдельном исходном TypeScript-файле, не редактируя сгенерированные типы. См. https://developers.cloudflare.com/workers/languages/typescript/ и https://developers.cloudflare.com/workers/testing/vitest-integration/configuration/.
 
 Статус после исправления: требуется локально получить новые коммиты и повторить `npm run check`, `npm test`, `npm run build`; затем подтвердить успешный GitHub Actions run. До этого type fix считается внесённым, но не подтверждённым проверкой.
+
+
+### Первый полностью зелёный backend CI и повторный аудит legacy-клиента (2026-12-19)
+
+После коммита `179199a` GitHub Actions run `50473116964` завершился с итогом `success`. Проверены все этапы:
+- установка Node.js 26 и npm dependencies;
+- `npm run check` — форматирование, lint и TypeScript;
+- `npm test` — Worker/D1 integration tests;
+- `npm run build` — сборка Worker без deployment.
+
+В рабочей ветке выполнен повторный статический аудит `index.html` текущего коммита. Подробные результаты и точные диапазоны строк добавлены в `DEAD_HEAT_AUDIT_PHASE_1.md`, раздел 8.
+
+Ключевые подтверждённые выводы:
+- Browser save: `localStorage["zomdash_v2"]`; Telegram save: Telegram CloudStorage chunks `zd_c*` + `zd_meta`.
+- Клиент генерирует browser pid локально; при обнаружении Telegram `norm()` подменяет его на `tg` + ID из `initDataUnsafe.user`. Это ещё не server-verified identity.
+- В текущем `index.html` не обнаружена интеграция Firebase Authentication.
+- Firebase RTDB REST helper calls выполняются напрямую из браузера через `.json` URLs. Фактические Rules и используемый игроками endpoint не проверялись; нельзя делать вывод, что база открыта, без чтения реальных Rules.
+- Балансы, награды, магазин, settlement и ставки изменяются в клиентском объекте профиля. `paydone()` вызывает локальную выдачу кристаллов без независимого server-side подтверждения successful payment.
+- Legacy данные распределены между localStorage, Telegram CloudStorage, RTDB и экспортируемыми JSON. Автоматически связывать/суммировать такие сохранения нельзя.
+
+Следующий архитектурный шаг уточнён: сначала подготовить безопасную identity и legacy migration стратегию, затем реализовать только защищённое получение/создание профиля. Никаких mutation endpoints для валюты, покупок, ставок или матчей до проверки аутентификации не добавлять.
+
+Границы: текущий аудит статический; пользовательские устройства/CloudStorage, production RTDB, Security Rules и платежи не проверялись и не изменялись. `main`, опубликованный сайт, production Firebase, локальная D1 и сохранения игроков не затрагивались.
