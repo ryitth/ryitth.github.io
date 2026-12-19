@@ -578,3 +578,11 @@ export function createAuthHttpHandler(
 	};
 }
 
+
+
+export async function handleAuthRequest(
+	request: Request,
+	environment: AuthHttpEnvironment,
+): Promise<Response | null> {
+	return createAuthHttpHandler(environment)(request);
+}
