@@ -97,6 +97,54 @@ class D1SchemaSmokeTests(unittest.TestCase):
             self.db.execute("DELETE FROM wallet_ledger WHERE ledger_id = 'ledger-5'")
         self.assertEqual(self.wallet(), 10)
 
+    def test_provider_migration_preserves_existing_identity_and_link_code_rows(self):
+        db = sqlite3.connect(":memory:")
+        db.execute("PRAGMA foreign_keys = ON")
+        initial_schema = ROOT / "backend" / "migrations" / "0001_initial_schema.sql"
+        expand_providers = ROOT / "backend" / "migrations" / "0002_expand_identity_providers.sql"
+        try:
+            db.executescript(initial_schema.read_text(encoding="utf-8"))
+            db.execute(
+                "INSERT INTO players (player_id, created_at, updated_at) VALUES (?, ?, ?)",
+                ("migration-player", 1, 1),
+            )
+            db.execute(
+                "INSERT INTO identities "
+                "(identity_id, player_id, provider, provider_subject, linked_at) "
+                "VALUES ('legacy-identity', 'migration-player', 'firebase', 'legacy-uid', 2)"
+            )
+            db.execute(
+                "INSERT INTO identity_link_codes "
+                "(token_hash, player_id, target_provider, created_at, expires_at) "
+                "VALUES ('legacy-code-hash', 'migration-player', 'telegram', 3, 100)"
+            )
+
+            db.executescript(expand_providers.read_text(encoding="utf-8"))
+
+            identity = db.execute(
+                "SELECT identity_id, player_id, provider, provider_subject, linked_at "
+                "FROM identities WHERE identity_id = 'legacy-identity'"
+            ).fetchone()
+            self.assertEqual(
+                identity,
+                ("legacy-identity", "migration-player", "firebase", "legacy-uid", 2),
+            )
+            link_code = db.execute(
+                "SELECT token_hash, player_id, target_provider, created_at, expires_at "
+                "FROM identity_link_codes WHERE token_hash = 'legacy-code-hash'"
+            ).fetchone()
+            self.assertEqual(
+                link_code,
+                ("legacy-code-hash", "migration-player", "telegram", 3, 100),
+            )
+
+            db.execute(
+                "INSERT INTO identities "
+                "(identity_id, player_id, provider, provider_subject, linked_at) "
+                "VALUES ('future-identity', 'migration-player', 'steam', 'steam-user', 4)"
+            )
+        finally:
+            db.close()
     def test_identity_subject_cannot_belong_to_two_players(self):
         self.add_player("player-2")
         self.db.execute(
