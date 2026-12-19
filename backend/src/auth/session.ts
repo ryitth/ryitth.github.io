@@ -138,10 +138,10 @@ async function revokeById(
 }
 
 /**
-* Creates a Dead Heat application session for a player reached through a
-* verified provider identity. The identity must already be linked to the player.
-* Only SHA-256 token hashes are persisted.
-*/
+ * Creates a Dead Heat application session for a player reached through a
+ * verified provider identity. The identity must already be linked to the player.
+ * Only SHA-256 token hashes are persisted.
+ */
 export async function createSession(
 	db: D1Database,
 	playerId: string,
@@ -225,9 +225,9 @@ export async function createSession(
 }
 
 /**
-* Resolves the player only from a valid server-side session row. The client
-* never supplies a playerId to this function.
-*/
+ * Resolves the player only from a valid server-side session row. The client
+ * never supplies a playerId to this function.
+ */
 export async function authenticateAccessToken(
 	db: D1Database,
 	accessToken: string,
@@ -288,10 +288,10 @@ export async function authenticateAccessToken(
 }
 
 /**
-* Rotates a refresh token once. A replay of the immediately previous token
-* revokes the whole session. Compare-and-swap is enforced by the UPDATE WHERE
-* predicate; D1 reports the number of changed rows in result.meta.changes.
-*/
+ * Rotates a refresh token once. A replay of the immediately previous token
+ * revokes the whole session. Compare-and-swap is enforced by the UPDATE WHERE
+ * predicate; D1 reports the number of changed rows in result.meta.changes.
+ */
 export async function rotateRefreshToken(
 	db: D1Database,
 	refreshToken: string,
@@ -350,7 +350,7 @@ export async function rotateRefreshToken(
 		csrfToken ? hashToken(csrfToken) : Promise.resolve(null),
 	]);
 
-	const update = await db
+	const update = (await db
 		.prepare(
 			`UPDATE player_sessions
 			SET previous_refresh_token_hash = refresh_token_hash,
@@ -383,7 +383,7 @@ export async function rotateRefreshToken(
 			now,
 			now,
 		)
-		.run() as UpdateResult;
+		.run()) as UpdateResult;
 
 	if (update.meta.changes !== 1) {
 		const replayRow = await db

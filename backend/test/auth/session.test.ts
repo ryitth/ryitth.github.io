@@ -231,9 +231,11 @@ it("revokes one session without affecting another and supports logout-all", asyn
 		authenticateAccessToken(env.DB, second.accessToken, { now: () => TEST_NOW + 4 }),
 	).rejects.toThrow("invalid_session");
 	expect(
-		(await authenticateAccessToken(env.DB, otherPlayerSession.accessToken, {
-			now: () => TEST_NOW + 4,
-		})).playerId,
+		(
+			await authenticateAccessToken(env.DB, otherPlayerSession.accessToken, {
+				now: () => TEST_NOW + 4,
+			})
+		).playerId,
 	).toBe(otherPlayerId);
 });
 
