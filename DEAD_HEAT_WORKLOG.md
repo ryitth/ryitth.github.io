@@ -1619,3 +1619,16 @@ Workflow `.github/workflows/test-worker.yml` автоматически запу
 Это подготовка модели, а не включение готовых способов входа. На текущем этапе нет Firebase Auth, Telegram auth endpoint, Steam/Apple/Google verifier или account creation endpoint. Перед их реализацией требуется отдельная проверка токенов/подписей каждого выбранного провайдера.
 
 Статус проверки на момент записи: изменения отправлены в рабочую ветку; локальные check/test/build и GitHub Actions для нового изменения ожидают подтверждения. Production DB, Firebase Rules, main, опубликованный сайт, платёжные операции и пользовательские данные не изменялись.
+
+### Проверка расширяемой identity-схемы и новой D1-миграции (2026-12-19)
+
+После исправления форматирования интеграционного теста получены успешные результаты GitHub Actions:
+- D1 schema smoke run 50478992376: 12/12 Python SQLite smoke tests passed, включая проверку допустимых и недопустимых provider-slug и target_provider.
+- Worker run 50479100274: успешно прошли форматирование/lint/TypeScript, 5 Worker/Vitest тестов и сборка Worker. Новый тест применил миграции с нуля в тестовом D1, добавил identity providers google/apple/steam и link code target_provider=steam.
+- Предыдущий Worker run 50478996178 остановился на форматировании backend/test/index.test.ts; файл исправлен в commit cb81e780ebd95c507b8f349a8152de9255a507a4, повторный run завершился успешно.
+
+Проверено: SQL миграции 0002 выполняется в тестовом D1; схема принимает новые lowercase-slug, сохраняя uniqueness provider+subject и player+provider. Неправильно сформированные provider names отклоняются тестом SQLite.
+
+Ограничение: тесты подтверждают структуру и возможность добавить новые provider-slug, но не реализуют и не проверяют реальную авторизацию Firebase, Telegram, Apple, Google или Steam. Для каждого способа входа всё ещё нужна отдельная серверная проверка токена/подписи. Локальная Ubuntu-копия владельца пока ожидает pull и повторную командную проверку.
+
+Production Firebase, Firebase Rules, опубликованный сайт, main, remote D1 и данные игроков не затрагивались. Build workflow не выполнял deployment.
