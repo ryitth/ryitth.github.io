@@ -26,9 +26,7 @@ it("creates a player and initializes the shared account records", async () => {
 		env.DB.prepare("SELECT status FROM players WHERE player_id = ?")
 			.bind(result.playerId)
 			.first<{ status: string }>(),
-		env.DB.prepare(
-			"SELECT provider, provider_subject FROM identities WHERE player_id = ?",
-		)
+		env.DB.prepare("SELECT provider, provider_subject FROM identities WHERE player_id = ?")
 			.bind(result.playerId)
 			.first<{ provider: string; provider_subject: string }>(),
 		env.DB.prepare(
@@ -39,9 +37,7 @@ it("creates a player and initializes the shared account records", async () => {
 		env.DB.prepare("SELECT xp, races, wins FROM player_progress WHERE player_id = ?")
 			.bind(result.playerId)
 			.first<{ xp: number; races: number; wins: number }>(),
-		env.DB.prepare(
-			"SELECT gold_balance, crystals_balance FROM wallets WHERE player_id = ?",
-		)
+		env.DB.prepare("SELECT gold_balance, crystals_balance FROM wallets WHERE player_id = ?")
 			.bind(result.playerId)
 			.first<{ gold_balance: number; crystals_balance: number }>(),
 	]);
@@ -64,16 +60,12 @@ it("returns the same player on repeat and never resets an existing wallet", asyn
 	const identity = { provider: "telegram", subject: "telegram-user-123" };
 	const first = await getOrCreatePlayerForVerifiedIdentity(env.DB, identity);
 
-	await env.DB.prepare(
-		"UPDATE wallets SET gold_balance = 321 WHERE player_id = ?",
-	)
+	await env.DB.prepare("UPDATE wallets SET gold_balance = 321 WHERE player_id = ?")
 		.bind(first.playerId)
 		.run();
 
 	const second = await getOrCreatePlayerForVerifiedIdentity(env.DB, identity);
-	const wallet = await env.DB.prepare(
-		"SELECT gold_balance FROM wallets WHERE player_id = ?",
-	)
+	const wallet = await env.DB.prepare("SELECT gold_balance FROM wallets WHERE player_id = ?")
 		.bind(first.playerId)
 		.first<{ gold_balance: number }>();
 

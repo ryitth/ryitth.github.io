@@ -32,14 +32,9 @@ function validateIdentity(identity: VerifiedIdentity): void {
 	}
 }
 
-async function findPlayerId(
-	db: D1Database,
-	identity: VerifiedIdentity,
-): Promise<string | null> {
+async function findPlayerId(db: D1Database, identity: VerifiedIdentity): Promise<string | null> {
 	const row = await db
-		.prepare(
-			"SELECT player_id FROM identities WHERE provider = ? AND provider_subject = ?",
-		)
+		.prepare("SELECT player_id FROM identities WHERE provider = ? AND provider_subject = ?")
 		.bind(identity.provider, identity.subject)
 		.first<IdentityRow>();
 
@@ -90,13 +85,9 @@ export async function getOrCreatePlayerForVerifiedIdentity(
 					now,
 				),
 			db
-				.prepare(
-					"INSERT INTO player_progress (player_id, updated_at) VALUES (?, ?)",
-				)
+				.prepare("INSERT INTO player_progress (player_id, updated_at) VALUES (?, ?)")
 				.bind(playerId, now),
-			db
-				.prepare("INSERT INTO wallets (player_id, updated_at) VALUES (?, ?)")
-				.bind(playerId, now),
+			db.prepare("INSERT INTO wallets (player_id, updated_at) VALUES (?, ?)").bind(playerId, now),
 		]);
 
 		return { playerId, created: true };
