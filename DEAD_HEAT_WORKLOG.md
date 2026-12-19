@@ -1651,3 +1651,36 @@ Production Firebase, Firebase Rules, опубликованный сайт, main
 Документы по передаче добавлены только в рабочую ветку `deadheat/phase-1-audit`. Никаких изменений backend-кода, production, Firebase Rules, удалённой D1, платёжных настроек или игровых данных не выполнялось.
 
 Правило на будущее: после каждого существенного этапа обновлять `DEAD_HEAT_CHAT_HANDOFF.md` и добавлять хронологическую запись в этот журнал, чтобы следующий чат начинал с проверенного текущего состояния.
+
+
+### Проектирование безопасной авторизации и единого профиля (19.12.2026)
+
+Перед разработкой auth endpoints повторно сверены текущий HEAD `e7f9712fe3b70fd0f8ddecbb3451c1fdab097298`, `DEAD_HEAT_DATABASE_DESIGN.md`, `backend/src/account.ts`, Worker entrypoint, локальная конфигурация D1, account tests и identity migrations.
+
+Подтверждено:
+- `getOrCreatePlayerForVerifiedIdentity()` готов как внутренний helper, но публичными маршрутами не вызывается.
+- Worker пока имеет только `/` и `/api/health`.
+- D1 identity/link-code schema существует; `provider + provider_subject` уникальны, один provider на player уникален.
+- Таблицы пользовательских сессий пока нет.
+- Firebase Authentication не включён/не настроен; Firebase Project ID для проверки токена в handoff не зафиксирован.
+- Telegram Bot Token не настроен и не добавлялся в репозиторий.
+
+Создан `DEAD_HEAT_AUTH_DESIGN.md` с протоколами, API-контрактами, безопасной привязкой двух identity, secret handling, критериями тестирования и поэтапным планом. Основные решения:
+- web identity: Firebase UID после полной проверки ID token в Worker (RS256, подпись, kid, exp, iat, aud, iss, sub, auth_time);
+- Telegram identity: ID пользователя только из успешно проверенного исходного initData; Bot Token будет храниться как Worker Secret;
+- оба способа входа отображаются на один server-side playerId;
+- profile routes только read-only до отдельной реализации application sessions;
+- любые конфликты уже привязанной identity блокируются, без автоматического merge;
+- никакие credentials не передаются ассистенту и не сохраняются в Git.
+
+Внешняя документация перепроверена 19.12.2026:
+- Firebase ID token отправляется клиентом backend по HTTPS и проверяется сервером; claims и сертификатные ключи сверяются по Firebase guidance.
+- Telegram initData нужно передавать на backend и проверять HMAC и auth_date.
+- `@tma.js/init-data` документирует поддержку Cloudflare Workers; `jose` поддерживает Cloudflare Workers/Web Crypto (актуальный npm release на дату проверки — 6.3.1).
+- Cloudflare рекомендует хранить auth tokens в Secrets, не в открытых variables/source.
+
+Источники и подробные ссылки записаны в `DEAD_HEAT_AUTH_DESIGN.md`.
+
+**Следующее действие:** реализовать изолированные verifier modules и unit tests с тестовыми фикстурами, без настоящего Bot Token, без Firebase credentials и без включения Firebase Auth. Затем — только локальные auth routes и read-only `GET /api/me`. До разработки state-changing endpoints обязательно спроектировать application sessions.
+
+Границы: создана документация. Backend-код, SQL migrations, Worker bindings, package dependencies, production Firebase, Rules, опубликованный сайт, удалённая D1 и данные игроков не менялись. Deployment не выполнялся.
