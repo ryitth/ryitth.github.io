@@ -346,7 +346,6 @@ it("returns a JSON 405 for unsupported auth methods and a strict CORS preflight"
 	expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe(ALLOWED_ORIGIN);
 });
 
-
 it("rejects auth requests with 429 before parsing or verifying when the source limit is reached", async () => {
 	const api = createApi(async () => false);
 	const response = await postJson(

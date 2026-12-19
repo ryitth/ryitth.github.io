@@ -367,13 +367,9 @@ export function createAuthHttpHandler(
 
 		try {
 			if (!(await checkRateLimit(request))) {
-				return jsonResponse(
-					{ status: "error", code: "rate_limited" },
-					429,
-					origin,
-					[],
-					{ "Retry-After": "60" },
-				);
+				return jsonResponse({ status: "error", code: "rate_limited" }, 429, origin, [], {
+					"Retry-After": "60",
+				});
 			}
 
 			if (path === "/api/auth/firebase") {
