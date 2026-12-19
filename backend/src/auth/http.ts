@@ -179,15 +179,20 @@ async function readTextBody(request: Request, maxBytes: number): Promise<string>
 				break;
 			}
 			const chunk: unknown = result.value;
-			if (!(chunk instanceof Uint8Array)) {
+			if (!ArrayBuffer.isView(chunk)) {
 				throw new HttpError(400, "invalid_request_body");
 			}
-			total += chunk.byteLength;
+			const byteChunk = new Uint8Array(
+				chunk.buffer,
+				chunk.byteOffset,
+				chunk.byteLength,
+			);
+			total += byteChunk.byteLength;
 			if (total > maxBytes) {
 				await reader.cancel();
 				throw new HttpError(413, "request_too_large");
 			}
-			chunks.push(chunk);
+			chunks.push(byteChunk);
 		}
 	} finally {
 		reader.releaseLock();
