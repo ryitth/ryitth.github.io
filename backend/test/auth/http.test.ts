@@ -181,21 +181,37 @@ it("rotates browser refresh only with matching Origin, CSRF cookie and header", 
 	expect(cookieValue(newCookies, "__Host-dh_csrf")).not.toBe(csrfToken);
 });
 
-it("rotates Telegram refresh tokens in the JSON transport and rejects cross-client reuse", async () => {
+it("uses the JSON refresh transport only for Telegram sessions", async () => {
 	const api = createApi();
-	const login = await postJson(
+	const telegramLogin = await postJson(
 		api,
 		"/api/auth/telegram",
 		{ initData: "telegram-refresh-test-" + crypto.randomUUID() },
 	);
-	const loginBody = await login.json() as Record<string, unknown>;
-	const oldRefresh = String(loginBody.refreshToken);
+	const telegramBody = await telegramLogin.json() as Record<string, unknown>;
+	const telegramRefresh = String(telegramBody.refreshToken);
+	const telegramRotation = await postJson(api, "/api/auth/refresh", {
+		refreshToken: telegramRefresh,
+	});
+	expect(telegramRotation.status).toBe(200);
+	const rotatedBody = await telegramRotation.json() as Record<string, unknown>;
+	expect(typeof rotatedBody.refreshToken).toBe("string");
+	expect(rotatedBody.refreshToken).not.toBe(telegramRefresh);
 
-	const wrongTransport = await postJson(api, "/api/auth/refresh", { refreshToken: oldRefresh, clientType: "web" });
-	expect(wrongTransport.status).toBe(200);
-	const wrongBody = await wrongTransport.json() as Record<string, unknown>;
-	expect(typeof wrongBody.refreshToken).toBe("string");
-	expect(wrongBody.refreshToken).not.toBe(oldRefresh);
+	const webLogin = await api(
+		new Request("https://api.example/api/auth/firebase", {
+			method: "POST",
+			headers: {
+				Origin: ALLOWED_ORIGIN,
+				Authorization: "Bearer web-refresh-transport-test-" + crypto.randomUUID(),
+			},
+		}),
+	);
+	const webRefresh = cookieValue(getSetCookies(webLogin as Response), "__Host-dh_refresh");
+	const crossClient = await postJson(api, "/api/auth/refresh", {
+		refreshToken: webRefresh,
+	});
+	expect(crossClient.status).toBe(401);
 });
 
 it("returns only the authenticated player's profile, progress and wallet", async () => {

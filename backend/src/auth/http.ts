@@ -358,6 +358,9 @@ export function createAuthHttpHandler(
 					"web",
 					{ now },
 				);
+				if (!session.csrfToken) {
+					throw new HttpError(503, "session_creation_failed");
+				}
 				return jsonResponse(
 					{
 						status: "ok",
@@ -436,6 +439,9 @@ export function createAuthHttpHandler(
 						now,
 						expectedClientType: "web",
 					});
+					if (!session.csrfToken) {
+						throw new HttpError(503, "session_rotation_failed");
+					}
 					return jsonResponse(
 						{
 							status: "ok",
@@ -481,15 +487,20 @@ export function createAuthHttpHandler(
 			if (path === "/api/auth/logout" || path === "/api/auth/logout-all") {
 				const accessToken = getBearerToken(request.headers.get("Authorization"), 128);
 				const authenticated = await authenticateAccessToken(environment.DB, accessToken, { now });
+				let revokedSessions: number | undefined;
 				if (path === "/api/auth/logout") {
 					await revokeSession(environment.DB, authenticated.sessionId, now());
 				} else {
-					await revokeAllPlayerSessions(environment.DB, authenticated.playerId, now());
+					revokedSessions = await revokeAllPlayerSessions(
+						environment.DB,
+						authenticated.playerId,
+						now(),
+					);
 				}
 				return jsonResponse(
 					{
 						status: "ok",
-						...(path === "/api/auth/logout-all" ? { revokedSessions: "all" } : {}),
+						...(revokedSessions !== undefined ? { revokedSessions } : {}),
 					},
 					200,
 					origin,
