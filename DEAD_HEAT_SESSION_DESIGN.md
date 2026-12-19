@@ -1,6 +1,6 @@
 # DEAD HEAT — проектирование серверных пользовательских сессий
 
-**Статус:** миграция D1 и внутренний session service реализованы в изолированной рабочей ветке; HTTP-маршруты и клиентский cookie/storage flow ещё не реализованы. Перед production обязательны отдельная проверка, полноценное тестирование и разрешение владельца.  
+**Статус:** D1 migration, session service и локальный HTTP auth adapter реализованы в изолированной рабочей ветке и прошли локальные тесты + GitHub CI. Клиентские cookie/SecureStorage flows, rate limiting и production integration ещё не готовы. Перед production обязательны отдельная проверка, полноценное тестирование и разрешение владельца.  
 **Дата:** 19.12.2026  
 **Рабочая ветка:** `deadheat/phase-1-audit`  
 **Связанные документы:** `DEAD_HEAT_AUTH_DESIGN.md`, `DEAD_HEAT_DATABASE_DESIGN.md`, `DEAD_HEAT_REQUIREMENTS.md`
@@ -203,12 +203,17 @@ Cookie-схема требует, чтобы веб-клиент и API были
 
 ## 11. Порядок реализации
 
-1. Выполнены: миграция `0003_player_sessions.sql`, session service и 10 D1 integration tests; локальные 31/31 тестов и GitHub Actions прошли.
-2. До HTTP-маршрутов добавить проверку CSRF cookie/header/hash для browser refresh и зафиксировать точный Origin/CORS transport.
-3. Подключить server-side Firebase/Telegram verifiers к auth routes, создать сессию только после успешной проверки identity.
-4. Добавить refresh/logout/logout-all и read-only `GET /api/me`, не раскрывая refresh token в web JSON response.
-5. Протестировать cookie/CSRF/CORS на локальном Worker и отдельно Telegram SecureStorage/fallback.
-6. Только после этого обсуждать state-changing game APIs. Ни один игровой endpoint не должен полагаться на переданный клиентом playerId.
+1. Выполнены: миграция 0003_player_sessions.sql, session service и D1 integration tests. В совокупной backend suite — 40/40 tests.
+2. Выполнено в HTTP prototype: Firebase/Telegram login routes подключены к server-side verifier interfaces; session creation выполняется только после verified identity.
+3. Выполнено в HTTP prototype: browser refresh-cookie/CSRF flow, Telegram JSON refresh flow с client-type enforcement, logout/logout-all и read-only GET /api/me.
+4. Выполнено: exact Origin allowlist, ограничение JSON body, методы/CORS preflight, no-store responses; HTTP tests проходят на локальной D1.
+5. Следующий обязательный backend шаг: rate limiting / abuse protection, дополнительные tests и security review до внешнего открытия API.
+6. Клиентские этапы отдельно: browser cookie lifecycle и same-site deployment; Telegram SecureStorage runtime support check без небезопасного fallback.
+7. Затем identity linking, legacy data preview/migration и только после этого state-changing game APIs с session guard и идемпотентностью.
+
+**Подтверждённая проверка:** локально format/check/test/build завершились успешно; 6 test files, 40/40 tests. GitHub Actions Worker workflow №26, run 50527230902, для commit 5dcc34f95abd28d0a1755bcc87989eb84a468c4e завершился success. Build был без deployment.
+
+**Не считать готовым к production:** Firebase Project ID — placeholder; Telegram Bot Token отсутствует; rate limiting отсутствует; реальный browser cookie flow и Telegram SecureStorage не проверены на клиентах; production origins/domain topology не определены.
 
 ## 12. Источники и внешняя документация
 

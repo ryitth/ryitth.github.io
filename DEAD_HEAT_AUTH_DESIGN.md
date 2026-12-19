@@ -1,6 +1,6 @@
 # DEAD HEAT — проектирование авторизации и единого профиля
 
-**Статус:** технический проект для изолированного прототипа. Ничего из описанного ниже ещё не подключено к production.  
+**Статус:** verifier-ы, session service и локальный HTTP auth API реализованы в изолированной рабочей ветке; production credentials, клиентские потоки, rate limiting и deployment ещё не готовы. Ничего не подключено к production.  
 **Дата проверки внешней документации:** 19.12.2026  
 **Рабочая ветка:** `deadheat/phase-1-audit`
 
@@ -181,18 +181,26 @@ Project ID — не секрет, но должен быть указан точ
 ## 9. Реализованные backend-компоненты и дальнейшая последовательность
 
 В текущей рабочей ветке:
-- `backend/src/auth/firebase.ts`: verifier Firebase ID token; только RS256, проверка Google x509 подписи и обязательных claims, кэширование сертификатов.
-- `backend/src/auth/telegram.ts`: verifier исходного Telegram initData; HMAC-SHA256 с Bot Token, проверка дубликатов, auth_date и подписанного user ID.
-- `backend/src/account.ts`: bootstrap единого player account по уже проверенной identity.
-- `backend/migrations/0003_player_sessions.sql` и `backend/src/auth/session.ts`: серверные сессии, token hashes, rotation/replay handling, expiration, logout/revoke-all.
-- Тесты в `backend/test/auth/` и `backend/test/account.test.ts` покрывают провайдеры, account bootstrap и сессии без реальных credentials.
-- `jose@6.3.1` — прямая зависимость backend.
+- backend/src/auth/firebase.ts: Firebase ID token verifier; RS256, Google x509 signature, обязательные claims и certificate cache.
+- backend/src/auth/telegram.ts: verifier исходного Telegram initData; HMAC-SHA256 с Bot Token, duplicate-key rejection, auth_date и подписанный user ID.
+- backend/src/account.ts: bootstrap единого player account по уже проверенной identity.
+- backend/migrations/0003_player_sessions.sql и backend/src/auth/session.ts: server-side sessions, token hashes, rotation/replay handling, expiration, logout/revoke-all.
+- backend/src/auth/http.ts: POST /api/auth/firebase, POST /api/auth/telegram, POST /api/auth/refresh, POST /api/auth/logout, POST /api/auth/logout-all и read-only GET /api/me.
+- backend/src/index.ts подключает HTTP adapter к Worker entrypoint.
+- backend/cloudflare.config.ts объявляет Firebase Project ID, Telegram secret и ALLOWED_ORIGINS bindings.
+- Browser session transport: HttpOnly __Host-dh_refresh + отдельная JS-readable __Host-dh_csrf; refresh требует exact allowlisted Origin, cookie/header equality и CSRF hash match в D1. Web refresh token не возвращается в JSON.
+- Telegram session transport: refresh token возвращается только в Telegram JSON flow; HTTP handler проверяет, что refresh token принадлежит client_type='telegram'. Это не заменяет будущую безопасную реализацию Telegram SecureStorage на клиенте.
+- HTTP layer ограничивает размер JSON request, проверяет Content-Type/method/CORS preflight, выставляет Cache-Control: no-store и безопасные ответы об ошибках.
+- Tests: backend suite — **40/40 tests passed** в 6 test files; GitHub Actions Worker workflow №26 (50527230902) — success на commit 5dcc34f95abd28d0a1755bcc87989eb84a468c4e.
 
-**Статус проверки на 19.12.2026:** пользователь локально подтвердил format, check, 31/31 тестов и build. Commit `075707442ead3310d8ca87c31893daf51190a68e`; GitHub Actions Worker run `50524647976` завершился success: install, formatting/lint/types, Worker+D1 tests, build without deployment.
+**Оставшиеся обязательные задачи до внешнего открытия API:**
+- rate limiting / abuse protection для login, refresh и прочих чувствительных маршрутов;
+- определить production origin allowlist и same-site topology для browser cookies;
+- подключить настоящие Firebase Project ID / Authentication settings и Telegram Bot Token безопасно, не через чат;
+- проверить browser cookies/CSRF в реальном браузере и Telegram SecureStorage на устройстве;
+- провести отдельный security review, затем добавить client integration и явное identity linking.
 
-**Чего всё ещё нет:** публичных Firebase/Telegram auth routes, `GET /api/me`, browser cookie/CSRF adapter, CORS/Origin allowlist, identity-linking endpoints и клиентского подключения. Firebase Authentication не включён, Telegram Bot Token не настроен.
-
-**Следующий порядок:** (1) CSRF cookie/header/hash validation + origin/CORS policy; (2) Firebase/Telegram auth routes, создающие account и session только после provider verification; (3) refresh/logout/logout-all + read-only `GET /api/me`; (4) локальный HTTP integration suite; (5) явная привязка identity. Никаких state-changing игровых API без рабочего session guard.
+**Ограничения:** prototype находится только в deadheat/phase-1-audit. Firebase Project ID остаётся placeholder not-configured, TELEGRAM_BOT_TOKEN не задан. Локальные тесты используют verifier fixtures и локальную D1. Production, Firebase Rules, реальная RTDB, remote D1 и опубликованный сайт не изменялись.
 
 ## 10. Источники
 

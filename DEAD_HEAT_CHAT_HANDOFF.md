@@ -5,7 +5,7 @@
 > **Последнее подтверждённое обновление:** 19.12.2026  
 > **Репозиторий:** `ryitth/ryitth.github.io`  
 > **Рабочая ветка:** `deadheat/phase-1-audit`  
-> **Последний подтверждённый commit с изменениями backend-кода:** `075707442ead3310d8ca87c31893daf51190a68e`
+> **Последний подтверждённый commit с изменениями backend-кода:** `5dcc34f95abd28d0a1755bcc87989eb84a468c4e`
 
 ## 1. Суть проекта и конечная цель
 
@@ -73,14 +73,14 @@ Dead Heat — одна игра и один игровой мир, а не от�
 - Стабильная опубликованная версия находится в `main`; рабочая ветка не должна автоматически сливаться в неё.
 
 Последний подтверждённый backend-code commit:
-- Commit: `3ba9f4f7565efa3452b7039aec9238c3e8c5128e` (`fix: format auth verifiers and tests`).
-- GitHub Actions Worker run `50483664154` (Workflow №14) завершился `success`: install, форматирование/lint/types, Worker+D1 tests и build прошли.
-- Локально на этом backend commit владелец подтвердил format, check, 21/21 tests и build.
-- Документальный checkpoint session architecture: `3a2ab3817aa22d61fde397afe587321aeceee348`; последующее обновление handoff/worklog — `19bb1730c7aa433732ff0c330bbadedb86794dec`. Эти commits не меняли backend code.
-- После документальных commits локальная копия владельца ожидает `git pull --ff-only`; до них она была чистой на backend commit. В Git Stash остаётся `stash@{0}` с прежними formatter-изменениями; не применять и не удалять без необходимости.
-- Build выполнялся **без deployment**. Перед продолжением обязательно заново получить текущий HEAD из GitHub.
+- Commit: 5dcc34f95abd28d0a1755bcc87989eb84a468c4e — formatter output для HTTP API и тестов.
+- GitHub Actions Worker workflow №26, run 50527230902, для этого commit завершился **success**: dependencies, formatting/lint/types, Worker + D1 integration tests и build без deployment.
+- Локальная Ubuntu-проверка владельца на том же состоянии: npm run format, npm run check, npm test и npm run build — успешно; 6 test files, **40/40 tests passed**.
+- Formatter output зафиксирован в 5dcc34f; push в deadheat/phase-1-audit прошёл успешно.
+- Предыдущий commit 95e8b30 исправил stream chunk validation без instanceof; formatter output затем вошёл в 5dcc34f.
+- Build выполнялся **без deployment**. main, опубликованный сайт, remote D1, production Firebase/RTDB/Rules, платежи и реальные данные игроков не менялись.
+- Локальные formatter backups сохранены в stash владельца и не применялись/не удалялись. После docs-only commits локальной копии потребуется git pull --ff-only origin deadheat/phase-1-audit.
 
-В новом чате сначала обновить сведения о HEAD и CI из GitHub. Если пользователь работает с локальной копией, перед командами учитывать возможную необходимость `git pull --ff-only origin deadheat/phase-1-audit`. Не предполагать чистое рабочее дерево, пока это не проверено.
 
 ## 6. Архитектура и статус backend
 
@@ -95,56 +95,58 @@ Dead Heat — одна игра и один игровой мир, а не от�
 
 ### Что уже реализовано
 
-- Отдельный Worker package в `backend/`.
-- Начальная D1-схема из 28 прикладных таблиц и последовательные миграции.
-- Миграция `0002_expand_identity_providers.sql` расширяет значения provider до проверяемого lowercase-slug и сохраняет строки исходных таблиц.
-- Диагностические HTTP-маршруты:
-  - `GET /` — информация о сервисе;
-  - `GET /api/health` — проверка D1 и наличия ожидаемых таблиц.
-- Внутренний модуль `backend/src/account.ts` с `getOrCreatePlayerForVerifiedIdentity(db, identity)`: безопасный bootstrap игрока по уже проверенной server identity, повторный вход возвращает тот же playerId, существующее состояние не сбрасывается.
-- Verifier-модули `backend/src/auth/firebase.ts` и `backend/src/auth/telegram.ts`:
-  - Firebase ID token: RS256, Google x509 signature, обязательные claims, certificate cache;
-  - Telegram initData: исходная строка, HMAC-SHA256, duplicate-key rejection, auth_date и verified user ID.
-- `jose@6.3.1` — прямая зависимость backend.
-- Миграция `backend/migrations/0003_player_sessions.sql` и внутренний `backend/src/auth/session.ts`:
-  - opaque access/refresh/CSRF secrets; D1 хранит только SHA-256 hashes;
-  - access guard разрешает playerId только из серверной строки сессии;
-  - 15-минутный access TTL, 30-дневный idle TTL, 90-дневный absolute TTL;
-  - refresh rotation с compare-and-swap и replay detection;
-  - logout одной сессии и revoke-all.
-- `backend/test/auth/session.test.ts`: 10 D1 integration tests на lifecycle, сроки, replay, concurrent refresh, logout и locked player.
+- Отдельный Worker package в backend/, начальная D1-схема и последовательные миграции.
+- Миграция 0002_expand_identity_providers.sql расширяет поддерживаемые provider slugs.
+- Диагностические маршруты GET / и GET /api/health.
+- backend/src/account.ts: безопасный bootstrap игрока только по подтверждённой сервером identity; повторный вход сохраняет существующее состояние.
+- backend/src/auth/firebase.ts: Firebase ID token verifier (RS256, Google x509 signature, claims и certificate cache).
+- backend/src/auth/telegram.ts: Telegram raw initData verifier (HMAC-SHA256, duplicate-key rejection, auth_date и verified user ID).
+- backend/migrations/0003_player_sessions.sql и backend/src/auth/session.ts: opaque tokens, только SHA-256 hashes в D1, access guard, refresh rotation/CAS/replay handling, idle/absolute expiry, logout и revoke-all.
+- backend/src/auth/http.ts: HTTP adapter с маршрутами:
+  - POST /api/auth/firebase — проверка Firebase ID token, bootstrap account, web session и защищённые cookies;
+  - POST /api/auth/telegram — проверка исходного Telegram initData и Telegram session;
+  - POST /api/auth/refresh — web refresh через HttpOnly cookie + CSRF, Telegram refresh через JSON transport;
+  - POST /api/auth/logout и POST /api/auth/logout-all — отзыв текущей/всех сессий игрока;
+  - GET /api/me — read-only профиль, прогресс и кошелёк только игрока из серверной сессии.
+- backend/src/index.ts вызывает auth adapter; backend/cloudflare.config.ts содержит bindings Firebase Project ID, Telegram secret и allowlisted origins.
+- HTTP adapter проверяет точный Origin allowlist, CORS preflight, размер/тип JSON body, ограничения методов, cookies __Host-dh_refresh / __Host-dh_csrf, CSRF cookie/header/hash и разделяет web/Telegram refresh transports.
+- backend/test/auth/ и account tests покрывают provider verifiers, account bootstrap, session service и HTTP routes на локальной D1 без production credentials.
 
-### Чего ещё нет
+### Что ещё не реализовано или не подтверждено
 
-- Публичных Firebase/Telegram auth endpoints: verifier-ы пока не подключены к HTTP.
-- Endpoint `GET /api/me` и реального session-protected API.
-- HTTP-проверки browser CSRF cookie/header/hash, Origin allowlist и CORS policy.
-- Реального browser cookie flow и Telegram SecureStorage adapter в клиенте.
-- Identity linking flow, который явно связывает Firebase и Telegram с одним playerId.
-- Firebase Authentication не включён/не настроен, Telegram Bot Token не добавлен.
-- Нового backend-клиента в действующей игре и deployment Worker/удалённой D1.
+- Rate limiting / abuse protection для auth endpoints — **обязательный следующий backend hardening step** до внешнего открытия API.
+- Identity linking: явное связывание Firebase и Telegram identities одного игрока; автоматического merge нет.
+- Клиентский browser flow (Firebase SDK, cookie refresh lifecycle, single-flight и правильный same-site deployment).
+- Telegram Mini App client adapter с runtime проверкой SecureStorage; fallback в менее защищённые хранилища запрещён.
+- Настоящие Firebase Project ID и Firebase Authentication settings не настроены; FIREBASE_PROJECT_ID сейчас placeholder not-configured.
+- TELEGRAM_BOT_TOKEN secret не добавлен; реальные credentials в чат не передавались.
+- Production Origin allowlist и доменная схема не определены. Browser cookie design предполагает same-site frontend/API; не ослаблять SameSite=Strict до выбора и проверки домена.
+- End-to-end тесты в реальном браузере и Telegram Mini App ещё не выполнены.
+- Legacy client, платежи, state-changing game APIs, Durable Objects и production deployment не подключены.
 
-Важно: наличие provider-slug `google`, `apple`, `steam` в схеме не означает, что эти способы входа реализованы или считаются доверенными. Внутренний session service сам по себе не создаёт публичный login flow.
+Важно: прохождение локальных тестов и CI подтверждает Worker prototype на локальной D1, но не реальную аутентификацию с production credentials, не полноценное browser/Telegram client behavior и не готовность к public launch.
+
 
 ## 7. Последние подтверждённые проверки
 
-На локальной Ubuntu-копии, после синхронизации с backend commit `075707442ead3310d8ca87c31893daf51190a68e`, пользователь выполнил:
-- `npm run format` — успешно;
-- `npm run check` — форматирование, lint и TypeScript без предупреждений/ошибок;
-- `npm test` — **31/31 тестов прошли** в 5 test files;
-- `npm run build` — успешно, Worker build без deployment.
+На локальной Ubuntu-копии владельца после синхронизации с backend commit 5dcc34f95abd28d0a1755bcc87989eb84a468c4e выполнены:
+- npm run format — success;
+- npm run check — все 19 файлов корректно отформатированы, lint/typecheck без warnings/errors;
+- npm test — **40/40 tests passed** в 6 test files;
+- npm run build — Worker build success, deployment не выполнялся.
 
-GitHub Actions Worker workflow №19, run `50524647976`, для commit `075707442ead3310d8ca87c31893daf51190a68e` завершился `success`. Проверены установка зависимостей, format/lint/types, Worker+D1 integration tests и build without deployment.
+GitHub Actions Worker workflow №26, run 50527230902, для commit 5dcc34f завершился **success**. В полном workflow прошли install, formatting/lint/type checks, Worker + D1 integration tests и build without deployment.
 
-Предыдущая CI-ошибка на commit `8c76348d0aa79437dcc1a2aa34ac37ab26bc39e1` была связана только с форматированием двух session files; локальный `vp fmt` применён, изменения сохранены в commit `075707442ead3310d8ca87c31893daf51190a68e`, после чего CI прошёл.
+Во время локальных тестов Wrangler предупреждал, что TELEGRAM_BOT_TOKEN не задан в test environment. Это предупреждение ожидаемо для fixture-based tests: тесты завершились успешно и реальный токен не требуется. Firebase project ID также остаётся placeholder для реального окружения.
 
-Предыдущий подтверждённый backend этап: commit `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`, run `50483664154` — success, 21/21 тестов на тот момент.
+Эти проверки не подтверждают:
+- настоящую проверку Firebase ID token через пользовательский Firebase project;
+- настоящий Telegram login с bot token;
+- browser cookie/CSRF flow в живом браузере и фактическую схему frontend/API доменов;
+- Telegram SecureStorage на устройстве;
+- защиту от brute force / request floods (rate limiting пока не реализован);
+- payments, Durable Objects, legacy migration или production operation.
 
-Отдельно ранее подтверждено:
-- Python SQLite D1 schema smoke suite — 13 тестов в успешном CI run `50479477483`, в том числе проверка сохранности строк при миграции identity provider.
-- Локальная D1 использовалась для проверки схемы, foreign keys, ledger и некоторых ограничений. Это не заменяет тестирование полного HTTP API.
-
-Не приписывать этим тестам проверку реальной аутентификации с production credentials, полного browser cookie/CSRF/CORS flow, Telegram SecureStorage, платежей, Durable Objects или production.
 
 ## 8. Legacy-клиент и данные игроков
 
@@ -172,52 +174,52 @@ GitHub Actions Worker workflow №19, run `50524647976`, для commit `07570744
 
 Это не означает, что резервирование, свежесть ежедневного архива или восстановление production проверены сегодня. Перед любой реальной миграцией снова проверить актуальность backup и процедуру восстановления. Никогда не проводить restore поверх production ради теста.
 
-## 10. Текущая точка: verifier-ы и внутренние серверные сессии реализованы (19.12.2026)
+## 10. Текущая точка: локальный HTTP auth API реализован и CI подтверждён (19.12.2026)
 
-На backend-ветке `075707442ead3310d8ca87c31893daf51190a68e` реализованы и прошли проверки:
-- Firebase ID token verifier: RS256, Google x509 signature, обязательные claims и certificate cache.
-- Telegram initData verifier: исходная строка, HMAC-SHA256, duplicate-key rejection, auth_date и извлечение verified user ID.
-- Account bootstrap по verified identity: повторный вход возвращает существующий playerId без сброса существующего профиля/кошелька.
-- D1 migration `0003_player_sessions.sql` и session service:
-  - непрозрачные access/refresh tokens и CSRF secret; в D1 только SHA-256 hashes;
-  - server-side player resolution, access validation;
-  - refresh rotation, CAS, replay handling и concurrency fail-closed behavior;
-  - idle/absolute expiry, revoke-one и revoke-all.
-- Локальная проверка владельца: format + check + test (31/31) + build — всё успешно.
-- GitHub Actions Worker run `50524647976` — success на полном workflow.
-- Дополнительно обновлены `DEAD_HEAT_SESSION_DESIGN.md` и `DEAD_HEAT_AUTH_DESIGN.md`; в browser transport явно зафиксирована пара cookies: HttpOnly refresh и отдельная JS-readable CSRF cookie с Origin + cookie/header/hash validation.
+На backend branch deadheat/phase-1-audit реализованы и прошли проверки:
+- Firebase ID token и Telegram initData verifiers;
+- account bootstrap по проверенной identity без сброса существующего player state;
+- D1 session migration и session service;
+- HTTP login для Firebase/Telegram, refresh, logout, logout-all и read-only GET /api/me;
+- browser refresh-cookie + CSRF cookie/header/hash + exact Origin/CORS checks;
+- раздельные refresh transports: web refresh token не выдаётся в JSON и не принимается в Telegram JSON flow; Telegram refresh token передаётся только соответствующему клиентскому потоку;
+- проверка размера/type JSON body, Cache-Control: no-store и безопасные JSON errors;
+- локальные 40/40 тестов, format, lint/types и Worker build;
+- GitHub Actions Worker workflow №26, run 50527230902 — success на commit 5dcc34f95abd28d0a1755bcc87989eb84a468c4e.
 
-**Главное ограничение:** Worker всё ещё содержит только диагностические `/` и `/api/health`. Ни один auth endpoint не создан. Session service пока внутренний модуль и не вызывается HTTP-запросом. CSRF validation helper/adapter, Origin/CORS allowlist, реальные cookie responses и клиентский Telegram SecureStorage flow впереди.
+**Что это доказывает:** HTTP prototype работает в CI и на локальной D1 с test verifiers/fixtures. Он не развёрнут и не использует настоящие Firebase/Telegram credentials.
 
-**Настройки провайдеров:** Firebase Authentication не включён/не подтверждён; Firebase Project ID не указан; Telegram Bot Token не добавлен и не запрашивается в чате. Реальные credentials не нужны для следующей части тестов: можно продолжить на тестовых verifier inputs и локальной D1. Секреты позже владелец добавит локально.
+**Что ещё нельзя считать готовым:** rate limiting / abuse protection, production Origin config, реальный браузерный cookie flow, Telegram SecureStorage adapter, identity linking, игровые state-changing APIs и миграция legacy data.
 
-**Границы:** `main`, опубликованный сайт, remote D1, production Firebase/RTDB/Rules, платежи и реальные данные игроков не менялись. `cf deploy` не выполнялся. Работа ведётся только в `deadheat/phase-1-audit`.
+**Настройки провайдеров:** Firebase Project ID пока placeholder; Firebase Authentication не включён/не проверен. Telegram Bot Token отсутствует. Реальные credentials владельцу нужно будет безопасно настроить локально в соответствующих secrets/settings; передавать их в чат не требуется.
+
+**Границы:** main, опубликованный сайт, remote D1, production Firebase/RTDB/Rules, платежи и реальные данные игроков не менялись. cf deploy не выполнялся. Все изменения — только в deadheat/phase-1-audit.
 
 ## 11. Что делать дальше — дорожная карта
 
 Пункты ниже — порядок работы, а не разрешение немедленно менять production.
 
-### Ближайший этап: локальный HTTP auth API
+### Ближайший этап: backend security hardening
 
-1. Добавить проверку browser CSRF: отдельная readable CSRF cookie, header equality, сравнение hash с текущей D1 session; запросы с cookie принимать только от точного allowlisted Origin.
-2. Определить безопасную конфигурацию Origin/CORS и обработку preflight; не разрешать wildcard credentials.
-3. Подключить Firebase verifier к `POST /api/auth/firebase`: только проверенный UID передаётся в account bootstrap; затем создаётся web session, refresh помещается только в HttpOnly cookie.
-4. Подключить Telegram verifier к `POST /api/auth/telegram`: принимать raw initData, извлекать user ID только после HMAC verification, создавать Telegram session. Refresh возвращать клиенту только для защищённого хранения; initData/refresh не логировать.
-5. Реализовать refresh/logout/logout-all и read-only `GET /api/me`; в любом защищённом API playerId берётся из session context, а не из запроса.
-6. Добавить локальные HTTP integration tests на success/failure, cookie flags, Origin/CSRF, rate limits и отсутствие побочных эффектов при неуспешном входе.
-7. Проверить локальный Worker + D1 и GitHub Actions. Не подключать legacy client к неполному API.
+1. Добавить rate limiting / abuse protection для Firebase login, Telegram login, refresh и чувствительных auth endpoints. Выбрать механизм, подходящий Cloudflare Workers и тестируемый на локальном прототипе; не считать CORS заменой rate limiting.
+2. Уточнить политику для Origin-less requests, доверенные origins и реальную same-site схему frontend/API. Production origins пока не задавать выдуманными значениями.
+3. Провести отдельный security review login/refresh/logout поведения, включая повторную отправку refresh, access expiry и обработку ошибок.
+4. Усилить интеграционные тесты на malformed requests, oversized body, duplicate cookies, client-type mismatch, origin rejection, no-store и отсутствие выдачи чужого playerId.
+5. Не открывать auth API внешним пользователям до выполнения предыдущих пунктов.
 
 ### Следующие этапы
 
-- Безопасная привязка нескольких проверенных identity к одному playerId.
+- Реальный тест Firebase sign-in после отдельной настройки Firebase Project ID и provider settings.
+- Telegram Mini App client flow с runtime проверкой SecureStorage (без небезопасного fallback).
+- Browser client flow после выбора same-site deployment topology.
+- Явная привязка нескольких проверенных identity к одному playerId.
 - Legacy migration preview/dry-run с журналом, source marker, checksum/revision; ручное разрешение конфликтов.
 - Перенос профильных, игровых и экономических операций на сервер с идемпотентностью.
-- Серверная обработка платежей и подтверждение покупок по правилам каждой платформы.
-- Серверное состояние матчей, окончательный settlement, восстановление после потери сети и защита от повторной выплаты.
-- Постепенное подключение браузерного и Telegram-клиентов; потом PWA/native/прочие платформы.
+- Серверные платежи, матчи, settlement, защита от повторной выплаты.
 - Регрессионное тестирование и только затем отдельное согласование публикации.
 
 Критерий финальной цели: игрок входит на любой поддерживаемой платформе и получает тот же playerId, профиль и подтверждённое состояние; покупки и награды не теряются и не выдаются дважды; старые данные мигрированы без потерь и без автоматического удвоения ценностей.
+
 
 ## 12. Процедура передачи между чатами
 

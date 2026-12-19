@@ -1809,3 +1809,45 @@ GitHub Actions Worker workflow №19, run `50524647976`, для commit `07570744
 **Следующий рабочий этап:** реализовать browser CSRF validation и HTTP adapter, затем подключить Firebase/Telegram verifier-ы к login routes, session service к refresh/logout, и добавить read-only `GET /api/me`. До локального end-to-end прохождения не подключать legacy client и не добавлять state-changing игровые endpoints.
 
 **Границы безопасности:** `main`, production site, remote D1, Firebase Authentication settings, Firebase RTDB/Rules, payments, player data and real credentials не менялись. `cf deploy` не выполнялся. Все изменения — только в `deadheat/phase-1-audit`.
+
+
+## 19.12.2026 — локальный HTTP auth API реализован; 40/40 тестов и GitHub CI успешны
+
+После реализации HTTP adapter в backend/src/auth/http.ts и подключения его в Worker entrypoint были исправлены type/lint issues и применён точный formatter output. Все изменения остались в deadheat/phase-1-audit.
+
+Ключевые backend commits:
+- 63c704959bb16154bf1ff28780ddf2b4d2a850af — первый HTTP auth adapter и route tests.
+- c95f8b4317c0e9352b645be6c26812e662c3d0bb — web session creation/refresh hardening и разделение refresh transports.
+- 20852fa36f506fc817a6993c31e5282585401e11 — logout-all response count и stream handling.
+- 24079562e64ee0d8867921c11ac9fa4cd85bb04c — экспорт adapter и подключение маршрутов к Worker entrypoint.
+- e526387da99bc92392b8eef627881625ad80ba27 — исправления TypeScript/lint.
+- 95e8b30dd6e2e072c547dca65e0f8f440ccd78bf — проверка stream chunks без запрещённого instanceof.
+- 5dcc34f95abd28d0a1755bcc87989eb84a468c4e — formatter output для backend/src/auth/http.ts и backend/test/auth/http.test.ts.
+
+Реализованные маршруты:
+- POST /api/auth/firebase — только после provider verifier; создаёт web session; refresh выдаётся только HttpOnly cookie, CSRF token — отдельная readable cookie.
+- POST /api/auth/telegram — принимает исходный initData, verifier возвращает verified identity; выдаёт Telegram session и refresh token для защищённого хранения клиентом.
+- POST /api/auth/refresh — web transport проверяет Origin + CSRF cookie/header/hash и обновляет cookies; Telegram JSON transport принимает только Telegram session refresh.
+- POST /api/auth/logout, POST /api/auth/logout-all — отзыв текущей или всех сессий соответствующего server-side playerId.
+- GET /api/me — read-only профиль, прогресс и wallet, playerId берётся из access session, а не из query/body.
+
+HTTP security controls в prototype:
+- exact configured Origin allowlist, restricted CORS preflight/headers/methods;
+- HttpOnly Secure SameSite=Strict refresh cookie + separate Secure SameSite=Strict CSRF cookie;
+- web refresh token не выдаётся в JSON и не может обновляться Telegram JSON route;
+- ограничение body size, Content-Type validation, method validation, no-store JSON responses;
+- D1 stores only hashes of server session tokens.
+
+Локальные проверки владельца на HEAD 5dcc34f:
+- npm run format — success (19 files);
+- npm run check — success, lint/types без warnings/errors;
+- npm test — **6 test files, 40/40 tests passed**;
+- npm run build — success, Worker bundle built without deployment.
+
+GitHub Actions Worker workflow №26, run 50527230902, commit 5dcc34f95abd28d0a1755bcc87989eb84a468c4e — **success**: dependency install, formatting/lint/type checks, Worker + D1 integration tests, Worker build without deployment.
+
+Во время локального теста Wrangler вывел предупреждение, что TELEGRAM_BOT_TOKEN отсутствует в локальном test environment. Все fixture-based tests прошли; реальный Bot Token не требуется для этих тестов и не передавался в чат.
+
+**Ограничения и следующие шаги:** rate limiting / abuse protection ещё не реализованы; Firebase Project ID остаётся not-configured; Telegram Bot Token не настроен; browser cookie flow и Telegram SecureStorage не проверены в настоящих клиентах; production domains/origins не определены; identity linking и game APIs впереди. До этих задач auth API не открывать для внешних пользователей.
+
+**Границы:** main, production site, remote D1, Firebase/RTDB/Rules, payments и реальные player data не менялись. cf deploy не выполнялся.
