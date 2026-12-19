@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 
 type DatabaseHealthRow = {
-	ok: number;
+	count: number;
 };
 
 const JSON_HEADERS = {
@@ -9,6 +9,37 @@ const JSON_HEADERS = {
 	"Content-Type": "application/json; charset=utf-8",
 	"X-Content-Type-Options": "nosniff",
 };
+
+const REQUIRED_SCHEMA_TABLES = [
+	  "players",
+	  "identities",
+	  "identity_link_codes",
+	  "player_profiles",
+	  "player_progress",
+	  "wallets",
+	  "operations",
+	  "wallet_ledger",
+	  "item_definitions",
+	  "inventory_items",
+	  "player_mutations",
+	  "achievement_definitions",
+	  "player_achievement_progress",
+	  "player_achievements",
+	  "trophy_definitions",
+	  "player_trophies",
+	  "store_catalog",
+	  "store_offers",
+	  "payments",
+	  "payment_events",
+	  "purchase_grants",
+	  "matches",
+	  "match_participants",
+	  "bets",
+	  "match_settlements",
+	  "match_events",
+	  "chat_messages",
+	  "audit_events"
+	];
 
 function jsonResponse(body: unknown, status = 200): Response {
 	return new Response(JSON.stringify(body), {
@@ -46,17 +77,18 @@ export default {
 		}
 
 		if (url.pathname === "/api/health") {
+			let row: DatabaseHealthRow | null;
+
 			try {
-				const row = await env.DB.prepare("SELECT 1 AS ok").first<DatabaseHealthRow>();
-
-				if (row?.ok !== 1) {
-					throw new Error("D1 health query returned an unexpected result");
-				}
-
-				return jsonResponse({
-					status: "ok",
-					database: "ok",
-				});
+				const placeholders = REQUIRED_SCHEMA_TABLES.map(() => "?").join(", ");
+				row = await env.DB.prepare(
+					`SELECT COUNT(*) AS count
+						 FROM sqlite_master
+						 WHERE type = 'table'
+						 AND name IN (${placeholders})`,
+					)
+					.bind(...REQUIRED_SCHEMA_TABLES)
+					.first<DatabaseHealthRow>();
 			} catch {
 				return jsonResponse(
 					{
@@ -66,6 +98,22 @@ export default {
 					503,
 				);
 			}
+
+			if (row?.count !== REQUIRED_SCHEMA_TABLES.length) {
+				return jsonResponse(
+					{
+						status: "error",
+						code: "database_schema_unavailable",
+					},
+					503,
+				);
+			}
+
+			return jsonResponse({
+				status: "ok",
+				database: "ok",
+				schema: "ok",
+			});
 		}
 
 		return jsonResponse(
