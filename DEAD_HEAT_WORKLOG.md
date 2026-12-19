@@ -1538,3 +1538,13 @@ Cloudflare D1 / Miniflare отклонила INSERT с сообщением:
 - Нет Firebase/Telegram credentials, внешней авторизации или платежей.
 - `DB` остаётся локальной D1 привязкой с `dev.remote: false`; удалённая база не создавалась.
 - `cf deploy` не запускался; `main`, опубликованный сайт, production Firebase и пользовательские данные не затрагивались.
+
+
+### Первый запуск Worker CI в чистом GitHub runner (2026-12-19)
+
+Workflow `.github/workflows/test-worker.yml` автоматически запустился после добавления. Run `50472123206`:
+- Checkout и установка Node.js 26.15.0 прошли успешно.
+- `npm ci` успешно установил 122 пакета; npm audit сообщил 0 vulnerabilities.
+- `npm run check` остановился на форматировании трёх новых файлов: `backend/src/index.ts`, `backend/test/index.test.ts`, `backend/vitest.config.ts`.
+- Из-за остановки на check шаги `npm test` и `npm run build` были пропущены.
+- Ошибка не относится к Cloudflare D1 или TypeScript: formatter явно предложил `vp check --fix`. Требуется применить штатное форматирование, повторить check/test/build и получить успешный CI run.
