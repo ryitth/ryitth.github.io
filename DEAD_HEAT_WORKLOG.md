@@ -1779,3 +1779,6 @@ GitHub Actions run `50482645939` для commit `b4156d6d11f784599c57868561a41f72
 
 
 **Уточнение HEAD после документирования session architecture:** docs-only commit `3a2ab3817aa22d61fde397afe587321aeceee348` (`docs: define secure application session architecture`) создан поверх успешного backend-code commit `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`. В docs-only commit backend code не менялся; отдельный Worker CI не ожидался. Локальная Ubuntu-копия владельца теперь должна выполнить fast-forward pull этого docs commit перед началом следующего этапа.
+
+
+**Исправление handoff metadata:** header с последним backend-code commit скорректирован на `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`; это последний commit, для которого локальные и GitHub Worker checks доказанно успешны. Документальные commits `3a2ab3817aa22d61fde397afe587321aeceee348` и `19bb1730c7aa433732ff0c330bbadedb86794dec` не меняли backend code.

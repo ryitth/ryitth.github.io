@@ -5,7 +5,7 @@
 > **Последнее подтверждённое обновление:** 19.12.2026  
 > **Репозиторий:** `ryitth/ryitth.github.io`  
 > **Рабочая ветка:** `deadheat/phase-1-audit`  
-> **Последний подтверждённый commit с изменениями backend-кода:** `676b7154363333be99b27b0c2827095fdd32ae6d`
+> **Последний подтверждённый commit с изменениями backend-кода:** `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`
 
 ## 1. Суть проекта и конечная цель
 
@@ -72,14 +72,13 @@ Dead Heat — одна игра и один игровой мир, а не от�
 - Основная рабочая ветка: `deadheat/phase-1-audit`.
 - Стабильная опубликованная версия находится в `main`; рабочая ветка не должна автоматически сливаться в неё.
 
-Последнее подтверждённое обновление GitHub:
-- HEAD: `3a2ab3817aa22d61fde397afe587321aeceee348`
-- Message: `docs: define secure application session architecture`
-- Это docs-only commit: новый `DEAD_HEAT_SESSION_DESIGN.md`, обновлены handoff, auth design и worklog. Backend code не менялся.
-- Последний backend-code commit: `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`; GitHub Actions Worker run `50483664154` (Workflow №14) завершился `success`: install, форматирование/lint/types, Worker+D1 tests и build прошли.
-- На этом backend commit локально подтверждены format, check, 21/21 tests и build.
-- После docs-only commit локальная копия владельца ожидает `git pull --ff-only`; до него она была чистой на предыдущем commit. В Git Stash остаётся `stash@{0}` с прежними formatter-изменениями; не применять и не удалять без необходимости.
-- Build выполнялся **без deployment**.
+Последний подтверждённый backend-code commit:
+- Commit: `3ba9f4f7565efa3452b7039aec9238c3e8c5128e` (`fix: format auth verifiers and tests`).
+- GitHub Actions Worker run `50483664154` (Workflow №14) завершился `success`: install, форматирование/lint/types, Worker+D1 tests и build прошли.
+- Локально на этом backend commit владелец подтвердил format, check, 21/21 tests и build.
+- Документальный checkpoint session architecture: `3a2ab3817aa22d61fde397afe587321aeceee348`; последующее обновление handoff/worklog — `19bb1730c7aa433732ff0c330bbadedb86794dec`. Эти commits не меняли backend code.
+- После документальных commits локальная копия владельца ожидает `git pull --ff-only`; до них она была чистой на backend commit. В Git Stash остаётся `stash@{0}` с прежними formatter-изменениями; не применять и не удалять без необходимости.
+- Build выполнялся **без deployment**. Перед продолжением обязательно заново получить текущий HEAD из GitHub.
 
 В новом чате сначала обновить сведения о HEAD и CI из GitHub. Если пользователь работает с локальной копией, перед командами учитывать возможную необходимость `git pull --ff-only origin deadheat/phase-1-audit`. Не предполагать чистое рабочее дерево, пока это не проверено.
 
