@@ -93,9 +93,7 @@ export function createFirebaseSigningKeyResolver(
 			const cacheControl = response.headers.get("Cache-Control") ?? "";
 			const maxAgeMatch = /(?:^|,)\s*max-age=(\d+)/i.exec(cacheControl);
 			const maxAgeSeconds =
-				maxAgeMatch?.[1] === undefined
-					? DEFAULT_CERTIFICATE_CACHE_SECONDS
-					: Number(maxAgeMatch[1]);
+				maxAgeMatch?.[1] === undefined ? DEFAULT_CERTIFICATE_CACHE_SECONDS : Number(maxAgeMatch[1]);
 
 			if (!Number.isSafeInteger(maxAgeSeconds) || maxAgeSeconds < 0) {
 				throw new Error("firebase_signing_keys_invalid_cache_control");

@@ -76,8 +76,7 @@ export async function verifyTelegramInitData(
 	}
 
 	const maxAgeSeconds = options.maxAgeSeconds ?? DEFAULT_MAX_AGE_SECONDS;
-	const futureToleranceSeconds =
-		options.futureToleranceSeconds ?? DEFAULT_FUTURE_TOLERANCE_SECONDS;
+	const futureToleranceSeconds = options.futureToleranceSeconds ?? DEFAULT_FUTURE_TOLERANCE_SECONDS;
 	if (
 		!Number.isSafeInteger(maxAgeSeconds) ||
 		maxAgeSeconds <= 0 ||

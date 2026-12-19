@@ -11,6 +11,9 @@
 		"test": "vp test",
 		"typecheck": "cf workers types && vp check --no-fmt --no-lint"
 	},
+	"dependencies": {
+		"jose": "6.3.1"
+	},
 	"devDependencies": {
 		"@cloudflare/oxlint-config": "0.3.0",
 		"@cloudflare/vite-plugin": "^2.0.0",
@@ -31,8 +34,5 @@
 	"allowScripts": {
 		"workerd@1.20261216.1": true,
 		"esbuild@0.28.2": true
-	},
-	"dependencies": {
-		"jose": "6.3.1"
 	}
 }

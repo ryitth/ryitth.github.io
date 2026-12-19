@@ -102,8 +102,7 @@ it("requires a valid numeric Telegram user ID in the signed user object", async 
 	const hashHex = Array.from(new Uint8Array(hash), (byte) =>
 		byte.toString(16).padStart(2, "0"),
 	).join("");
-	const signedMalformedUser =
-		malformedUser + "&auth_date=" + SAMPLE_AUTH_DATE + "&hash=" + hashHex;
+	const signedMalformedUser = malformedUser + "&auth_date=" + SAMPLE_AUTH_DATE + "&hash=" + hashHex;
 
 	await expect(
 		verifyTelegramInitData(signedMalformedUser, BOT_TOKEN, {

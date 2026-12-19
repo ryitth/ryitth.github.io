@@ -1,9 +1,6 @@
 import { generateKeyPair, SignJWT } from "jose";
 import { expect, it } from "vite-plus/test";
-import {
-	createFirebaseSigningKeyResolver,
-	verifyFirebaseIdToken,
-} from "../../src/auth/firebase";
+import { createFirebaseSigningKeyResolver, verifyFirebaseIdToken } from "../../src/auth/firebase";
 
 const PROJECT_ID = "dead-heat-test-project";
 const KEY_ID = "dead-heat-test-key";
@@ -27,9 +24,7 @@ type TokenOptions = {
 
 async function makeToken(options: TokenOptions = {}): Promise<string> {
 	const claims =
-		options.authTime === null
-			? {}
-			: { auth_time: options.authTime ?? NOW_SECONDS - 120 };
+		options.authTime === null ? {} : { auth_time: options.authTime ?? NOW_SECONDS - 120 };
 	const { privateKey } = await keyPairPromise;
 
 	return new SignJWT(claims)
@@ -144,9 +139,7 @@ it("uses the Google certificate cache lifetime and imports only the requested ke
 	currentTime += 60_001;
 	await resolveKey("81805e76fd5fa2fd91c2bb39e4b7ef05469bddce");
 	expect(fetchCalls).toBe(2);
-	await expect(resolveKey("unrecognized-kid")).rejects.toThrow(
-		"firebase_signing_key_not_found",
-	);
+	await expect(resolveKey("unrecognized-kid")).rejects.toThrow("firebase_signing_key_not_found");
 });
 
 it("rejects a Google certificate response that contains no valid certificates", async () => {
