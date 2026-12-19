@@ -41,14 +41,8 @@ export type AuthHttpEnvironment = {
 
 export type AuthHttpOptions = {
 	now?: () => number;
-	verifyFirebase?: (
-		idToken: string,
-		projectId: string,
-	) => Promise<FirebaseVerifiedIdentity>;
-	verifyTelegram?: (
-		rawInitData: string,
-		botToken: string,
-	) => Promise<TelegramVerifiedIdentity>;
+	verifyFirebase?: (idToken: string, projectId: string) => Promise<FirebaseVerifiedIdentity>;
+	verifyTelegram?: (rawInitData: string, botToken: string) => Promise<TelegramVerifiedIdentity>;
 };
 
 type PlayerSummaryRow = {
@@ -182,11 +176,7 @@ async function readTextBody(request: Request, maxBytes: number): Promise<string>
 			if (!ArrayBuffer.isView(chunk)) {
 				throw new HttpError(400, "invalid_request_body");
 			}
-			const byteChunk = new Uint8Array(
-				chunk.buffer,
-				chunk.byteOffset,
-				chunk.byteLength,
-			);
+			const byteChunk = new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength);
 			total += byteChunk.byteLength;
 			if (total > maxBytes) {
 				await reader.cancel();
@@ -206,24 +196,14 @@ async function readTextBody(request: Request, maxBytes: number): Promise<string>
 	return new TextDecoder().decode(bytes);
 }
 
-type JsonValue =
-	| string
-	| number
-	| boolean
-	| null
-	| Array<JsonValue>
-	| JsonObject;
+type JsonValue = string | number | boolean | null | Array<JsonValue> | JsonObject;
 
 type JsonObject = {
 	[key: string]: JsonValue;
 };
 
 function isJsonValue(value: unknown): value is JsonValue {
-	if (
-		value === null ||
-		typeof value === "string" ||
-		typeof value === "boolean"
-	) {
+	if (value === null || typeof value === "string" || typeof value === "boolean") {
 		return true;
 	}
 	if (typeof value === "number") {
@@ -285,12 +265,7 @@ function createWebCookies(
 			"; Path=/; Max-Age=" +
 			maxAge +
 			"; HttpOnly; Secure; SameSite=Strict",
-		CSRF_COOKIE +
-			"=" +
-			csrfToken +
-			"; Path=/; Max-Age=" +
-			maxAge +
-			"; Secure; SameSite=Strict",
+		CSRF_COOKIE + "=" + csrfToken + "; Path=/; Max-Age=" + maxAge + "; Secure; SameSite=Strict",
 	];
 }
 
@@ -324,7 +299,7 @@ function preflightResponse(request: Request, origin: string | null): Response {
 		"Access-Control-Allow-Headers": "Authorization, Content-Type, X-CSRF-Token",
 		"Access-Control-Max-Age": "600",
 		"Cache-Control": "no-store",
-		"Vary": "Origin, Access-Control-Request-Headers, Access-Control-Request-Method",
+		Vary: "Origin, Access-Control-Request-Headers, Access-Control-Request-Method",
 	});
 	return new Response(null, { status: 204, headers });
 }
@@ -338,13 +313,9 @@ function isExpectedMethod(path: string, method: string): boolean {
 
 function methodNotAllowed(origin: string | null, path: string): Response {
 	const allow = path === "/api/me" ? "GET, OPTIONS" : "POST, OPTIONS";
-	return jsonResponse(
-		{ status: "error", code: "method_not_allowed" },
-		405,
-		origin,
-		[],
-		{ Allow: allow },
-	);
+	return jsonResponse({ status: "error", code: "method_not_allowed" }, 405, origin, [], {
+		Allow: allow,
+	});
 }
 
 export function createAuthHttpHandler(
@@ -417,7 +388,12 @@ export function createAuthHttpHandler(
 					},
 					200,
 					origin,
-					createWebCookies(session.refreshToken, session.csrfToken ?? "", session.refreshExpiresAt, now()),
+					createWebCookies(
+						session.refreshToken,
+						session.csrfToken ?? "",
+						session.refreshExpiresAt,
+						now(),
+					),
 				);
 			}
 
@@ -427,7 +403,11 @@ export function createAuthHttpHandler(
 					throw new HttpError(503, "auth_provider_not_configured");
 				}
 				const body = await readJsonBody(request);
-				if (typeof body.initData !== "string" || body.initData.length === 0 || body.initData.length > 8192) {
+				if (
+					typeof body.initData !== "string" ||
+					body.initData.length === 0 ||
+					body.initData.length > 8192
+				) {
 					throw new HttpError(400, "invalid_request");
 				}
 				let identity: TelegramVerifiedIdentity;
@@ -557,10 +537,9 @@ export function createAuthHttpHandler(
 			if (path === "/api/me") {
 				const accessToken = getBearerToken(request.headers.get("Authorization"), 128);
 				const authenticated = await authenticateAccessToken(environment.DB, accessToken, { now });
-				const row = await environment.DB
-					.prepare(
-						"SELECT p.player_id, pr.display_name, pr.zombie_name, pr.locale, pr.cosmetics_json, pr.settings_json, pr.revision AS profile_revision, pr.updated_at AS profile_updated_at, pg.xp, pg.races, pg.wins, pg.parts, pg.trophies, pg.wagered_gold, pg.wagered_crystals, pg.won_gold, pg.won_crystals, pg.revision AS progress_revision, w.gold_balance, w.crystals_balance, w.revision AS wallet_revision FROM players p JOIN player_profiles pr ON pr.player_id = p.player_id JOIN player_progress pg ON pg.player_id = p.player_id JOIN wallets w ON w.player_id = p.player_id WHERE p.player_id = ? AND p.status = 'active' LIMIT 1",
-					)
+				const row = await environment.DB.prepare(
+					"SELECT p.player_id, pr.display_name, pr.zombie_name, pr.locale, pr.cosmetics_json, pr.settings_json, pr.revision AS profile_revision, pr.updated_at AS profile_updated_at, pg.xp, pg.races, pg.wins, pg.parts, pg.trophies, pg.wagered_gold, pg.wagered_crystals, pg.won_gold, pg.won_crystals, pg.revision AS progress_revision, w.gold_balance, w.crystals_balance, w.revision AS wallet_revision FROM players p JOIN player_profiles pr ON pr.player_id = p.player_id JOIN player_progress pg ON pg.player_id = p.player_id JOIN wallets w ON w.player_id = p.player_id WHERE p.player_id = ? AND p.status = 'active' LIMIT 1",
+				)
 					.bind(authenticated.playerId)
 					.first<PlayerSummaryRow>();
 				if (!row) {
@@ -606,11 +585,7 @@ export function createAuthHttpHandler(
 			return null;
 		} catch (error) {
 			if (error instanceof HttpError) {
-				return jsonResponse(
-					{ status: "error", code: error.code },
-					error.status,
-					origin,
-				);
+				return jsonResponse({ status: "error", code: error.code }, error.status, origin);
 			}
 			if (error instanceof Error && error.message === "invalid_session") {
 				return jsonResponse({ status: "error", code: "invalid_session" }, 401, origin);
@@ -619,8 +594,6 @@ export function createAuthHttpHandler(
 		}
 	};
 }
-
-
 
 export async function handleAuthRequest(
 	request: Request,

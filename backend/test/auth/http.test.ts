@@ -148,11 +148,9 @@ it("rejects a browser login with an unapproved or missing Origin", async () => {
 
 it("creates a Telegram session from the verifier result and returns its refresh token only to that client flow", async () => {
 	const api = createApi();
-	const response = await postJson(
-		api,
-		"/api/auth/telegram",
-		{ initData: "verified-telegram-init-data-" + crypto.randomUUID() },
-	);
+	const response = await postJson(api, "/api/auth/telegram", {
+		initData: "verified-telegram-init-data-" + crypto.randomUUID(),
+	});
 	expect(response.status).toBe(200);
 	const body = await response.json<AuthResponseBody>();
 	expect(body.status).toBe("ok");
@@ -216,11 +214,9 @@ it("rotates browser refresh only with matching Origin, CSRF cookie and header", 
 
 it("uses the JSON refresh transport only for Telegram sessions", async () => {
 	const api = createApi();
-	const telegramLogin = await postJson(
-		api,
-		"/api/auth/telegram",
-		{ initData: "telegram-refresh-test-" + crypto.randomUUID() },
-	);
+	const telegramLogin = await postJson(api, "/api/auth/telegram", {
+		initData: "telegram-refresh-test-" + crypto.randomUUID(),
+	});
 	const telegramBody = await telegramLogin.json<AuthResponseBody>();
 	const telegramRefresh = String(telegramBody.refreshToken);
 	const telegramRotation = await postJson(api, "/api/auth/refresh", {
@@ -307,7 +303,9 @@ it("revokes the current browser session and clears both cookies on logout", asyn
 	expect(logout.status).toBe(200);
 	const cleared = getSetCookies(logout);
 	expect(
-		cleared.some((cookie) => cookie.startsWith("__Host-dh_refresh=;") && cookie.includes("Max-Age=0")),
+		cleared.some(
+			(cookie) => cookie.startsWith("__Host-dh_refresh=;") && cookie.includes("Max-Age=0"),
+		),
 	).toBe(true);
 	expect(
 		cleared.some((cookie) => cookie.startsWith("__Host-dh_csrf=;") && cookie.includes("Max-Age=0")),
