@@ -31,5 +31,8 @@
 	"allowScripts": {
 		"workerd@1.20261216.1": true,
 		"esbuild@0.28.2": true
+	},
+	"dependencies": {
+		"jose": "6.3.1"
 	}
 }

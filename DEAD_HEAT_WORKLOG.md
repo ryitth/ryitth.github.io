@@ -1684,3 +1684,19 @@ Production Firebase, Firebase Rules, опубликованный сайт, main
 **Следующее действие:** реализовать изолированные verifier modules и unit tests с тестовыми фикстурами, без настоящего Bot Token, без Firebase credentials и без включения Firebase Auth. Затем — только локальные auth routes и read-only `GET /api/me`. До разработки state-changing endpoints обязательно спроектировать application sessions.
 
 Границы: создана документация. Backend-код, SQL migrations, Worker bindings, package dependencies, production Firebase, Rules, опубликованный сайт, удалённая D1 и данные игроков не менялись. Deployment не выполнялся.
+
+
+### Реализация первых verifier-модулей авторизации (19.12.2026)
+
+В рабочую ветку добавлены:
+- `backend/src/auth/firebase.ts`: проверка Firebase ID token через `jose@6.3.1`; разрешён только RS256, проверяются подпись, kid, exp, iat, aud, iss, sub и auth_time. Сертификаты Google загружаются с официального x509 endpoint и кэшируются по Cache-Control max-age.
+- `backend/src/auth/telegram.ts`: проверка исходной Telegram Mini App initData по Bot Token HMAC-SHA256 на Web Crypto; дубликаты параметров отклоняются, hash сравнивается по времени исполнения, проверяется auth_date и user.id берётся только из подписанного user JSON.
+- `backend/test/auth/firebase.test.ts`: тесты валидной подписи, claims, изменённой подписи, kid, X509 parsing и срока кэширования сертификатов. Для теста JWT используется созданная во время теста пара ключей; внешние секреты не нужны.
+- `backend/test/auth/telegram.test.ts`: тесты официального примера Telegram, подмены параметров, неверного Bot Token, expiration/future timestamp, дубликатов, размера запроса и некорректного ID.
+- `jose@6.3.1` добавлен в зависимости backend и package-lock.
+
+Подтверждённая внешняя основа: Firebase требует проверить RS256 и Google x509 key, а также exp/iat/aud/iss/sub/auth_time; Telegram документирует Bot Token HMAC алгоритм и рекомендует передавать исходный initData на сервер. `jose` публикует поддержку Cloudflare Workers/Web Crypto. Документальные источники приведены в `DEAD_HEAT_AUTH_DESIGN.md`.
+
+**Статус проверки:** код и тесты добавлены, но пока не запущены владельцем локально и CI ещё не подтверждён. Не объявлять verifier готовыми до проверки форматирования, типизации, тестов и сборки на Workerd.
+
+**Границы:** реальные Telegram Bot Token и Firebase Project ID не добавлялись; Firebase Authentication не включался. Worker routes, D1, production Firebase, Rules, сайт, платежи и данные игроков не менялись. Deployment не выполнялся.
