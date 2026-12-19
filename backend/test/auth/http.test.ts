@@ -2,8 +2,32 @@ import { env } from "cloudflare:workers";
 import { expect, it } from "vite-plus/test";
 import { createAuthHttpHandler } from "../../src/auth/http";
 
+type AuthResponseBody = {
+	status?: string;
+	created?: boolean;
+	playerId?: string;
+	accessToken?: string;
+	refreshToken?: string;
+	player?: {
+		playerId: string;
+		profile: { displayName: string };
+		wallet: { gold: number };
+	};
+};
+
+type HeadersWithGetSetCookie = Headers & {
+	getSetCookie?: () => Array<string>;
+};
+
 const TEST_NOW = 1_900_000_000_000;
 const ALLOWED_ORIGIN = "https://game.example";
+
+function requireResponse(response: Response | null): Response {
+	if (!response) {
+		throw new Error("route_not_found");
+	}
+	return response;
+}
 
 function createApi() {
 	return createAuthHttpHandler(
@@ -27,15 +51,15 @@ function createApi() {
 	);
 }
 
-function getSetCookies(response: Response): string[] {
-	const headers = response.headers as Headers & { getSetCookie?: () => string[] };
+function getSetCookies(response: Response): Array<string> {
+	const headers = response.headers as HeadersWithGetSetCookie;
 	if (headers.getSetCookie) {
 		return headers.getSetCookie();
 	}
 	return (response.headers.get("Set-Cookie") ?? "").split(/, (?=__Host-dh_)/);
 }
 
-function cookieValue(cookies: string[], name: string): string {
+function cookieValue(cookies: Array<string>, name: string): string {
 	const cookie = cookies.find((value) => value.startsWith(name + "="));
 	const match = cookie ? new RegExp(name + "=([^;]+)").exec(cookie) : null;
 	if (!match?.[1]) {
@@ -49,7 +73,7 @@ async function postJson(
 	path: string,
 	body: unknown,
 	headers: Record<string, string> = {},
-) {
+): Promise<Response> {
 	const response = await api(
 		new Request("https://api.example" + path, {
 			method: "POST",
@@ -60,34 +84,33 @@ async function postJson(
 			body: JSON.stringify(body),
 		}),
 	);
-	if (!response) {
-		throw new Error("route_not_found");
-	}
-	return response;
+	return requireResponse(response);
 }
 
 it("creates a browser account session after verified Firebase identity and sets protected cookies", async () => {
 	const api = createApi();
-	const response = await api(
-		new Request("https://api.example/api/auth/firebase", {
-			method: "POST",
-			headers: {
-				Origin: ALLOWED_ORIGIN,
-				Authorization: "Bearer firebase-http-test-" + crypto.randomUUID(),
-			},
-		}),
+	const response = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/firebase", {
+				method: "POST",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					Authorization: "Bearer firebase-http-test-" + crypto.randomUUID(),
+				},
+			}),
+		),
 	);
-	expect(response?.status).toBe(200);
-	const body = await response?.json() as Record<string, unknown>;
+	expect(response.status).toBe(200);
+	const body = await response.json<AuthResponseBody>();
 	expect(body.status).toBe("ok");
 	expect(body.created).toBe(true);
 	expect(typeof body.playerId).toBe("string");
 	expect(typeof body.accessToken).toBe("string");
 	expect(body.refreshToken).toBeUndefined();
 
-	const cookies = getSetCookies(response as Response);
-	const refreshCookie = cookies.find((value) => value.startsWith("__Host-dh_refresh="));
-	const csrfCookie = cookies.find((value) => value.startsWith("__Host-dh_csrf="));
+	const cookies = getSetCookies(response);
+	const refreshCookie = cookies.find((value) => value.startsWith("__Host-dh_refresh=")) ?? "";
+	const csrfCookie = cookies.find((value) => value.startsWith("__Host-dh_csrf=")) ?? "";
 	expect(refreshCookie).toContain("HttpOnly");
 	expect(refreshCookie).toContain("Secure");
 	expect(refreshCookie).toContain("SameSite=Strict");
@@ -99,24 +122,28 @@ it("creates a browser account session after verified Firebase identity and sets 
 
 it("rejects a browser login with an unapproved or missing Origin", async () => {
 	const api = createApi();
-	const badOrigin = await api(
-		new Request("https://api.example/api/auth/firebase", {
-			method: "POST",
-			headers: {
-				Origin: "https://evil.example",
-				Authorization: "Bearer ignored",
-			},
-		}),
+	const badOrigin = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/firebase", {
+				method: "POST",
+				headers: {
+					Origin: "https://evil.example",
+					Authorization: "Bearer ignored",
+				},
+			}),
+		),
 	);
-	expect(badOrigin?.status).toBe(403);
+	expect(badOrigin.status).toBe(403);
 
-	const missingOrigin = await api(
-		new Request("https://api.example/api/auth/firebase", {
-			method: "POST",
-			headers: { Authorization: "Bearer ignored" },
-		}),
+	const missingOrigin = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/firebase", {
+				method: "POST",
+				headers: { Authorization: "Bearer ignored" },
+			}),
+		),
 	);
-	expect(missingOrigin?.status).toBe(403);
+	expect(missingOrigin.status).toBe(403);
 });
 
 it("creates a Telegram session from the verifier result and returns its refresh token only to that client flow", async () => {
@@ -127,7 +154,7 @@ it("creates a Telegram session from the verifier result and returns its refresh 
 		{ initData: "verified-telegram-init-data-" + crypto.randomUUID() },
 	);
 	expect(response.status).toBe(200);
-	const body = await response.json() as Record<string, unknown>;
+	const body = await response.json<AuthResponseBody>();
 	expect(body.status).toBe("ok");
 	expect(typeof body.playerId).toBe("string");
 	expect(typeof body.accessToken).toBe("string");
@@ -137,46 +164,52 @@ it("creates a Telegram session from the verifier result and returns its refresh 
 
 it("rotates browser refresh only with matching Origin, CSRF cookie and header", async () => {
 	const api = createApi();
-	const login = await api(
-		new Request("https://api.example/api/auth/firebase", {
-			method: "POST",
-			headers: {
-				Origin: ALLOWED_ORIGIN,
-				Authorization: "Bearer firebase-refresh-test-" + crypto.randomUUID(),
-			},
-		}),
+	const login = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/firebase", {
+				method: "POST",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					Authorization: "Bearer firebase-refresh-test-" + crypto.randomUUID(),
+				},
+			}),
+		),
 	);
-	const cookies = getSetCookies(login as Response);
+	const cookies = getSetCookies(login);
 	const refreshToken = cookieValue(cookies, "__Host-dh_refresh");
 	const csrfToken = cookieValue(cookies, "__Host-dh_csrf");
 
-	const rejected = await api(
-		new Request("https://api.example/api/auth/refresh", {
-			method: "POST",
-			headers: {
-				Origin: ALLOWED_ORIGIN,
-				Cookie: "__Host-dh_refresh=" + refreshToken + "; __Host-dh_csrf=" + csrfToken,
-				"X-CSRF-Token": "A".repeat(43),
-			},
-		}),
+	const rejected = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/refresh", {
+				method: "POST",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					Cookie: "__Host-dh_refresh=" + refreshToken + "; __Host-dh_csrf=" + csrfToken,
+					"X-CSRF-Token": "A".repeat(43),
+				},
+			}),
+		),
 	);
-	expect(rejected?.status).toBe(403);
+	expect(rejected.status).toBe(403);
 
-	const response = await api(
-		new Request("https://api.example/api/auth/refresh", {
-			method: "POST",
-			headers: {
-				Origin: ALLOWED_ORIGIN,
-				Cookie: "__Host-dh_refresh=" + refreshToken + "; __Host-dh_csrf=" + csrfToken,
-				"X-CSRF-Token": csrfToken,
-			},
-		}),
+	const response = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/refresh", {
+				method: "POST",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					Cookie: "__Host-dh_refresh=" + refreshToken + "; __Host-dh_csrf=" + csrfToken,
+					"X-CSRF-Token": csrfToken,
+				},
+			}),
+		),
 	);
-	expect(response?.status).toBe(200);
-	const body = await response?.json() as Record<string, unknown>;
+	expect(response.status).toBe(200);
+	const body = await response.json<AuthResponseBody>();
 	expect(body.refreshToken).toBeUndefined();
 	expect(typeof body.accessToken).toBe("string");
-	const newCookies = getSetCookies(response as Response);
+	const newCookies = getSetCookies(response);
 	expect(cookieValue(newCookies, "__Host-dh_refresh")).not.toBe(refreshToken);
 	expect(cookieValue(newCookies, "__Host-dh_csrf")).not.toBe(csrfToken);
 });
@@ -188,26 +221,28 @@ it("uses the JSON refresh transport only for Telegram sessions", async () => {
 		"/api/auth/telegram",
 		{ initData: "telegram-refresh-test-" + crypto.randomUUID() },
 	);
-	const telegramBody = await telegramLogin.json() as Record<string, unknown>;
+	const telegramBody = await telegramLogin.json<AuthResponseBody>();
 	const telegramRefresh = String(telegramBody.refreshToken);
 	const telegramRotation = await postJson(api, "/api/auth/refresh", {
 		refreshToken: telegramRefresh,
 	});
 	expect(telegramRotation.status).toBe(200);
-	const rotatedBody = await telegramRotation.json() as Record<string, unknown>;
+	const rotatedBody = await telegramRotation.json<AuthResponseBody>();
 	expect(typeof rotatedBody.refreshToken).toBe("string");
 	expect(rotatedBody.refreshToken).not.toBe(telegramRefresh);
 
-	const webLogin = await api(
-		new Request("https://api.example/api/auth/firebase", {
-			method: "POST",
-			headers: {
-				Origin: ALLOWED_ORIGIN,
-				Authorization: "Bearer web-refresh-transport-test-" + crypto.randomUUID(),
-			},
-		}),
+	const webLogin = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/firebase", {
+				method: "POST",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					Authorization: "Bearer web-refresh-transport-test-" + crypto.randomUUID(),
+				},
+			}),
+		),
 	);
-	const webRefresh = cookieValue(getSetCookies(webLogin as Response), "__Host-dh_refresh");
+	const webRefresh = cookieValue(getSetCookies(webLogin), "__Host-dh_refresh");
 	const crossClient = await postJson(api, "/api/auth/refresh", {
 		refreshToken: webRefresh,
 	});
@@ -216,82 +251,97 @@ it("uses the JSON refresh transport only for Telegram sessions", async () => {
 
 it("returns only the authenticated player's profile, progress and wallet", async () => {
 	const api = createApi();
-	const login = await api(
-		new Request("https://api.example/api/auth/firebase", {
-			method: "POST",
-			headers: {
-				Origin: ALLOWED_ORIGIN,
-				Authorization: "Bearer me-test-" + crypto.randomUUID(),
-			},
-		}),
+	const login = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/firebase", {
+				method: "POST",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					Authorization: "Bearer me-test-" + crypto.randomUUID(),
+				},
+			}),
+		),
 	);
-	const loginBody = await login.json() as Record<string, unknown>;
+	const loginBody = await login.json<AuthResponseBody>();
 	const accessToken = String(loginBody.accessToken);
 	const playerId = String(loginBody.playerId);
 
-	const response = await api(
-		new Request("https://api.example/api/me?playerId=attacker-selected-id", {
-			headers: { Authorization: "Bearer " + accessToken },
-		}),
+	const response = requireResponse(
+		await api(
+			new Request("https://api.example/api/me?playerId=attacker-selected-id", {
+				headers: { Authorization: "Bearer " + accessToken },
+			}),
+		),
 	);
-	expect(response?.status).toBe(200);
-	const body = await response?.json() as {
-		player: { playerId: string; profile: { displayName: string }; wallet: { gold: number } };
-	};
-	expect(body.player.playerId).toBe(playerId);
-	expect(body.player.profile.displayName).toBe("Игрок");
-	expect(body.player.wallet.gold).toBe(0);
+	expect(response.status).toBe(200);
+	const body = await response.json<AuthResponseBody>();
+	expect(body.player?.playerId).toBe(playerId);
+	expect(body.player?.profile.displayName).toBe("Игрок");
+	expect(body.player?.wallet.gold).toBe(0);
 });
 
 it("revokes the current browser session and clears both cookies on logout", async () => {
 	const api = createApi();
-	const login = await api(
-		new Request("https://api.example/api/auth/firebase", {
-			method: "POST",
-			headers: {
-				Origin: ALLOWED_ORIGIN,
-				Authorization: "Bearer logout-test-" + crypto.randomUUID(),
-			},
-		}),
+	const login = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/firebase", {
+				method: "POST",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					Authorization: "Bearer logout-test-" + crypto.randomUUID(),
+				},
+			}),
+		),
 	);
-	const loginBody = await login.json() as Record<string, unknown>;
+	const loginBody = await login.json<AuthResponseBody>();
 	const accessToken = String(loginBody.accessToken);
 
-	const logout = await api(
-		new Request("https://api.example/api/auth/logout", {
-			method: "POST",
-			headers: { Authorization: "Bearer " + accessToken, Origin: ALLOWED_ORIGIN },
-		}),
+	const logout = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/logout", {
+				method: "POST",
+				headers: { Authorization: "Bearer " + accessToken, Origin: ALLOWED_ORIGIN },
+			}),
+		),
 	);
-	expect(logout?.status).toBe(200);
-	const cleared = getSetCookies(logout as Response);
-	expect(cleared.some((cookie) => cookie.startsWith("__Host-dh_refresh=;") && cookie.includes("Max-Age=0"))).toBe(true);
-	expect(cleared.some((cookie) => cookie.startsWith("__Host-dh_csrf=;") && cookie.includes("Max-Age=0"))).toBe(true);
+	expect(logout.status).toBe(200);
+	const cleared = getSetCookies(logout);
+	expect(
+		cleared.some((cookie) => cookie.startsWith("__Host-dh_refresh=;") && cookie.includes("Max-Age=0")),
+	).toBe(true);
+	expect(
+		cleared.some((cookie) => cookie.startsWith("__Host-dh_csrf=;") && cookie.includes("Max-Age=0")),
+	).toBe(true);
 
-	const me = await api(
-		new Request("https://api.example/api/me", {
-			headers: { Authorization: "Bearer " + accessToken },
-		}),
+	const me = requireResponse(
+		await api(
+			new Request("https://api.example/api/me", {
+				headers: { Authorization: "Bearer " + accessToken },
+			}),
+		),
 	);
-	expect(me?.status).toBe(401);
+	expect(me.status).toBe(401);
 });
 
 it("returns a JSON 405 for unsupported auth methods and a strict CORS preflight", async () => {
 	const api = createApi();
-	const wrongMethod = await api(new Request("https://api.example/api/auth/telegram"));
-	expect(wrongMethod?.status).toBe(405);
-
-	const preflight = await api(
-		new Request("https://api.example/api/auth/telegram", {
-			method: "OPTIONS",
-			headers: {
-				Origin: ALLOWED_ORIGIN,
-				"Access-Control-Request-Method": "POST",
-				"Access-Control-Request-Headers": "authorization,content-type",
-			},
-		}),
+	const wrongMethod = requireResponse(
+		await api(new Request("https://api.example/api/auth/telegram")),
 	);
-	expect(preflight?.status).toBe(204);
-	expect(preflight?.headers.get("Access-Control-Allow-Origin")).toBe(ALLOWED_ORIGIN);
-});
+	expect(wrongMethod.status).toBe(405);
 
+	const preflight = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/telegram", {
+				method: "OPTIONS",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					"Access-Control-Request-Method": "POST",
+					"Access-Control-Request-Headers": "authorization,content-type",
+				},
+			}),
+		),
+	);
+	expect(preflight.status).toBe(204);
+	expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe(ALLOWED_ORIGIN);
+});

@@ -7,8 +7,10 @@ import {
 	rotateRefreshToken,
 	validateWebRefreshCsrf,
 } from "./session";
-import { verifyFirebaseIdToken, type FirebaseVerifiedIdentity } from "./firebase";
-import { verifyTelegramInitData, type TelegramVerifiedIdentity } from "./telegram";
+import { verifyFirebaseIdToken } from "./firebase";
+import type { FirebaseVerifiedIdentity } from "./firebase";
+import { verifyTelegramInitData } from "./telegram";
+import type { TelegramVerifiedIdentity } from "./telegram";
 
 const REFRESH_COOKIE = "__Host-dh_refresh";
 const CSRF_COOKIE = "__Host-dh_csrf";
@@ -88,7 +90,7 @@ function jsonResponse(
 	body: unknown,
 	status = 200,
 	origin: string | null = null,
-	cookies: string[] = [],
+	cookies: Array<string> = [],
 	extraHeaders: Record<string, string> = {},
 ): Response {
 	const headers = new Headers(JSON_HEADERS);
@@ -168,23 +170,24 @@ async function readTextBody(request: Request, maxBytes: number): Promise<string>
 		return "";
 	}
 	const reader = request.body.getReader();
-	const chunks: Uint8Array[] = [];
+	const chunks: Array<Uint8Array> = [];
 	let total = 0;
 	try {
 		while (true) {
-			const { done, value } = await reader.read();
-			if (done) {
+			const result = await reader.read();
+			if (result.done) {
 				break;
 			}
-			if (!value) {
-				continue;
+			const chunk: unknown = result.value;
+			if (!(chunk instanceof Uint8Array)) {
+				throw new HttpError(400, "invalid_request_body");
 			}
-			total += value.byteLength;
+			total += chunk.byteLength;
 			if (total > maxBytes) {
 				await reader.cancel();
 				throw new HttpError(413, "request_too_large");
 			}
-			chunks.push(value);
+			chunks.push(chunk);
 		}
 	} finally {
 		reader.releaseLock();
@@ -198,7 +201,45 @@ async function readTextBody(request: Request, maxBytes: number): Promise<string>
 	return new TextDecoder().decode(bytes);
 }
 
-async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
+type JsonValue =
+	| string
+	| number
+	| boolean
+	| null
+	| Array<JsonValue>
+	| JsonObject;
+
+type JsonObject = {
+	[key: string]: JsonValue;
+};
+
+function isJsonValue(value: unknown): value is JsonValue {
+	if (
+		value === null ||
+		typeof value === "string" ||
+		typeof value === "boolean"
+	) {
+		return true;
+	}
+	if (typeof value === "number") {
+		return Number.isFinite(value);
+	}
+	if (Array.isArray(value)) {
+		return value.every(isJsonValue);
+	}
+	return isJsonObject(value);
+}
+
+function isJsonObject(value: unknown): value is JsonObject {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		!Array.isArray(value) &&
+		Object.values(value).every(isJsonValue)
+	);
+}
+
+async function readJsonBody(request: Request): Promise<JsonObject> {
 	const contentType = request.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase();
 	if (contentType !== "application/json") {
 		throw new HttpError(415, "content_type_not_supported");
@@ -206,24 +247,20 @@ async function readJsonBody(request: Request): Promise<Record<string, unknown>> 
 	const raw = await readTextBody(request, MAX_JSON_BODY_BYTES);
 	let value: unknown;
 	try {
-		value = JSON.parse(raw);
+		value = JSON.parse(raw) as unknown;
 	} catch {
 		throw new HttpError(400, "invalid_json");
 	}
-	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+	if (!isJsonObject(value)) {
 		throw new HttpError(400, "invalid_request");
 	}
-	return value as Record<string, unknown>;
+	return value;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function safeJsonObject(value: string): Record<string, unknown> {
+function safeJsonObject(value: string): JsonObject {
 	try {
-		const parsed: unknown = JSON.parse(value);
-		return isRecord(parsed) ? parsed : {};
+		const parsed: unknown = JSON.parse(value) as unknown;
+		return isJsonObject(parsed) ? parsed : {};
 	} catch {
 		return {};
 	}
@@ -234,7 +271,7 @@ function createWebCookies(
 	csrfToken: string,
 	expiresAt: number,
 	now: number,
-): string[] {
+): Array<string> {
 	const maxAge = Math.max(0, Math.floor((expiresAt - now) / 1000));
 	return [
 		REFRESH_COOKIE +
@@ -252,7 +289,7 @@ function createWebCookies(
 	];
 }
 
-function clearWebCookies(): string[] {
+function clearWebCookies(): Array<string> {
 	return [
 		REFRESH_COOKIE + "=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict",
 		CSRF_COOKIE + "=; Path=/; Max-Age=0; Secure; SameSite=Strict",
@@ -500,10 +537,10 @@ export function createAuthHttpHandler(
 						now(),
 					);
 				}
-				const responseBody: Record<string, unknown> = { status: "ok" };
-				if (revokedSessions !== undefined) {
-					responseBody.revokedSessions = revokedSessions;
-				}
+				const responseBody = {
+					status: "ok",
+					revokedSessions,
+				};
 				return jsonResponse(
 					responseBody,
 					200,
