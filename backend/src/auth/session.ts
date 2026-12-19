@@ -76,7 +76,7 @@ function createOpaqueToken(): string {
 	for (const byte of bytes) {
 		binary += String.fromCharCode(byte);
 	}
-	return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+	return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -113,7 +113,7 @@ function getDurations(options: SessionOptions) {
 }
 
 function tokenPair() {
-	let accessToken = createOpaqueToken();
+	const accessToken = createOpaqueToken();
 	let refreshToken = createOpaqueToken();
 	while (refreshToken === accessToken) {
 		refreshToken = createOpaqueToken();
@@ -217,7 +217,7 @@ export async function createSession(
 		clientType,
 		accessToken,
 		refreshToken,
-		...(csrfToken ? { csrfToken } : {}),
+		...(csrfToken ? { csrfToken } : null),
 		accessExpiresAt,
 		refreshExpiresAt: idleExpiresAt,
 		absoluteExpiresAt,
@@ -406,7 +406,7 @@ export async function rotateRefreshToken(
 		clientType: row.client_type,
 		accessToken,
 		refreshToken: nextRefreshToken,
-		...(csrfToken ? { csrfToken } : {}),
+		...(csrfToken ? { csrfToken } : null),
 		accessExpiresAt,
 		refreshExpiresAt: idleExpiresAt,
 		absoluteExpiresAt: row.absolute_expires_at,

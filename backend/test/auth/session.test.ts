@@ -105,7 +105,7 @@ it("rejects malformed, unknown, expired and revoked access tokens", async () => 
 
 	const expiredSession = await createSession(env.DB, playerId, "telegram", "telegram", {
 		now: () => TEST_NOW,
-		accessTtlMs: 1_000,
+		accessTtlMs: 1000,
 	});
 	await expect(
 		authenticateAccessToken(env.DB, expiredSession.accessToken, {
@@ -177,20 +177,20 @@ it("expires sessions at the idle timeout and absolute timeout", async () => {
 	const playerId = await createPlayer();
 	const idleSession = await createSession(env.DB, playerId, "telegram", "telegram", {
 		now: () => TEST_NOW,
-		refreshIdleTtlMs: 5_000,
+		refreshIdleTtlMs: 5000,
 		absoluteTtlMs: 20_000,
 	});
 	await expect(
-		rotateRefreshToken(env.DB, idleSession.refreshToken, { now: () => TEST_NOW + 5_000 }),
+		rotateRefreshToken(env.DB, idleSession.refreshToken, { now: () => TEST_NOW + 5000 }),
 	).rejects.toThrow("invalid_session");
 
 	const absoluteSession = await createSession(env.DB, playerId, "telegram", "telegram", {
 		now: () => TEST_NOW,
 		refreshIdleTtlMs: 20_000,
-		absoluteTtlMs: 5_000,
+		absoluteTtlMs: 5000,
 	});
 	const refreshed = await rotateRefreshToken(env.DB, absoluteSession.refreshToken, {
-		now: () => TEST_NOW + 4_000,
+		now: () => TEST_NOW + 4000,
 		refreshIdleTtlMs: 20_000,
 	});
 	expect(refreshed.absoluteExpiresAt).toBe(absoluteSession.absoluteExpiresAt);
