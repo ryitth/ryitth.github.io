@@ -176,6 +176,9 @@ async function readTextBody(request: Request, maxBytes: number): Promise<string>
 			if (done) {
 				break;
 			}
+			if (!value) {
+				continue;
+			}
 			total += value.byteLength;
 			if (total > maxBytes) {
 				await reader.cancel();
@@ -497,11 +500,12 @@ export function createAuthHttpHandler(
 						now(),
 					);
 				}
+				const responseBody: Record<string, unknown> = { status: "ok" };
+				if (revokedSessions !== undefined) {
+					responseBody.revokedSessions = revokedSessions;
+				}
 				return jsonResponse(
-					{
-						status: "ok",
-						...(revokedSessions !== undefined ? { revokedSessions } : {}),
-					},
+					responseBody,
 					200,
 					origin,
 					authenticated.clientType === "web" ? clearWebCookies() : [],
