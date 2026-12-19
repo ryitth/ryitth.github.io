@@ -1738,3 +1738,41 @@ GitHub Actions run `50482645939` для commit `b4156d6d11f784599c57868561a41f72
 - type import JOSE оформлен отдельным `import type`.
 
 Статус: исправления отправлены в GitHub; требуется повторный локальный format/check/test/build и успешный CI. До этого verifier не считать проверенным.
+
+
+### Проверка verifier-модулей и проектирование application sessions (19.12.2026)
+
+Пользователь синхронизировал локальную Ubuntu-копию с commit `fcdca050db831043422f45535c891f47594df753`, затем выполнил:
+- `npm run format` — успешно;
+- `npm run check` — успешно: форматирование, lint и TypeScript без предупреждений/ошибок;
+- `npm test` — 4 test files, 21/21 тестов успешно;
+- `npm run build` — успешно, Worker build завершён без deployment.
+
+Форматировочные изменения пяти файлов были сохранены в Git Stash, после чего владелец выполнил commit `3ba9f4f7565efa3452b7039aec9238c3e8c5128e` (`fix: format auth verifiers and tests`) и отправил его в `deadheat/phase-1-audit`. GitHub Actions Worker Workflow №14, run `50483664154`, завершился `success`: install, format/lint/type check, Worker+D1 tests и build. Ошибка предыдущего CI run №13 была только formatting; новый commit устранил её. Предупреждение Git credential helper о версии Git не помешало push.
+
+Пользователь подтвердил:
+- `git status -sb` — чистое рабочее дерево, ветка синхронизирована с origin;
+- `git stash list` — `stash@{0}` содержит резервную копию только formatter-изменений. Stash сохранён, не применён и не удалён.
+
+На текущем HEAD проверены исходники:
+- Firebase verifier принимает только корректный Firebase ID token с RS256 и проверяет подпись Google, kid и необходимые claims.
+- Telegram verifier принимает исходную initData строку и извлекает numeric user ID только после HMAC verification и проверки auth_date.
+- Оба verifier имеют unit tests; это не является публичным входом, поскольку HTTP auth routes отсутствуют.
+
+Создана отдельная спецификация `DEAD_HEAT_SESSION_DESIGN.md` для следующей стадии. Она фиксирует:
+- opaque случайные access/refresh tokens (32 случайных байта) и хранение только SHA-256 hashes в D1;
+- начальные TTL: access 15 минут, idle refresh 30 дней, абсолютный предел сессии 90 дней;
+- single-use refresh rotation с compare-and-swap, хранением hash непосредственного предыдущего refresh token и отзывом сессии при его повторном использовании;
+- session guard, logout/revoke-all, запрет доверия client playerId;
+- browser HttpOnly Secure SameSite cookie + CSRF/Origin checks, при условии same-site расположения frontend/API;
+- Telegram SecureStorage (runtime support check), без fallback в CloudStorage/DeviceStorage/localStorage; если SecureStorage недоступно — повторное подтверждение через свежее initData при следующем запуске;
+- требования к D1 conditional update, concurrency/replay tests и локальной интеграционной проверке.
+
+Внешняя документация проверена 19.12.2026:
+- Cloudflare D1 batch работает как последовательная атомарная SQLite-транзакция; UPDATE без совпавшей строки не вызывает rollback, поэтому результат conditional update нужно проверять.
+- Telegram Bot API 9.0 добавляет SecureStorage; официальный документ указывает iOS Keychain и Android Keystore и лимит 10 item на пользователя/бота; поддержка должна проверяться во время выполнения.
+- OWASP рекомендует непредсказуемые случайные session IDs, защищённое хранение, HTTPS, HttpOnly/Secure cookie attributes, CSRF defenses и idle/absolute session timeouts.
+
+**Следующий этап:** реализовать локальную миграцию `0003_player_sessions.sql`, session service и тесты по `DEAD_HEAT_SESSION_DESIGN.md`. Только после их успешного локального и CI прохождения подключать verifier-модули к публичным auth routes и `GET /api/me`.
+
+Границы: создана документация. SQL migration, session service, auth routes, worker bindings, Firebase project settings, Telegram Bot Token, remote D1, production Firebase/RTDB/Rules, опубликованный сайт, платежи и реальные данные игроков не изменялись. `main` не менялась, merge/deploy не выполнялись.

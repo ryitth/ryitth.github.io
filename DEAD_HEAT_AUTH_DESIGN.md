@@ -180,26 +180,21 @@ Project ID — не секрет, но должен быть указан точ
 
 Если Firebase Auth ещё не включён, можно завершить локальный verifier, его unit tests и API tests с тестовыми ключами/фикстурами. Это не требует включения Firebase Authentication или изменения production.
 
-## 9. Реализованные verifier-модули и порядок дальнейшей работы
+## 9. Реализованные verifier-модули и дальнейшая последовательность
 
-В текущей рабочей ветке добавлены:
-- `backend/src/auth/firebase.ts`: verifier Firebase ID token с RS256/x509/claim validation и кешированием Google certificates;
-- `backend/src/auth/telegram.ts`: verifier исходного Telegram initData с Bot Token HMAC-SHA256, проверкой дубликатов, auth_date и signed user ID;
-- тесты в `backend/test/auth/` на успешные/отрицательные сценарии и фикстуры без production credentials;
-- зависимость `jose@6.3.1`.
+В текущей рабочей ветке:
+- `backend/src/auth/firebase.ts`: verifier Firebase ID token; только RS256, проверка Google x509 подписи и обязательных claims, кэширование сертификатов.
+- `backend/src/auth/telegram.ts`: verifier исходного Telegram initData; HMAC-SHA256 с Bot Token, проверка дубликатов, auth_date и подписанного user ID.
+- Тесты в `backend/test/auth/` покрывают положительные и отрицательные сценарии без реальных credentials.
+- `jose@6.3.1` — прямая зависимость backend.
 
-**Проверки пока ожидают выполнения владельцем после синхронизации.** Первый GitHub CI run остановился только на форматировании до запуска тестов; найденные при ручной ревизии тестов граничные случаи исправлены отдельным коммитом. До успешного локального и повторного CI результата считать этот код находящимся на стадии проверки, а не готовой авторизацией. Реальных секретов в репозитории нет.
+**Статус проверки на 19.12.2026:** пользователь локально подтвердил format, check, 21/21 тестов и build. Commit `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`; GitHub Actions Worker run `50483664154` завершился success: install, formatting/lint/types, Worker+D1 tests, build without deployment.
 
+**Чего всё ещё нет:** публичных Firebase/Telegram auth routes, `GET /api/me`, сессионной таблицы и session service, linking endpoints, реальных credentials и клиентского подключения. Firebase Authentication не включён, Telegram Bot Token не настроен.
 
+Перед auth routes добавлена отдельная спецификация `DEAD_HEAT_SESSION_DESIGN.md`. Она фиксирует opaque access/refresh tokens, хранение только SHA-256 hashes, 15-минутный access TTL, 30-дневный idle refresh TTL, 90-дневный absolute TTL, ротацию/replay detection, D1 session row, browser cookie + CSRF и Telegram SecureStorage с безопасным fallback. Все значения — начальные параметры изолированного прототипа, а не production-настройки.
 
-1. Проверить локально форматирование, lint/types, тесты и Worker build для добавленных verifier-модулей; исправить выявленные проблемы.
-2. Реализовать узкие локальные auth routes и `GET /api/me`.
-3. Проверить весь локальный flow через Worker + D1; не затрагивать legacy client.
-4. После получения Project ID и отдельного решения владельца проверить реальную интеграцию Firebase Auth в изолированном тесте.
-5. Отдельно подключить Telegram test/dev bot credentials локально и протестировать Mini App authentication.
-6. Спроектировать/реализовать application sessions.
-7. Реализовать linking и тесты конфликтов.
-8. Только после независимого подтверждения входа приступить к следующему игровому API.
+**Следующий порядок:** (1) миграция D1 `0003_player_sessions.sql`; (2) session service с генерацией, проверкой, ротацией и отзывом токенов; (3) unit/D1 integration tests; (4) только после этого auth routes и read-only `GET /api/me`; (5) затем linking. Никаких state-changing игровых API без рабочего session guard.
 
 ## 10. Источники
 

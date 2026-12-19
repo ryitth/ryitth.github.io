@@ -73,11 +73,12 @@ Dead Heat — одна игра и один игровой мир, а не от�
 - Стабильная опубликованная версия находится в `main`; рабочая ветка не должна автоматически сливаться в неё.
 
 Последнее подтверждённое обновление GitHub:
-- Commit: `676b7154363333be99b27b0c2827095fdd32ae6d`
-- Message: `fix(deadheat): format account bootstrap`
-- Commit отправлен в `origin/deadheat/phase-1-audit`.
-- GitHub Actions Worker run `50479842237` завершился `success`; все шаги форматирования/lint/types, Worker tests и build прошли.
-- Build выполнялся **без deployment**.
+- HEAD: `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`
+- Message: `fix: format auth verifiers and tests`
+- Рабочая ветка: `origin/deadheat/phase-1-audit`; пользователь подтвердил локально чистое рабочее дерево и синхронное состояние.
+- GitHub Actions Worker run `50483664154` (Workflow №14) завершился `success`: install, форматирование/lint/types, Worker+D1 tests и build прошли.
+- Локально подтверждены `npm run format`, `npm run check`, `npm test` (21/21) и `npm run build`.
+- Build выполнялся **без deployment**. В Git Stash оставлена резервная копия форматировочных изменений `stash@{0}`; её не применять и не удалять без необходимости.
 
 В новом чате сначала обновить сведения о HEAD и CI из GitHub. Если пользователь работает с локальной копией, перед командами учитывать возможную необходимость `git pull --ff-only origin deadheat/phase-1-audit`. Не предполагать чистое рабочее дерево, пока это не проверено.
 
@@ -106,13 +107,15 @@ Dead Heat — одна игра и один игровой мир, а не от�
   - при первом входе создаёт player и базовые записи профиля, прогресса и кошелька через пакетную операцию;
   - при повторном входе не сбрасывает существующий баланс.
 - Тесты для account bootstrap в `backend/test/account.test.ts`.
+- Verifier-модули `backend/src/auth/firebase.ts` и `backend/src/auth/telegram.ts` с unit tests; проверяют внешние credentials, но ещё не подключены к HTTP-маршрутам.
+- `jose@6.3.1` добавлен для Firebase JWT verification.
 
 ### Чего ещё нет
 
 - Нет публичного endpoint регистрации/входа.
 - Нет Firebase Authentication, включённого и настроенного для проекта.
-- Нет серверной проверки Firebase ID token.
-- Нет Telegram auth endpoint и проверки подписи/свежести Telegram initData.
+- Нет публичного Firebase auth endpoint, подключающего уже реализованный ID token verifier.
+- Нет Telegram auth endpoint, подключающего уже реализованный raw initData verifier.
 - Нет безопасного связывания двух способов входа с одним playerId через работающий пользовательский поток.
 - Нет endpoint `/api/me`, который использует подтверждённую identity.
 - Нет подключения нового backend к действующему игровому клиенту.
@@ -162,31 +165,35 @@ Dead Heat — одна игра и один игровой мир, а не от�
 
 Это не означает, что резервирование, свежесть ежедневного архива или восстановление production проверены сегодня. Перед любой реальной миграцией снова проверить актуальность backup и процедуру восстановления. Никогда не проводить restore поверх production ради теста.
 
-## 10. Текущая точка: verifier-модули авторизации (19.12.2026)
+## 10. Текущая точка: проверенные verifier-модули и проектирование сессий (19.12.2026)
 
-Создан документ `DEAD_HEAT_AUTH_DESIGN.md`. В нём зафиксирован рекомендуемый поток:
-- сайт: Firebase ID token, проверяемый Worker по подписи Google и обязательным JWT claims;
-- Telegram: исходный `initData`, проверяемый на Worker с Bot Token как Worker Secret;
-- обе подтверждённые identity отображаются на один серверный `playerId` через существующий account bootstrap;
-- linking — только через одноразовый короткоживущий код и явное подтверждение владения обоими способами входа.
+Реализованы и проверены:
+- Firebase ID token verifier: RS256, Google x509 signature, обязательные claims, certificate cache.
+- Telegram initData verifier: исходная строка, HMAC-SHA256 с Bot Token, duplicate-key rejection, auth_date, verified user ID.
+- Unit tests с фиктивными ключами и Telegram test vector; production credentials не нужны.
+- Локальные проверки на Ubuntu: format, check, 21/21 тестов и build — успешно.
+- GitHub Actions Workflow №14, run `50483664154` для HEAD `3ba9f4f7565efa3452b7039aec9238c3e8c5128e` — success на всех шагах.
+- Локальное рабочее дерево чистое. Сохранён stash `stash@{0}` только с прежними formatter-изменениями.
 
-Важное ограничение: таблицы пользовательских сессий в D1 пока нет. Первым прототипом могут быть только безопасный вход и read-only получение профиля. До любых изменяющих состояние игровых API необходимо отдельно спроектировать и протестировать серверные сессии, хранение/ротацию/отзыв токенов и совместимое хранение на web/Telegram. Не обходить это ограничение использованием клиентского `playerId`.
+Создан `DEAD_HEAT_SESSION_DESIGN.md`: спецификация opaque application sessions, hash-only token storage, access/refresh rotation, idle/absolute expiry, replay handling, logout/revocation, browser HttpOnly cookie + CSRF, Telegram SecureStorage и безопасный fallback для неподдерживаемых клиентов.
 
-Firebase Authentication по-прежнему не включён/не настроен, Telegram Bot Token не добавлен. Реальные credentials не нужны для локального unit testing verifier: применять тестовые ключи/фикстуры. Никаких auth endpoints или verifier modules пока не реализовано.
+**Нынешние ограничения:** Worker по-прежнему содержит только диагностические `/` и `/api/health`. Нет публичных auth endpoints, `GET /api/me`, D1 session table или session service. Firebase Authentication не включён/не настроен, Telegram Bot Token не добавлен. Внешние verifier-модули не равны рабочему входу в игру.
+
+Production, `main`, опубликованный сайт, удалённая D1, Firebase Rules/RTDB, платежи и данные игроков не менялись. Deployment не выполнялся.
 
 ## 11. Что делать дальше — дорожная карта
 
 Пункты ниже — порядок работы, а не разрешение немедленно менять production.
 
-### Ближайший этап: безопасная аутентификация и единый профиль
+### Ближайший этап: серверные application sessions и безопасный вход
 
-1. Прочитать `DEAD_HEAT_AUTH_DESIGN.md` и сверить актуальный код, схемы, требования и CI на текущем HEAD.
-2. Уточнить/зафиксировать начальные способы входа: для сайта рассматривался Firebase Authentication; для Telegram — проверка подписанного Telegram initData на Worker. Firebase Auth у владельца пока не включён, поэтому не считать его настроенным.
-3. Реализовать серверные verifier-адаптеры для согласованных способов входа. Никогда не доверять непроверенным данным клиента.
-4. После успешной проверки identity вызывать `getOrCreatePlayerForVerifiedIdentity`.
-5. Реализовать защищённый `GET /api/me`, чтобы клиент получал свой профиль по проверенному контексту, не передавая playerId как доказательство личности.
-6. Добавить тесты корректного входа, неверной подписи/токена, истёкших данных, повторного входа, отсутствия дубликатов и запрета доступа к чужому аккаунту.
-7. Пока не добавлять публичные операции по валюте, инвентарю, покупкам, ставкам или матчам.
+1. Прочитать `DEAD_HEAT_SESSION_DESIGN.md` и сверить миграции, Worker runtime, D1 и тестовую конфигурацию.
+2. Добавить только локальную миграцию `0003_player_sessions.sql` для изолированного прототипа.
+3. Реализовать session service: криптографическая генерация opaque access/refresh tokens, хранение только SHA-256 hashes, проверка, ротация, replay handling, logout и revoke-all.
+4. Добавить unit и D1 integration tests на сроки, гонки refresh, чужие/истёкшие/отозванные токены, CSRF и статус игрока.
+5. После успешных проверок подключить Firebase/Telegram verifier к `POST /api/auth/*`, затем реализовать session-protected read-only `GET /api/me`.
+6. Проверить cookie/CSRF/CORS в browser flow и SecureStorage/fallback в Telegram test client. Настоящие credentials добавлять локально и только после отдельного решения; секреты не передавать в чат.
+7. Не добавлять state-changing игровые endpoints до прохождения всего session guard test suite.
 
 ### Следующие этапы
 
@@ -224,7 +231,7 @@ https://github.com/ryitth/ryitth.github.io/blob/deadheat/phase-1-audit/DEAD_HEAT
 Репозиторий: ryitth/ryitth.github.io
 Рабочая ветка: deadheat/phase-1-audit
 
-Затем проверь актуальный HEAD ветки и результаты GitHub Actions. Прочитай также DEAD_HEAT_REQUIREMENTS.md, DEAD_HEAT_DATABASE_DESIGN.md, DEAD_HEAT_AUTH_DESIGN.md, DEAD_HEAT_WORKLOG.md и DEAD_HEAT_AUDIT_PHASE_1.md. Если требуется, открой конкретные исходники, о которых говорит handoff.
+Затем проверь актуальный HEAD ветки и результаты GitHub Actions. Прочитай также DEAD_HEAT_REQUIREMENTS.md, DEAD_HEAT_DATABASE_DESIGN.md, DEAD_HEAT_AUTH_DESIGN.md, DEAD_HEAT_SESSION_DESIGN.md, DEAD_HEAT_WORKLOG.md и DEAD_HEAT_AUDIT_PHASE_1.md. Если требуется, открой конкретные исходники, о которых говорит handoff.
 
 Твоя задача — органично продолжить работу с последней подтверждённой точки, вести проект до конечной цели и самостоятельно поддерживать handoff и worklog после каждого существенного этапа.
 
