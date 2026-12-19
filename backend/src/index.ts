@@ -64,6 +64,7 @@ export default {
 	async fetch(request: Request): Promise<Response> {
 		const authResponse = await handleAuthRequest(request, {
 			DB: env.DB,
+			AUTH_RATE_LIMITER: env.AUTH_RATE_LIMITER,
 			FIREBASE_PROJECT_ID: env.FIREBASE_PROJECT_ID,
 			TELEGRAM_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN,
 			ALLOWED_ORIGINS: env.ALLOWED_ORIGINS,

@@ -29,10 +29,11 @@ function requireResponse(response: Response | null): Response {
 	return response;
 }
 
-function createApi() {
+function createApi(checkRateLimit: (request: Request) => Promise<boolean> = async () => true) {
 	return createAuthHttpHandler(
 		{
 			DB: env.DB,
+			AUTH_RATE_LIMITER: { limit: async () => ({ success: true }) },
 			FIREBASE_PROJECT_ID: "test-project",
 			TELEGRAM_BOT_TOKEN: "test-bot-token",
 			ALLOWED_ORIGINS: ALLOWED_ORIGIN,
@@ -47,6 +48,7 @@ function createApi() {
 				provider: "telegram",
 				subject: rawInitData,
 			}),
+			checkRateLimit,
 		},
 	);
 }
@@ -342,4 +344,19 @@ it("returns a JSON 405 for unsupported auth methods and a strict CORS preflight"
 	);
 	expect(preflight.status).toBe(204);
 	expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe(ALLOWED_ORIGIN);
+});
+
+
+it("rejects auth requests with 429 before parsing or verifying when the source limit is reached", async () => {
+	const api = createApi(async () => false);
+	const response = await postJson(
+		api,
+		"/api/auth/telegram",
+		{ invalid: true },
+		{ Origin: ALLOWED_ORIGIN },
+	);
+	expect(response.status).toBe(429);
+	expect(response.headers.get("Retry-After")).toBe("60");
+	const body = await response.json<AuthResponseBody>();
+	expect(body.status).toBe("error");
 });

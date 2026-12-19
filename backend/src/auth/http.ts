@@ -32,8 +32,13 @@ const AUTH_PATHS = new Set([
 	"/api/me",
 ]);
 
+export type AuthRateLimitBinding = {
+	limit(input: { key: string }): Promise<{ success: boolean }>;
+};
+
 export type AuthHttpEnvironment = {
 	DB: D1Database;
+	AUTH_RATE_LIMITER: AuthRateLimitBinding;
 	FIREBASE_PROJECT_ID?: string;
 	TELEGRAM_BOT_TOKEN?: string;
 	ALLOWED_ORIGINS?: string;
@@ -43,6 +48,7 @@ export type AuthHttpOptions = {
 	now?: () => number;
 	verifyFirebase?: (idToken: string, projectId: string) => Promise<FirebaseVerifiedIdentity>;
 	verifyTelegram?: (rawInitData: string, botToken: string) => Promise<TelegramVerifiedIdentity>;
+	checkRateLimit?: (request: Request) => Promise<boolean>;
 };
 
 type PlayerSummaryRow = {
@@ -326,6 +332,18 @@ export function createAuthHttpHandler(
 	const verifyFirebase = options.verifyFirebase ?? verifyFirebaseIdToken;
 	const verifyTelegram = options.verifyTelegram ?? verifyTelegramInitData;
 	const now = options.now ?? Date.now;
+	const checkRateLimit =
+		options.checkRateLimit ??
+		(async (request: Request): Promise<boolean> => {
+			const clientIp = request.headers.get("CF-Connecting-IP");
+			if (!clientIp || clientIp.length > 64) {
+				throw new HttpError(503, "rate_limit_unavailable");
+			}
+			const result = await environment.AUTH_RATE_LIMITER.limit({
+				key: "auth:" + clientIp,
+			});
+			return result.success;
+		});
 
 	return async (request: Request): Promise<Response | null> => {
 		const url = new URL(request.url);
@@ -348,6 +366,16 @@ export function createAuthHttpHandler(
 		}
 
 		try {
+			if (!(await checkRateLimit(request))) {
+				return jsonResponse(
+					{ status: "error", code: "rate_limited" },
+					429,
+					origin,
+					[],
+					{ "Retry-After": "60" },
+				);
+			}
+
 			if (path === "/api/auth/firebase") {
 				if (!origin) {
 					throw new HttpError(403, "origin_not_allowed");
