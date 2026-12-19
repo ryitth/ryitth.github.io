@@ -1,6 +1,6 @@
 # DEAD HEAT — проектирование серверных пользовательских сессий
 
-**Статус:** спецификация для изолированного прототипа; перед production необходимы отдельная проверка, тестирование и разрешение владельца.  
+**Статус:** миграция D1 и внутренний session service реализованы в изолированной рабочей ветке; HTTP-маршруты и клиентский cookie/storage flow ещё не реализованы. Перед production обязательны отдельная проверка, полноценное тестирование и разрешение владельца.  
 **Дата:** 19.12.2026  
 **Рабочая ветка:** `deadheat/phase-1-audit`  
 **Связанные документы:** `DEAD_HEAT_AUTH_DESIGN.md`, `DEAD_HEAT_DATABASE_DESIGN.md`, `DEAD_HEAT_REQUIREMENTS.md`
@@ -131,7 +131,9 @@ Firebase ID token и Telegram Mini App initData подтверждают вне�
 - Access token хранится только в памяти JavaScript приложения; после перезагрузки получается новый через refresh cookie.
 - Refresh token передаётся в cookie `__Host-dh_refresh` с атрибутами `Secure; HttpOnly; SameSite=Strict; Path=/`, без `Domain`.
 - Cookie автоматически не читается JavaScript.
-- Refresh endpoint проверяет точный allowlist `Origin` и CSRF token в заголовке `X-CSRF-Token`; hash CSRF token хранится в сессии. Для запросов с cookie не использовать wildcard CORS.
+- Вместе с refresh-cookie сервер выдаёт отдельную CSRF-cookie `__Host-dh_csrf` с атрибутами `Secure; SameSite=Strict; Path=/`, без `Domain` и **без** `HttpOnly`, чтобы клиентский код мог прочитать её после перезагрузки страницы. Это не bearer-токен и он не предоставляет доступ к аккаунту.
+- При refresh браузер отправляет значение CSRF-cookie в заголовке `X-CSRF-Token`. Worker проверяет точный allowlist `Origin`, равенство значения cookie и заголовка, затем сравнивает SHA-256 этого значения с `csrf_token_hash` текущей сессии, найденной по HttpOnly refresh-cookie. При любой ошибке ротация не выполняется.
+- При logout обе cookies очищаются с теми же атрибутами Path/SameSite/Secure. Для запросов с cookie не использовать wildcard CORS.
 - Все auth/profile ответы имеют `Cache-Control: no-store`; всё соединение только HTTPS.
 - Не хранить access/refresh tokens в `localStorage`, `sessionStorage`, URL, IndexedDB или обычных игровых сохранениях.
 
@@ -169,12 +171,17 @@ Cookie-схема требует, чтобы веб-клиент и API были
 |---|---|---|
 | `POST /api/auth/firebase` | Проверка Firebase ID token и создание Dead Heat session | Access token; refresh в HttpOnly cookie для web |
 | `POST /api/auth/telegram` | Проверка raw initData и создание Dead Heat session | Access + refresh; клиент сохраняет refresh через SecureStorage, если оно доступно |
-| `POST /api/auth/refresh` | Ротация пары токенов | Новые токены; формат ответа зависит от типа клиента |
+| `POST /api/auth/refresh` | Ротация пары токенов | Web: refresh из HttpOnly cookie + CSRF cookie/header/Origin; Telegram: refresh из защищённого клиентского хранилища; ответ выдаёт новую access-пару и обновляет соответствующий refresh transport |
 | `POST /api/auth/logout` | Отзыв текущей сессии | `{ status: 'ok' }` без лишних деталей |
 | `POST /api/auth/logout-all` | Отзыв сессий текущего playerId | Количество отозванных сессий без токенов |
 | `GET /api/me` | Проверка access token и возврат собственного профиля | Минимальный DTO без внутренних identities и сессионных полей |
 
-Auth routes пока отсутствуют. Все маршруты сначала реализуются и проверяются локально на Worker + локальной D1. До этого документа нельзя считать их доступными или рабочими.
+В рабочей ветке реализованы:
+- `backend/migrations/0003_player_sessions.sql` — локальная схема D1 для сессий;
+- `backend/src/auth/session.ts` — генерация opaque access/refresh/CSRF secrets, хранение только SHA-256 hashes, access guard, refresh rotation/CAS, replay detection, idle/absolute expiry, logout и revoke-all;
+- `backend/test/auth/session.test.ts` — 10 D1 integration tests на создание, проверки, сроки, ротацию, replay, concurrency, logout и блокировку игрока.
+
+Локально подтверждены форматирование, lint/types, 31/31 общий тест и build. GitHub Actions Worker run `50524647976` для commit `075707442ead3310d8ca87c31893daf51190a68e` завершился success. HTTP auth routes, CSRF-cookie validator/adapter, CORS/origin allowlist и клиентский cookie/SecureStorage flow пока отсутствуют. Сервис сессий — внутренний модуль, не публичный API. Все следующие маршруты сначала реализуются и проверяются локально на Worker + локальной D1; production не затрагивается.
 
 ## 10. Проверки перед переходом к игровым API
 
@@ -188,7 +195,7 @@ Auth routes пока отсутствуют. Все маршруты снача�
 7. Подмена хэша/гонка двух refresh не создаёт две активные пары токенов; проверка transactional/CAS поведения выполняется на локальной D1.
 8. Logout отзывает только одну сессию; logout-all отзывает все сессии данного playerId, но не чужие.
 9. Locked/closed player не может пользоваться сессией.
-10. Browser cookie имеет корректные атрибуты; refresh без allowlisted Origin/CSRF отклоняется.
+10. HTTP adapter: browser cookies имеют корректные атрибуты; refresh без allowlisted Origin, совпадающих CSRF cookie/header и валидного csrf_token_hash отклоняется без ротации.
 11. Telegram SecureStorage поддерживается runtime check; unsupported/failure path не сохраняет refresh token в менее защищённом storage.
 12. Ни один auth response не кэшируется, секреты отсутствуют в логах.
 
@@ -196,11 +203,11 @@ Auth routes пока отсутствуют. Все маршруты снача�
 
 ## 11. Порядок реализации
 
-1. Добавить миграцию `0003_player_sessions.sql` и обновить список ожидаемых schema tables.
-2. Реализовать модуль генерации/хэширования токенов и CRUD/rotation/revoke session service.
-3. Добавить unit и D1 integration tests на все случаи раздела 10.
-4. После прохождения проверок подключить session service к Firebase/Telegram auth routes и `GET /api/me`.
-5. Отдельно проверить browser cookie/CSRF/CORS и SecureStorage/fallback в Telegram test client.
+1. Выполнены: миграция `0003_player_sessions.sql`, session service и 10 D1 integration tests; локальные 31/31 тестов и GitHub Actions прошли.
+2. До HTTP-маршрутов добавить проверку CSRF cookie/header/hash для browser refresh и зафиксировать точный Origin/CORS transport.
+3. Подключить server-side Firebase/Telegram verifiers к auth routes, создать сессию только после успешной проверки identity.
+4. Добавить refresh/logout/logout-all и read-only `GET /api/me`, не раскрывая refresh token в web JSON response.
+5. Протестировать cookie/CSRF/CORS на локальном Worker и отдельно Telegram SecureStorage/fallback.
 6. Только после этого обсуждать state-changing game APIs. Ни один игровой endpoint не должен полагаться на переданный клиентом playerId.
 
 ## 12. Источники и внешняя документация
@@ -213,4 +220,4 @@ Auth routes пока отсутствуют. Все маршруты снача�
 - OWASP CSRF Prevention Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
 - Cloudflare Workers Web Crypto API: https://developers.cloudflare.com/workers/runtime-apis/web-crypto/
 
-**Ограничения:** это спецификация изолированного прототипа. Ни таблица `player_sessions`, ни endpoint, ни cookie, ни client storage пока не реализованы. Не применять схему к production до отдельного согласования, backup/restore проверки и полноценного тестирования.
+**Ограничения:** D1 table и внутренний session service реализованы и прошли тесты в изолированной рабочей ветке. Публичные HTTP endpoints, реальное browser cookie/CSRF поведение и Telegram client storage пока не реализованы. Не применять схему к production до отдельного согласования, backup/restore проверки и полноценного end-to-end тестирования.
