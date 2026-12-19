@@ -1714,3 +1714,27 @@ GitHub Actions run `50482645939` для commit `b4156d6d11f784599c57868561a41f72
 - срок свежести Telegram initData уточнён до 15 минут для первоначального входа (не отключать expiration validation; application sessions — отдельный этап).
 
 Эти поправки отправлены отдельным коммитом. До следующего успешного CI run verifier-код не считать проверенным.
+
+
+### Исправления замечаний lint/type check в auth verifier (19.12.2026)
+
+Пользователь получил и запустил verifier-код на Ubuntu:
+- `npm ci` — успешно, 0 vulnerabilities;
+- `npm run format` — успешно, все 15 файлов отформатированы;
+- `npm run check` — обнаружил 6 lint/type/style замечаний:
+  1. неиспользуемый `bytesToHex`;
+  2. generic `Record<string, unknown>` в проверке Telegram user JSON;
+  3. локальная функция now в Telegram test;
+  4. локальная fetcher-функция в Firebase test;
+  5. inline type import для JOSE;
+  6. generic `Record<string, unknown>` в проверке Google certificates.
+- Из-за ошибки `check` команды `npm test` и `npm run build` не выполнялись.
+
+Исправления внесены в рабочую ветку:
+- удалён unused helper;
+- Firebase external cert JSON сужается до `Record<string, string>` после runtime проверки значений;
+- Telegram user JSON сужается через конкретный shape `{ id: unknown }` и `Object.hasOwn`;
+- test helpers вынесены на module scope;
+- type import JOSE оформлен отдельным `import type`.
+
+Статус: исправления отправлены в GitHub; требуется повторный локальный format/check/test/build и успешный CI. До этого verifier не считать проверенным.

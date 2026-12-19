@@ -9,6 +9,10 @@ const PROJECT_ID = "dead-heat-test-project";
 const KEY_ID = "dead-heat-test-key";
 const NOW = 1_800_000_000_000;
 const NOW_SECONDS = Math.floor(NOW / 1000);
+const EMPTY_CERTIFICATE_RESPONSE_FETCHER: typeof fetch = async () =>
+	new Response(JSON.stringify({}), {
+		headers: { "Cache-Control": "public, max-age=60" },
+	});
 const keyPairPromise = generateKeyPair("RS256", { modulusLength: 2048 });
 
 type TokenOptions = {
@@ -146,11 +150,10 @@ it("uses the Google certificate cache lifetime and imports only the requested ke
 });
 
 it("rejects a Google certificate response that contains no valid certificates", async () => {
-	const fetcher: typeof fetch = async () =>
-		new Response(JSON.stringify({}), {
-			headers: { "Cache-Control": "public, max-age=60" },
-		});
-	const resolveKey = createFirebaseSigningKeyResolver(fetcher, () => NOW);
+	const resolveKey = createFirebaseSigningKeyResolver(
+		EMPTY_CERTIFICATE_RESPONSE_FETCHER,
+		() => NOW,
+	);
 
 	await expect(resolveKey("unknown-kid")).rejects.toThrow("firebase_signing_keys_invalid");
 });

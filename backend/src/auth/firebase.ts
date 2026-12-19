@@ -1,4 +1,5 @@
-import { importX509, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { importX509, jwtVerify } from "jose";
+import type { JWTVerifyGetKey } from "jose";
 
 const FIREBASE_CERTIFICATES_URL =
 	"https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
@@ -18,8 +19,13 @@ export type FirebaseVerifierOptions = {
 	resolveSigningKey?: FirebaseSigningKeyResolver;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
+function isCertificateDocument(value: unknown): value is Record<string, string> {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		!Array.isArray(value) &&
+		Object.values(value).every((certificate) => typeof certificate === "string")
+	);
 }
 
 /**
@@ -65,7 +71,7 @@ export function createFirebaseSigningKeyResolver(
 				throw new Error("firebase_signing_keys_invalid");
 			}
 
-			if (!isRecord(body)) {
+			if (!isCertificateDocument(body)) {
 				throw new Error("firebase_signing_keys_invalid");
 			}
 

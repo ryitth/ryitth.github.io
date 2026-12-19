@@ -14,12 +14,13 @@ export type TelegramVerifierOptions = {
 	futureToleranceSeconds?: number;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function bytesToHex(bytes: Uint8Array): string {
-	return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+function isTelegramUser(value: unknown): value is { id: unknown } {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		!Array.isArray(value) &&
+		Object.hasOwn(value, "id")
+	);
 }
 
 function hexToBytes(value: string): Uint8Array {
@@ -142,7 +143,7 @@ export async function verifyTelegramInitData(
 	}
 
 	if (
-		!isRecord(user) ||
+		!isTelegramUser(user) ||
 		typeof user.id !== "number" ||
 		!Number.isSafeInteger(user.id) ||
 		user.id <= 0

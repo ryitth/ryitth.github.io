@@ -3,6 +3,7 @@ import { verifyTelegramInitData } from "../../src/auth/telegram";
 
 const BOT_TOKEN = "5768337691:AAH5YkoiEuPk8-FZa32hStHTqXiLPtAEhx8";
 const SAMPLE_AUTH_DATE = 1_662_771_648;
+const SAMPLE_NOW = () => (SAMPLE_AUTH_DATE + 60) * 1000;
 const SAMPLE_INIT_DATA =
 	"query_id=AAHdF6IQAAAAAN0XohDhrOrc" +
 	"&user=%7B%22id%22%3A279058397%2C%22first_name%22%3A%22Vladislav%22%2C%22last_name%22%3A%22Kibenko%22%2C%22username%22%3A%22vdkfrost%22%2C%22language_code%22%3A%22ru%22%2C%22is_premium%22%3Atrue%7D" +
@@ -51,16 +52,18 @@ it("rejects expired and future-dated init data", async () => {
 });
 
 it("rejects duplicate parameters, missing fields, and oversized input", async () => {
-	const now = () => (SAMPLE_AUTH_DATE + 60) * 1000;
-
 	await expect(
-		verifyTelegramInitData(SAMPLE_INIT_DATA + "&user=forged", BOT_TOKEN, { now }),
+		verifyTelegramInitData(SAMPLE_INIT_DATA + "&user=forged", BOT_TOKEN, {
+			now: SAMPLE_NOW,
+		}),
 	).rejects.toThrow("invalid_telegram_init_data");
 	await expect(
-		verifyTelegramInitData("auth_date=1662771648&user=%7B%7D", BOT_TOKEN, { now }),
+		verifyTelegramInitData("auth_date=1662771648&user=%7B%7D", BOT_TOKEN, {
+			now: SAMPLE_NOW,
+		}),
 	).rejects.toThrow("invalid_telegram_init_data");
 	await expect(
-		verifyTelegramInitData("x".repeat(8193), BOT_TOKEN, { now }),
+		verifyTelegramInitData("x".repeat(8193), BOT_TOKEN, { now: SAMPLE_NOW }),
 	).rejects.toThrow("invalid_telegram_init_data");
 });
 
