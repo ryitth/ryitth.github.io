@@ -13,6 +13,7 @@ export type SessionOptions = {
 	accessTtlMs?: number;
 	refreshIdleTtlMs?: number;
 	absoluteTtlMs?: number;
+	expectedClientType?: SessionClientType;
 };
 
 export type CreatedSession = {
@@ -288,6 +289,51 @@ export async function authenticateAccessToken(
 }
 
 /**
+ * Confirms the browser CSRF cookie/header proof against the current web session.
+ * The caller must separately ensure the cookie value equals the X-CSRF-Token header.
+ */
+export async function validateWebRefreshCsrf(
+	db: D1Database,
+	refreshToken: unknown,
+	csrfToken: unknown,
+	options: SessionOptions = {},
+): Promise<boolean> {
+	if (typeof csrfToken !== "string" || !TOKEN_PATTERN.test(csrfToken)) {
+		return false;
+	}
+
+	try {
+		validateToken(refreshToken);
+	} catch {
+		return false;
+	}
+
+	const now = getNow(options);
+	const [refreshHash, csrfHash] = await Promise.all([
+		hashToken(refreshToken),
+		hashToken(csrfToken),
+	]);
+	const row = await db
+		.prepare(
+			`SELECT s.session_id
+			FROM player_sessions s
+			JOIN players p ON p.player_id = s.player_id
+			WHERE s.refresh_token_hash = ?
+				AND s.csrf_token_hash = ?
+				AND s.client_type = 'web'
+				AND s.revoked_at IS NULL
+				AND s.idle_expires_at > ?
+				AND s.absolute_expires_at > ?
+				AND p.status = 'active'
+			LIMIT 1`,
+		)
+		.bind(refreshHash, csrfHash, now, now)
+		.first<{ session_id: string }>();
+
+	return row !== null;
+}
+
+/**
  * Rotates a refresh token once. A replay of the immediately previous token
  * revokes the whole session. Compare-and-swap is enforced by the UPDATE WHERE
  * predicate; D1 reports the number of changed rows in result.meta.changes.
@@ -318,6 +364,10 @@ export async function rotateRefreshToken(
 		.first<SessionRow>();
 
 	if (!row || row.revoked_at !== null) {
+		throw sessionError();
+	}
+
+	if (options.expectedClientType && row.client_type !== options.expectedClientType) {
 		throw sessionError();
 	}
 

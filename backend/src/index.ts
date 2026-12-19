@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { handleAuthRequest } from "./auth/http";
 
 type DatabaseHealthRow = {
 	count: number;
@@ -61,6 +62,16 @@ function methodNotAllowed(): Response {
 
 export default {
 	async fetch(request: Request): Promise<Response> {
+		const authResponse = await handleAuthRequest(request, {
+			DB: env.DB,
+			FIREBASE_PROJECT_ID: env.FIREBASE_PROJECT_ID,
+			TELEGRAM_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN,
+			ALLOWED_ORIGINS: env.ALLOWED_ORIGINS,
+		});
+		if (authResponse) {
+			return authResponse;
+		}
+
 		const url = new URL(request.url);
 
 		if (url.pathname === "/" || url.pathname === "/api/health") {

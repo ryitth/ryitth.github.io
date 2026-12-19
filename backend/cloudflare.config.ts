@@ -14,6 +14,9 @@ export default defineConfig({
 		},
 		env: {
 			WORLD: bindings.text("World"),
+			FIREBASE_PROJECT_ID: bindings.text("not-configured"),
+			TELEGRAM_BOT_TOKEN: bindings.secret(),
+			ALLOWED_ORIGINS: bindings.text("http://localhost:5173"),
 			DB: bindings.d1({
 				id: "deadbeef-0000-4000-8000-000000000001",
 				name: "deadheat-local",

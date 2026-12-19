@@ -4,6 +4,7 @@ import { getOrCreatePlayerForVerifiedIdentity } from "../../src/account";
 import {
 	authenticateAccessToken,
 	createSession,
+	validateWebRefreshCsrf,
 	revokeAllPlayerSessions,
 	revokeSession,
 	rotateRefreshToken,
@@ -79,6 +80,49 @@ it("creates opaque tokens and persists only their hashes", async () => {
 	expect(row?.access_token_hash).not.toBe(session.accessToken);
 	expect(row?.refresh_token_hash).not.toBe(session.refreshToken);
 	expect(row?.generation).toBe(0);
+});
+
+it("validates the current web CSRF token and enforces the expected refresh client", async () => {
+	const playerId = await createPlayer();
+	const session = await createTestSession(playerId, "web");
+
+	expect(
+		await validateWebRefreshCsrf(env.DB, session.refreshToken, session.csrfToken, {
+			now: () => TEST_NOW + 1,
+		}),
+	).toBe(true);
+	expect(
+		await validateWebRefreshCsrf(env.DB, session.refreshToken, "A".repeat(43), {
+			now: () => TEST_NOW + 1,
+		}),
+	).toBe(false);
+	expect(
+		await validateWebRefreshCsrf(env.DB, "malformed", session.csrfToken, {
+			now: () => TEST_NOW + 1,
+		}),
+	).toBe(false);
+
+	await expect(
+		rotateRefreshToken(env.DB, session.refreshToken, {
+			now: () => TEST_NOW + 2,
+			expectedClientType: "telegram",
+		}),
+	).rejects.toThrow("invalid_session");
+
+	const rotated = await rotateRefreshToken(env.DB, session.refreshToken, {
+		now: () => TEST_NOW + 3,
+		expectedClientType: "web",
+	});
+	expect(
+		await validateWebRefreshCsrf(env.DB, session.refreshToken, session.csrfToken, {
+			now: () => TEST_NOW + 4,
+		}),
+	).toBe(false);
+	expect(
+		await validateWebRefreshCsrf(env.DB, rotated.refreshToken, rotated.csrfToken, {
+			now: () => TEST_NOW + 4,
+		}),
+	).toBe(true);
 });
 
 it("resolves the server-side player from an access token, not a client playerId", async () => {
