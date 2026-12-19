@@ -4,9 +4,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
 	plugins: [
 		cloudflareTest(async () => {
-			const migrations = await readD1Migrations(
-				new URL("./migrations", import.meta.url).pathname,
-			);
+			const migrations = await readD1Migrations(new URL("./migrations", import.meta.url).pathname);
 
 			return {
 				config: true,

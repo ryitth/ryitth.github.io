@@ -11,35 +11,35 @@ const JSON_HEADERS = {
 };
 
 const REQUIRED_SCHEMA_TABLES = [
-	  "players",
-	  "identities",
-	  "identity_link_codes",
-	  "player_profiles",
-	  "player_progress",
-	  "wallets",
-	  "operations",
-	  "wallet_ledger",
-	  "item_definitions",
-	  "inventory_items",
-	  "player_mutations",
-	  "achievement_definitions",
-	  "player_achievement_progress",
-	  "player_achievements",
-	  "trophy_definitions",
-	  "player_trophies",
-	  "store_catalog",
-	  "store_offers",
-	  "payments",
-	  "payment_events",
-	  "purchase_grants",
-	  "matches",
-	  "match_participants",
-	  "bets",
-	  "match_settlements",
-	  "match_events",
-	  "chat_messages",
-	  "audit_events"
-	];
+	"players",
+	"identities",
+	"identity_link_codes",
+	"player_profiles",
+	"player_progress",
+	"wallets",
+	"operations",
+	"wallet_ledger",
+	"item_definitions",
+	"inventory_items",
+	"player_mutations",
+	"achievement_definitions",
+	"player_achievement_progress",
+	"player_achievements",
+	"trophy_definitions",
+	"player_trophies",
+	"store_catalog",
+	"store_offers",
+	"payments",
+	"payment_events",
+	"purchase_grants",
+	"matches",
+	"match_participants",
+	"bets",
+	"match_settlements",
+	"match_events",
+	"chat_messages",
+	"audit_events",
+];
 
 function jsonResponse(body: unknown, status = 200): Response {
 	return new Response(JSON.stringify(body), {
@@ -86,7 +86,7 @@ export default {
 						 FROM sqlite_master
 						 WHERE type = 'table'
 						 AND name IN (${placeholders})`,
-					)
+				)
 					.bind(...REQUIRED_SCHEMA_TABLES)
 					.first<DatabaseHealthRow>();
 			} catch {
