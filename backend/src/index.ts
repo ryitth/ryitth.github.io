@@ -39,6 +39,7 @@ const REQUIRED_SCHEMA_TABLES = [
 	"match_events",
 	"chat_messages",
 	"audit_events",
+	"player_sessions",
 ];
 
 function jsonResponse(body: unknown, status = 200): Response {
