@@ -225,4 +225,4 @@ Cookie-схема требует, чтобы веб-клиент и API были
 - OWASP CSRF Prevention Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
 - Cloudflare Workers Web Crypto API: https://developers.cloudflare.com/workers/runtime-apis/web-crypto/
 
-**Ограничения:** D1 table и внутренний session service реализованы и прошли тесты в изолированной рабочей ветке. Публичные HTTP endpoints, реальное browser cookie/CSRF поведение и Telegram client storage пока не реализованы. Не применять схему к production до отдельного согласования, backup/restore проверки и полноценного end-to-end тестирования.
+**Ограничения:** D1 table, session service и локальные HTTP auth endpoints реализованы и прошли тесты в изолированной рабочей ветке. Реальное browser cookie/CSRF поведение, Telegram SecureStorage на устройстве, rate limiting и production integration пока не реализованы/не подтверждены. Не применять схему к production до отдельного согласования, backup/restore проверки и полноценного end-to-end тестирования.

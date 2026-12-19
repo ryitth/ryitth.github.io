@@ -213,4 +213,4 @@ Project ID — не секрет, но должен быть указан точ
 - Cloudflare Workers Secrets — https://developers.cloudflare.com/workers/configuration/secrets/
 - `jose` — https://github.com/panva/jose (npm latest 6.3.1 on date of research).
 
-**Ограничения:** это проект авторизации, не готовая реализация. Firebase Auth не включён; Telegram Bot Token не настроен; verifier-модули, auth routes, app sessions и linking flow ещё не созданы. Production, Firebase Rules, реальная RTDB, удалённая D1 и опубликованный сайт не изменялись.
+**Ограничения:** HTTP auth prototype и связанные тесты реализованы только в изолированной рабочей ветке. Firebase Project ID остаётся placeholder; Telegram Bot Token не настроен; rate limiting, клиентские потоки и linking flow ещё не реализованы. Production, Firebase Rules, реальная RTDB, удалённая D1 и опубликованный сайт не изменялись.
