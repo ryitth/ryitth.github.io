@@ -1,4 +1,4 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { expect, it } from "vite-plus/test";
 
 const worker = exports.default;
@@ -24,6 +24,35 @@ it("checks D1 connectivity and confirms all required schema tables exist", async
 		database: "ok",
 		schema: "ok",
 	});
+});
+
+it("accepts future identity provider slugs in the D1 schema", async () => {
+	const now = Date.now();
+	const playerId = "test-provider-extensibility";
+
+	await env.DB.prepare(
+		"INSERT INTO players (player_id, created_at, updated_at) VALUES (?, ?, ?)",
+	)
+		.bind(playerId, now, now)
+		.run();
+
+	for (const provider of ["google", "apple", "steam"]) {
+		const result = await env.DB.prepare(
+			"INSERT INTO identities (identity_id, player_id, provider, provider_subject, linked_at) VALUES (?, ?, ?, ?, ?)",
+		)
+			.bind("identity-" + provider, playerId, provider, "subject-" + provider, now)
+			.run();
+
+		expect(result.success).toBe(true);
+	}
+
+	const linkCode = await env.DB.prepare(
+		"INSERT INTO identity_link_codes (token_hash, player_id, target_provider, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
+	)
+		.bind("hashed-steam-link-code", playerId, "steam", now, now + 60_000)
+		.run();
+
+	expect(linkCode.success).toBe(true);
 });
 
 it("rejects methods other than GET on the health endpoint", async () => {
