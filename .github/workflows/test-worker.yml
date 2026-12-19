@@ -1,0 +1,43 @@
+name: Dead Heat Worker tests
+
+on:
+  push:
+    branches:
+      - deadheat/phase-1-audit
+    paths:
+      - backend/**
+      - .github/workflows/test-worker.yml
+  pull_request:
+    branches:
+      - deadheat/phase-1-audit
+    paths:
+      - backend/**
+      - .github/workflows/test-worker.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Check formatting, lint, and types
+        run: npm run check
+      - name: Run Worker and D1 integration tests
+        run: npm test
+      - name: Build Worker (without deployment)
+        run: npm run build
