@@ -1782,3 +1782,30 @@ GitHub Actions run `50482645939` для commit `b4156d6d11f784599c57868561a41f72
 
 
 **Исправление handoff metadata:** header с последним backend-code commit скорректирован на `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`; это последний commit, для которого локальные и GitHub Worker checks доказанно успешны. Документальные commits `3a2ab3817aa22d61fde397afe587321aeceee348` и `19bb1730c7aa433732ff0c330bbadedb86794dec` не меняли backend code.
+
+
+## 19.12.2026 — завершение session service и подтверждение GitHub CI
+
+После предыдущих formatting-only CI failures локальные изменения, полученные командой `npm run format`, были сохранены отдельно в stash, затем владелец синхронизировал branch с исправлениями lint в commit `8c76348d0aa79437dcc1a2aa34ac37ab26bc39e1`. Formatter output был проверен локально и сохранён владельцем в commit:
+
+- `075707442ead3310d8ca87c31893daf51190a68e` — `fix(auth): apply session formatter output`.
+- Commit успешно отправлен в `deadheat/phase-1-audit`; push завершился успешно. Git credential helper выдал предупреждение о версии Git, но remote подтвердил обновление branch.
+
+Локальные backend-проверки владельца после formatter pass:
+- `npm run format` — success;
+- `npm run check` — pass: все 17 файлов корректно отформатированы, lint/typecheck без warnings/errors на 15 файлах;
+- `npm test` — 5 test files, **31/31 tests passed**, включая 10 session integration tests;
+- `npm run build` — Worker build success, deployment не выполнялся.
+
+GitHub Actions Worker workflow №19, run `50524647976`, для commit `075707442ead3310d8ca87c31893daf51190a68e` завершился **success**. В полном workflow прошли установка зависимостей, format/lint/type checks, Worker + D1 integration tests и build без deployment. Предыдущий run №18 на `8c76348` остановился только на форматировании двух файлов; это исправлено точным formatter output.
+
+После успешной проверки синхронизирована архитектурная документация:
+- `c47701264d657b76dc197b71013d04758976e49b` — обновлён `DEAD_HEAT_SESSION_DESIGN.md`: зафиксирован реализованный статус D1 session migration/service; уточнён browser CSRF transport: HttpOnly refresh cookie + отдельная JS-readable CSRF cookie `__Host-dh_csrf`, точный Origin allowlist, равенство cookie/header и hash comparison с D1.
+- `1bb30fd9b4dcabd5fa19bfad5063618eacfa880c` — обновлён `DEAD_HEAT_AUTH_DESIGN.md`: session foundation отмечен выполненным, оставшиеся HTTP/CSRF/client integration задачи отделены от уже протестированного внутреннего сервиса.
+- `ddd9510b8cf73104e47fb57c021a6d2450e080ad` — обновлён `DEAD_HEAT_CHAT_HANDOFF.md`: новый backend HEAD, CI, тесты, ограничения и следующая дорожная карта.
+
+**Текущее доказанное состояние:** verifier-ы Firebase и Telegram, account bootstrap, D1 session migration и внутренний session service реализованы; локальные 31/31 тестов и GitHub Actions прошли. Сессии пока не подключены к HTTP. Worker по-прежнему предоставляет только `/` и `/api/health`.
+
+**Следующий рабочий этап:** реализовать browser CSRF validation и HTTP adapter, затем подключить Firebase/Telegram verifier-ы к login routes, session service к refresh/logout, и добавить read-only `GET /api/me`. До локального end-to-end прохождения не подключать legacy client и не добавлять state-changing игровые endpoints.
+
+**Границы безопасности:** `main`, production site, remote D1, Firebase Authentication settings, Firebase RTDB/Rules, payments, player data and real credentials не менялись. `cf deploy` не выполнялся. Все изменения — только в `deadheat/phase-1-audit`.
