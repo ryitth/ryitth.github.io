@@ -124,6 +124,38 @@ class D1SchemaSmokeTests(unittest.TestCase):
                 "VALUES ('identity-4', 'player-1', 'firebase', 'firebase-uid-2', 2)"
             )
 
+    def test_identity_providers_are_extensible_but_normalized(self):
+        for index, provider in enumerate(("firebase", "telegram", "google", "apple", "steam")):
+            self.db.execute(
+                "INSERT INTO identities "
+                "(identity_id, player_id, provider, provider_subject, linked_at) "
+                "VALUES (?, 'player-1', ?, ?, 1)",
+                (f"identity-provider-{index}", provider, f"subject-{provider}"),
+            )
+
+        invalid_providers = ("Google", "bad provider!", "1invalid", "x" * 33)
+        for index, provider in enumerate(invalid_providers):
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.db.execute(
+                    "INSERT INTO identities "
+                    "(identity_id, player_id, provider, provider_subject, linked_at) "
+                    "VALUES (?, 'player-1', ?, ?, 1)",
+                    (f"identity-invalid-{index}", provider, f"invalid-subject-{index}"),
+                )
+
+    def test_identity_link_code_accepts_future_provider_slug(self):
+        self.db.execute(
+            "INSERT INTO identity_link_codes "
+            "(token_hash, player_id, target_provider, created_at, expires_at) "
+            "VALUES ('hashed-token', 'player-1', 'steam', 1, 100)"
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO identity_link_codes "
+                "(token_hash, player_id, target_provider, created_at, expires_at) "
+                "VALUES ('invalid-token', 'player-1', 'Steam Login', 1, 100)"
+            )
+
     def test_match_can_have_only_one_settlement(self):
         self.db.execute(
             "INSERT INTO matches "
