@@ -1548,3 +1548,17 @@ Workflow `.github/workflows/test-worker.yml` автоматически запу
 - `npm run check` остановился на форматировании трёх новых файлов: `backend/src/index.ts`, `backend/test/index.test.ts`, `backend/vitest.config.ts`.
 - Из-за остановки на check шаги `npm test` и `npm run build` были пропущены.
 - Ошибка не относится к Cloudflare D1 или TypeScript: formatter явно предложил `vp check --fix`. Требуется применить штатное форматирование, повторить check/test/build и получить успешный CI run.
+
+
+### Исправление типизации test-only D1 binding (2026-12-19)
+
+Первый CI run `50472123206` выявил небезопасное приведение типа `env as TestEnvironment` в setup-файле миграций. Ошибка была моей при добавлении test-only binding: локальные smoke tests (4/4) и Worker build прошли, но строгий lint/type check остановился на `typescript(no-unsafe-type-assertion)`.
+
+Исправление отправлено в рабочую ветку:
+- Удалено небезопасное type assertion.
+- Добавлена декларация расширения публичного `Cloudflare.Env` в `backend/test/env.d.ts`, где тип `TEST_MIGRATIONS` выводится из второго параметра `applyD1Migrations`.
+- Setup-файл теперь обращается напрямую к типизированным `env.DB` и `env.TEST_MIGRATIONS`.
+
+Основание: актуальная документация Cloudflare рекомендует расширять публичный `Cloudflare.Env` через declaration merging в отдельном исходном TypeScript-файле, не редактируя сгенерированные типы. См. https://developers.cloudflare.com/workers/languages/typescript/ и https://developers.cloudflare.com/workers/testing/vitest-integration/configuration/.
+
+Статус после исправления: требуется локально получить новые коммиты и повторить `npm run check`, `npm test`, `npm run build`; затем подтвердить успешный GitHub Actions run. До этого type fix считается внесённым, но не подтверждённым проверкой.
