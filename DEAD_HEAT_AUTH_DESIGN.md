@@ -106,19 +106,17 @@ Project ID — не секрет, но должен быть указан точ
 
 В первом прототипе профильный endpoint остаётся read-only. Никаких операций с кошельком, инвентарём, покупками, ставками или матчами.
 
-## 4. Сессии — обязательный отдельный шаг до игровых изменений
+## 4. Серверные application sessions — реализованы как внутренний сервис
 
-В текущей D1-схеме нет таблицы `player_sessions`. Одной проверки Firebase ID token/Telegram initData недостаточно для полноценной долговременной авторизованной игровой сессии, особенно для Telegram Mini App.
+Обязательный архитектурный gate для игровых API теперь закрыт на уровне внутреннего session service в рабочей ветке:
+- миграция `0003_player_sessions.sql` создаёт D1-таблицу и индексы сессий;
+- `backend/src/auth/session.ts` генерирует непрозрачные access/refresh/CSRF secrets, хранит только SHA-256 hashes, проверяет access token и серверный playerId, ротирует refresh token через compare-and-swap, обнаруживает replay, ограничивает idle/absolute TTL, отзывает одну или все сессии;
+- `backend/test/auth/session.test.ts` содержит 10 D1 integration tests, включая refresh concurrency и то, что истечение access token само по себе не мешает последующему refresh;
+- общий backend suite: 31/31 тестов прошли локально; GitHub Actions Worker run `50524647976` для commit `075707442ead3310d8ca87c31893daf51190a68e` — success.
 
-Перед появлением любых защищённых state-changing endpoints спроектировать и протестировать:
-- создание серверной сессии после проверки внешнего provider credential;
-- случайные непредсказуемые session/refresh secrets, хранить на сервере только их криптографические хэши;
-- срок жизни, обновление/ротацию, отзыв и выход со всех устройств;
-- безопасную клиентскую передачу и хранение на web, Telegram Mini App, PWA и будущих клиентах;
-- cookie/CSRF/CORS стратегию для browser clients и совместимый вариант для Telegram WebView;
-- ограничения количества активных сессий и аудит.
+Это **не** означает, что вход доступен в игре: пока нет публичных auth endpoints, cookie/CSRF HTTP adapter, CORS/Origin allowlist или клиентского хранения refresh token. Перед auth routes нужно реализовать проверку CSRF cookie/header/hash для browser refresh. Веб-план: HttpOnly refresh cookie и отдельная JavaScript-readable CSRF cookie, точный Origin allowlist и сверка cookie с `X-CSRF-Token` и hash из D1.
 
-Не хранить долговременный bearer token в открытом виде в localStorage. Не добавлять session migration без отдельного теста. Выбор схемы сессий — обязательный architectural gate, а не повод временно доверять playerId.
+До подключения и тестирования этих HTTP-маршрутов любые игровые изменения остаются запрещёнными. Не доверять переданному клиентом playerId и не использовать provider credentials как долговременную игровую сессию.
 
 ## 5. Безопасное связывание сайта и Telegram
 
@@ -180,21 +178,21 @@ Project ID — не секрет, но должен быть указан точ
 
 Если Firebase Auth ещё не включён, можно завершить локальный verifier, его unit tests и API tests с тестовыми ключами/фикстурами. Это не требует включения Firebase Authentication или изменения production.
 
-## 9. Реализованные verifier-модули и дальнейшая последовательность
+## 9. Реализованные backend-компоненты и дальнейшая последовательность
 
 В текущей рабочей ветке:
 - `backend/src/auth/firebase.ts`: verifier Firebase ID token; только RS256, проверка Google x509 подписи и обязательных claims, кэширование сертификатов.
 - `backend/src/auth/telegram.ts`: verifier исходного Telegram initData; HMAC-SHA256 с Bot Token, проверка дубликатов, auth_date и подписанного user ID.
-- Тесты в `backend/test/auth/` покрывают положительные и отрицательные сценарии без реальных credentials.
+- `backend/src/account.ts`: bootstrap единого player account по уже проверенной identity.
+- `backend/migrations/0003_player_sessions.sql` и `backend/src/auth/session.ts`: серверные сессии, token hashes, rotation/replay handling, expiration, logout/revoke-all.
+- Тесты в `backend/test/auth/` и `backend/test/account.test.ts` покрывают провайдеры, account bootstrap и сессии без реальных credentials.
 - `jose@6.3.1` — прямая зависимость backend.
 
-**Статус проверки на 19.12.2026:** пользователь локально подтвердил format, check, 21/21 тестов и build. Commit `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`; GitHub Actions Worker run `50483664154` завершился success: install, formatting/lint/types, Worker+D1 tests, build without deployment.
+**Статус проверки на 19.12.2026:** пользователь локально подтвердил format, check, 31/31 тестов и build. Commit `075707442ead3310d8ca87c31893daf51190a68e`; GitHub Actions Worker run `50524647976` завершился success: install, formatting/lint/types, Worker+D1 tests, build without deployment.
 
-**Чего всё ещё нет:** публичных Firebase/Telegram auth routes, `GET /api/me`, сессионной таблицы и session service, linking endpoints, реальных credentials и клиентского подключения. Firebase Authentication не включён, Telegram Bot Token не настроен.
+**Чего всё ещё нет:** публичных Firebase/Telegram auth routes, `GET /api/me`, browser cookie/CSRF adapter, CORS/Origin allowlist, identity-linking endpoints и клиентского подключения. Firebase Authentication не включён, Telegram Bot Token не настроен.
 
-Перед auth routes добавлена отдельная спецификация `DEAD_HEAT_SESSION_DESIGN.md`. Она фиксирует opaque access/refresh tokens, хранение только SHA-256 hashes, 15-минутный access TTL, 30-дневный idle refresh TTL, 90-дневный absolute TTL, ротацию/replay detection, D1 session row, browser cookie + CSRF и Telegram SecureStorage с безопасным fallback. Все значения — начальные параметры изолированного прототипа, а не production-настройки.
-
-**Следующий порядок:** (1) миграция D1 `0003_player_sessions.sql`; (2) session service с генерацией, проверкой, ротацией и отзывом токенов; (3) unit/D1 integration tests; (4) только после этого auth routes и read-only `GET /api/me`; (5) затем linking. Никаких state-changing игровых API без рабочего session guard.
+**Следующий порядок:** (1) CSRF cookie/header/hash validation + origin/CORS policy; (2) Firebase/Telegram auth routes, создающие account и session только после provider verification; (3) refresh/logout/logout-all + read-only `GET /api/me`; (4) локальный HTTP integration suite; (5) явная привязка identity. Никаких state-changing игровых API без рабочего session guard.
 
 ## 10. Источники
 
