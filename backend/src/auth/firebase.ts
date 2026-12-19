@@ -139,6 +139,13 @@ export function createFirebaseSigningKeyResolver(
 	};
 }
 
+let defaultSigningKeyResolver: FirebaseSigningKeyResolver | undefined;
+
+function getDefaultSigningKeyResolver(): FirebaseSigningKeyResolver {
+	defaultSigningKeyResolver ??= createFirebaseSigningKeyResolver();
+	return defaultSigningKeyResolver;
+}
+
 /**
  * Verifies a Firebase Authentication ID token issued by the client SDK.
  * Firebase custom tokens are not accepted as ID tokens.
@@ -165,7 +172,9 @@ export async function verifyFirebaseIdToken(
 	const nowSeconds = Math.floor(now() / 1000);
 	const resolveSigningKey =
 		options.resolveSigningKey ??
-		createFirebaseSigningKeyResolver(options.fetcher ?? fetch, now);
+		(options.fetcher || options.now
+			? createFirebaseSigningKeyResolver(options.fetcher ?? fetch, now)
+			: getDefaultSigningKeyResolver());
 
 	const getKey: JWTVerifyGetKey = async (protectedHeader) => {
 		if (typeof protectedHeader.kid !== "string" || protectedHeader.kid.length === 0) {

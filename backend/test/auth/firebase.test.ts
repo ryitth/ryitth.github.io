@@ -84,8 +84,8 @@ it("rejects a modified signature and a missing signing key ID", async () => {
 	const validToken = await makeToken();
 	const parts = validToken.split(".");
 	const signature = parts[2] ?? "";
-	const replacement = signature.endsWith("A") ? "B" : "A";
-	parts[2] = signature.slice(0, -1) + replacement;
+	const replacement = signature.startsWith("A") ? "B" : "A";
+	parts[2] = replacement + signature.slice(1);
 
 	await expect(verify(parts.join("."))).rejects.toThrow();
 	await expect(verify(await makeToken({ kid: "" }))).rejects.toThrow();
@@ -140,14 +140,17 @@ it("uses the Google certificate cache lifetime and imports only the requested ke
 	currentTime += 60_001;
 	await resolveKey("81805e76fd5fa2fd91c2bb39e4b7ef05469bddce");
 	expect(fetchCalls).toBe(2);
+	await expect(resolveKey("unrecognized-kid")).rejects.toThrow(
+		"firebase_signing_key_not_found",
+	);
 });
 
-it("rejects unavailable or unknown Google signing certificates", async () => {
+it("rejects a Google certificate response that contains no valid certificates", async () => {
 	const fetcher: typeof fetch = async () =>
 		new Response(JSON.stringify({}), {
 			headers: { "Cache-Control": "public, max-age=60" },
 		});
 	const resolveKey = createFirebaseSigningKeyResolver(fetcher, () => NOW);
 
-	await expect(resolveKey("unknown-kid")).rejects.toThrow("firebase_signing_key_not_found");
+	await expect(resolveKey("unknown-kid")).rejects.toThrow("firebase_signing_keys_invalid");
 });

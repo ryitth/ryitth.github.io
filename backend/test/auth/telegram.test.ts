@@ -85,7 +85,12 @@ it("requires a valid numeric Telegram user ID in the signed user object", async 
 		false,
 		["sign"],
 	);
-	const dataCheckString = "auth_date=" + SAMPLE_AUTH_DATE + "\n" + malformedUser;
+	const parsedMalformedUser = new URLSearchParams(malformedUser);
+	const dataCheckString =
+		"auth_date=" +
+		SAMPLE_AUTH_DATE +
+		"\nquery_id=x\nuser=" +
+		(parsedMalformedUser.get("user") ?? "");
 	const hash = await crypto.subtle.sign(
 		"HMAC",
 		signingKey,

@@ -1,5 +1,5 @@
 const MAX_INIT_DATA_LENGTH = 8192;
-const DEFAULT_MAX_AGE_SECONDS = 24 * 60 * 60;
+const DEFAULT_MAX_AGE_SECONDS = 15 * 60;
 const DEFAULT_FUTURE_TOLERANCE_SECONDS = 30;
 const encoder = new TextEncoder();
 
@@ -38,7 +38,7 @@ function constantTimeEqual(left: Uint8Array, right: Uint8Array): boolean {
 
 	let difference = 0;
 	for (let index = 0; index < left.length; index += 1) {
-		difference |= left[index] ^ right[index];
+		difference |= (left[index] ?? 0) ^ (right[index] ?? 0);
 	}
 	return difference === 0;
 }
@@ -80,6 +80,7 @@ export async function verifyTelegramInitData(
 	if (
 		!Number.isSafeInteger(maxAgeSeconds) ||
 		maxAgeSeconds <= 0 ||
+		maxAgeSeconds > 24 * 60 * 60 ||
 		!Number.isSafeInteger(futureToleranceSeconds) ||
 		futureToleranceSeconds < 0
 	) {

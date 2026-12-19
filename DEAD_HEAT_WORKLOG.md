@@ -1700,3 +1700,17 @@ Production Firebase, Firebase Rules, опубликованный сайт, main
 **Статус проверки:** код и тесты добавлены, но пока не запущены владельцем локально и CI ещё не подтверждён. Не объявлять verifier готовыми до проверки форматирования, типизации, тестов и сборки на Workerd.
 
 **Границы:** реальные Telegram Bot Token и Firebase Project ID не добавлялись; Firebase Authentication не включался. Worker routes, D1, production Firebase, Rules, сайт, платежи и данные игроков не менялись. Deployment не выполнялся.
+
+
+### Ревизия verifier-тестов после первого CI запуска (19.12.2026)
+
+GitHub Actions run `50482645939` для commit `b4156d6d11f784599c57868561a41f72581fcce2` завершился failure на шаге форматирования. `npm ci` прошёл, уязвимостей в npm audit не обнаружено; шаги тестов и сборки были пропущены, поэтому это не результат проверки логики.
+
+При дополнительном чтении кода выявлены и исправляются:
+- default Firebase certificate resolver должен жить на уровне Worker isolate, иначе кэш max-age не переиспользуется между запросами;
+- тест подмены подписи должен менять значимые первые байты JWT signature, а не потенциально незначащие padding bits последнего Base64URL символа;
+- Telegram malformed-user тест должен рассчитывать HMAC по точному newline-separated data-check-string, иначе он проверял бы только неверную подпись;
+- в cache resolver добавлены проверки поведения unknown kid;
+- срок свежести Telegram initData уточнён до 15 минут для первоначального входа (не отключать expiration validation; application sessions — отдельный этап).
+
+Эти поправки отправлены отдельным коммитом. До следующего успешного CI run verifier-код не считать проверенным.
