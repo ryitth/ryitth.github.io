@@ -1776,3 +1776,6 @@ GitHub Actions run `50482645939` для commit `b4156d6d11f784599c57868561a41f72
 **Следующий этап:** реализовать локальную миграцию `0003_player_sessions.sql`, session service и тесты по `DEAD_HEAT_SESSION_DESIGN.md`. Только после их успешного локального и CI прохождения подключать verifier-модули к публичным auth routes и `GET /api/me`.
 
 Границы: создана документация. SQL migration, session service, auth routes, worker bindings, Firebase project settings, Telegram Bot Token, remote D1, production Firebase/RTDB/Rules, опубликованный сайт, платежи и реальные данные игроков не изменялись. `main` не менялась, merge/deploy не выполнялись.
+
+
+**Уточнение HEAD после документирования session architecture:** docs-only commit `3a2ab3817aa22d61fde397afe587321aeceee348` (`docs: define secure application session architecture`) создан поверх успешного backend-code commit `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`. В docs-only commit backend code не менялся; отдельный Worker CI не ожидался. Локальная Ubuntu-копия владельца теперь должна выполнить fast-forward pull этого docs commit перед началом следующего этапа.

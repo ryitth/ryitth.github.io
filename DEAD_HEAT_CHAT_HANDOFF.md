@@ -73,12 +73,13 @@ Dead Heat — одна игра и один игровой мир, а не от�
 - Стабильная опубликованная версия находится в `main`; рабочая ветка не должна автоматически сливаться в неё.
 
 Последнее подтверждённое обновление GitHub:
-- HEAD: `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`
-- Message: `fix: format auth verifiers and tests`
-- Рабочая ветка: `origin/deadheat/phase-1-audit`; пользователь подтвердил локально чистое рабочее дерево и синхронное состояние.
-- GitHub Actions Worker run `50483664154` (Workflow №14) завершился `success`: install, форматирование/lint/types, Worker+D1 tests и build прошли.
-- Локально подтверждены `npm run format`, `npm run check`, `npm test` (21/21) и `npm run build`.
-- Build выполнялся **без deployment**. В Git Stash оставлена резервная копия форматировочных изменений `stash@{0}`; её не применять и не удалять без необходимости.
+- HEAD: `3a2ab3817aa22d61fde397afe587321aeceee348`
+- Message: `docs: define secure application session architecture`
+- Это docs-only commit: новый `DEAD_HEAT_SESSION_DESIGN.md`, обновлены handoff, auth design и worklog. Backend code не менялся.
+- Последний backend-code commit: `3ba9f4f7565efa3452b7039aec9238c3e8c5128e`; GitHub Actions Worker run `50483664154` (Workflow №14) завершился `success`: install, форматирование/lint/types, Worker+D1 tests и build прошли.
+- На этом backend commit локально подтверждены format, check, 21/21 tests и build.
+- После docs-only commit локальная копия владельца ожидает `git pull --ff-only`; до него она была чистой на предыдущем commit. В Git Stash остаётся `stash@{0}` с прежними formatter-изменениями; не применять и не удалять без необходимости.
+- Build выполнялся **без deployment**.
 
 В новом чате сначала обновить сведения о HEAD и CI из GitHub. Если пользователь работает с локальной копией, перед командами учитывать возможную необходимость `git pull --ff-only origin deadheat/phase-1-audit`. Не предполагать чистое рабочее дерево, пока это не проверено.
 
@@ -125,13 +126,15 @@ Dead Heat — одна игра и один игровой мир, а не от�
 
 ## 7. Последние подтверждённые проверки
 
-На локальной Ubuntu-копии после получения commit `56c1ded` пользователь выполнил:
+На локальной Ubuntu-копии после синхронизации с commit `fcdca050db831043422f45535c891f47594df753` владелец выполнил:
 - `npm run format` — успешно;
-- `npm run check` — форматирование, lint и TypeScript без ошибок;
-- `npm test` — **9/9 тестов прошли** (4 account tests + 5 Worker tests);
+- `npm run check` — форматирование, lint и TypeScript без предупреждений/ошибок;
+- `npm test` — **21/21 тестов прошли** в 4 test files;
 - `npm run build` — успешно.
 
-Затем пользователь создал и отправил commit `676b715`. Для этого commit GitHub Actions run `50479842237` завершился успешно. Шаги workflow: install, check formatting/lint/types, Worker/D1 integration tests, build without deployment — все завершились успешно.
+Commit `3ba9f4f7565efa3452b7039aec9238c3e8c5128e` (`fix: format auth verifiers and tests`) получил GitHub Actions Worker run `50483664154` со статусом `success`. Успешны install, check formatting/lint/types, Worker/D1 integration tests и build without deployment.
+
+Следующий commit `3a2ab3817aa22d61fde397afe587321aeceee348` меняет только документацию сессий/handoff/worklog; backend code не менялся. Worker CI run относится к предыдущему backend-code commit.
 
 Отдельно ранее подтверждено:
 - Python SQLite D1 schema smoke suite — 13 тестов в успешном CI run `50479477483`, в том числе проверка сохранности строк при миграции identity provider.
