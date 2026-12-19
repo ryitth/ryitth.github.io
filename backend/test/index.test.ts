@@ -29,32 +29,40 @@ it("checks D1 connectivity and confirms all required schema tables exist", async
 it("accepts future identity provider slugs in the D1 schema", async () => {
 	const now = Date.now();
 	const playerId = "test-provider-extensibility";
+	const playerInsertSql = [
+		"INSERT INTO players",
+		"(player_id, created_at, updated_at)",
+		"VALUES (?, ?, ?)",
+	].join(" ");
 
-	await env.DB.prepare(
-		"INSERT INTO players (player_id, created_at, updated_at) VALUES (?, ?, ?)",
-	)
-		.bind(playerId, now, now)
-		.run();
+	await env.DB.prepare(playerInsertSql).bind(playerId, now, now).run();
+
+	const identityInsertSql = [
+		"INSERT INTO identities",
+		"(identity_id, player_id, provider, provider_subject, linked_at)",
+		"VALUES (?, ?, ?, ?, ?)",
+	].join(" ");
 
 	for (const provider of ["google", "apple", "steam"]) {
-		const result = await env.DB.prepare(
-			"INSERT INTO identities (identity_id, player_id, provider, provider_subject, linked_at) VALUES (?, ?, ?, ?, ?)",
-		)
+		const result = await env.DB.prepare(identityInsertSql)
 			.bind("identity-" + provider, playerId, provider, "subject-" + provider, now)
 			.run();
 
 		expect(result.success).toBe(true);
 	}
 
-	const linkCode = await env.DB.prepare(
-		"INSERT INTO identity_link_codes (token_hash, player_id, target_provider, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
-	)
+	const linkCodeInsertSql = [
+		"INSERT INTO identity_link_codes",
+		"(token_hash, player_id, target_provider, created_at, expires_at)",
+		"VALUES (?, ?, ?, ?, ?)",
+	].join(" ");
+
+	const linkCode = await env.DB.prepare(linkCodeInsertSql)
 		.bind("hashed-steam-link-code", playerId, "steam", now, now + 60_000)
 		.run();
 
 	expect(linkCode.success).toBe(true);
 });
-
 it("rejects methods other than GET on the health endpoint", async () => {
 	const response = await worker.fetch("https://example.com/api/health", {
 		method: "POST",
