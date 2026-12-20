@@ -5,7 +5,7 @@
 > **Последнее подтверждённое обновление:** 20.12.2026  
 > **Репозиторий:** `ryitth/ryitth.github.io`  
 > **Рабочая ветка:** `deadheat/phase-1-audit`  
-> **Последний подтверждённый commit с изменениями backend-кода:** `0b3f461bd70b334ed66c0e4b5929531bc1d7269e` (добавлен Cloudflare auth rate limiting). Последний HEAD ветки: `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` (`style(auth): format rate limit handler`).
+> **Последний подтверждённый backend-code commit:** `5dcc34f95abd28d0a1755bcc87989eb84a468c4e` (`fix(auth): apply final HTTP formatter output`). Последний HEAD ветки: `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278` (`test(auth): cover logout-all HTTP flow`).
 
 ## 1. Суть проекта и конечная цель
 
@@ -293,3 +293,46 @@ https://github.com/ryitth/ryitth.github.io/blob/deadheat/phase-1-audit/DEAD_HEAT
 После проверки Git-состояния — отдельный commit для CORS исправления, push только в `deadheat/phase-1-audit`, затем проверка GitHub Actions. Build для текущего изменения и CI ещё не подтверждены.
 
 Ограничения сохраняются: не менять main и production, не выполнять deployment, не менять удалённые базы, Firebase/RTDB/Rules, платежи и реальные данные игроков. `cf deploy` запрещён.
+
+
+---
+
+## 20.12.2026 — logout-all HTTP regression test; commit 7f4717a; GitHub CI №31 successful
+
+### Изменение
+
+В `backend/test/auth/http.test.ts` добавлен HTTP-level regression test:
+
+`revokes all sessions of the authenticated player without affecting another player`.
+
+Тест создаёт две сессии одного игрока и одну сессию другого игрока, вызывает `POST /api/auth/logout-all` с access token первого игрока и проверяет:
+- ответ содержит `status: "ok"` и `revokedSessions: 2`;
+- обе сессии первого игрока больше не проходят `GET /api/me` (401);
+- сессия другого игрока продолжает работать (200).
+
+### Локальные проверки владельца
+
+После форматирования только `backend/test/auth/http.test.ts` выполнены:
+- `vp fmt test/auth/http.test.ts --check` — success;
+- `git diff --check` — success;
+- `vp check` — все 19 файлов отформатированы; lint/type checks без warnings/errors на 17 файлах;
+- `cf build` — Worker build success (55 modules), без deployment;
+- `vp test` — **6 test files, 47/47 tests passed**.
+
+Локальные тесты вывели предупреждение об отсутствующем `TELEGRAM_BOT_TOKEN` в test environment. Все fixture-based tests прошли; реальный token не добавлялся и для этого тестового запуска не требуется.
+
+### Git и CI
+
+- Commit: `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278` — `test(auth): cover logout-all HTTP flow`.
+- Push успешно обновил только `deadheat/phase-1-audit`; предыдущий HEAD был `7d2e6afe1aa368431146e7c70bd55bd388e01e27`.
+- GitHub Actions Worker workflow №31, run `50628234572`, для commit `7f4717a` завершился **success**.
+- Успешны все шаги: dependency install, formatting/lint/type checks, Worker + D1 integration tests и Worker build without deployment.
+- Изменение кода затронуло только `backend/test/auth/http.test.ts` (+63 строки).
+
+### Актуальное состояние и следующий шаг
+
+Удалённая ветка `deadheat/phase-1-audit` подтверждена на HEAD `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278`. Перед следующей работой локально проверить `git status --short --branch` и убедиться, что локальная ветка синхронизирована и рабочее дерево чистое.
+
+Следующий безопасный этап — продолжить отдельный auth security review по login/refresh/logout, Origin/CSRF и rate-limit границам, сверяя каждое замечание с текущим кодом и тестами. Не переходить к production/client rollout без отдельного согласования.
+
+**Границы безопасности:** `main`, production site, remote D1, Firebase/RTDB/Rules, payments и реальные player data не менялись. `cf deploy` не выполнялся. Все изменения — только в `deadheat/phase-1-audit`.
