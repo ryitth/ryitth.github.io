@@ -5,7 +5,7 @@
 > **Последнее подтверждённое обновление:** 20.12.2026  
 > **Репозиторий:** `ryitth/ryitth.github.io`  
 > **Рабочая ветка:** `deadheat/phase-1-audit`  
-> **Последний подтверждённый backend-code commit:** `7d2e6afe1aa368431146e7c70bd55bd388e01e27` (`fix(auth): enforce route-specific CORS preflight methods`). Последний commit ветки: `d279e28c1f27d35d8a81baa0d170834d2b5e67fa` (`docs: record logout-all HTTP test and CI success`; docs-only).
+> **Последний подтверждённый backend-code commit:** `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278` (`test(auth): cover logout-all HTTP flow`). Последний подтверждённый HEAD ветки: `f449d7770f0b6ca762686ec68e39a4cc1c4a458e` (`docs: correct Dead Heat handoff commit metadata`; docs-only относительно backend).
 
 ## 1. Суть проекта и конечная цель
 
@@ -69,18 +69,11 @@ Dead Heat — одна игра и один игровой мир, а не от�
 - Локальный репозиторий: `/home/vovus/projects/DeadHeat` (в Ubuntu: `~/projects/DeadHeat`).
 - Node.js 26.x, npm 11.x, Cloudflare CLI `cf` 1.2.0.
 - Backend находится в каталоге `backend/`.
-- Основная рабочая ветка: `deadheat/phase-1-audit`.
-- Стабильная опубликованная версия находится в `main`; рабочая ветка не должна автоматически сливаться в неё.
-
-Последний подтверждённый backend-code commit:
-- Commit `0b3f461bd70b334ed66c0e4b5929531bc1d7269e` — `feat(auth): add Cloudflare auth rate limiting`.
-- Текущий HEAD `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` — formatter-only commit `style(auth): format rate limit handler`.
-- Локальные проверки владельца на коде после `0b3f461`: `npm run format`, `npm run check`, `npm test` (**41/41 tests**) и `npm run build` — success.
-- GitHub Actions Worker workflow №28, run `50529523950`, для HEAD `a8b7cdb` завершился **success**: dependencies, formatting/lint/types, Worker + D1 integration tests и build без deployment.
-- `a8b7cdb` меняет только форматирование `backend/src/auth/http.ts` и удаляет лишнюю пустую строку в `backend/test/auth/http.test.ts`.
-- Build выполнялся **без deployment**. main, опубликованный сайт, remote D1, production Firebase/RTDB/Rules, платежи и реальные данные игроков не менялись.
-- Локальные formatter backups сохранены в stash владельца и не применялись/не удалялись; не удалять их без отдельной проверки.
-
+- Рабочая ветка: `deadheat/phase-1-audit`; не менять `main`, не выполнять merge или deployment.
+- На 20.12.2026 локальная ветка владельца синхронизирована с `origin/deadheat/phase-1-audit`; обе указывают на `f449d7770f0b6ca762686ec68e39a4cc1c4a458e`, рабочее дерево чистое.
+- Последний backend-related commit: `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278` — `test(auth): cover logout-all HTTP flow`.
+- Последующие commits `2250151`, `d279e28`, `f449d77` — только документация; код backend не меняли.
+- Локальные formatter backups ранее были сохранены в stash владельца; не удалять и не применять без отдельной проверки.
 
 ## 6. Архитектура и статус backend
 
@@ -128,19 +121,20 @@ Dead Heat — одна игра и один игровой мир, а не от�
 
 ## 7. Последние подтверждённые проверки
 
-Локальная Ubuntu-проверка владельца после синхронизации с backend commit `0b3f461bd70b334ed66c0e4b5929531bc1d7269e`:
-- `npm run format` — success, все 19 файлов отформатированы;
-- `npm run check` — success, formatting/lint/TypeScript без warnings/errors;
-- `npm test` — **6 test files, 41/41 tests passed**;
-- `npm run build` — Worker build success, deployment не выполнялся.
+Последняя локальная проверка владельца на commit `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278`:
+- `vp fmt test/auth/http.test.ts --check` — success;
+- `git diff --check` — success;
+- `vp check` — все 19 файлов форматированы, lint/type checks без warnings/errors на 17 файлах;
+- `cf build` — success, Worker bundle собран без deployment;
+- `vp test` — **6 test files, 47/47 tests passed**.
 
-GitHub Actions Worker workflow №28, run `50529523950`, для HEAD `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` завершился **success**. В полном workflow прошли install, formatting/lint/type checks, Worker + D1 integration tests и build without deployment.
+GitHub Actions Worker workflow №31, run `50628234572`, для commit `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278` завершился **success**. Прошли dependency install, formatting/lint/type checks, Worker + D1 integration tests и Worker build without deployment.
 
-Во время локальных тестов Wrangler предупреждал, что `TELEGRAM_BOT_TOKEN` не задан в test environment. Fixture-based tests завершились успешно; реальный токен не требуется. Firebase Project ID остаётся placeholder.
+В локальном тестовом окружении Wrangler предупреждал об отсутствующем `TELEGRAM_BOT_TOKEN`; fixture-based tests прошли, реальный токен не добавлялся.
 
 Эти проверки не подтверждают:
-- настоящую проверку Firebase ID token через пользовательский Firebase project;
-- настоящий Telegram login с bot token;
+- настоящую проверку Firebase ID token с реальным Firebase project;
+- настоящий Telegram login с настроенным bot token;
 - browser cookie/CSRF flow в живом браузере и фактическую схему frontend/API доменов;
 - Telegram SecureStorage на устройстве;
 - строгий глобальный rate limit или защиту от распределённого abuse;
@@ -172,38 +166,56 @@ GitHub Actions Worker workflow №28, run `50529523950`, для HEAD `a8b7cdbe8a
 
 Это не означает, что резервирование, свежесть ежедневного архива или восстановление production проверены сегодня. Перед любой реальной миграцией снова проверить актуальность backup и процедуру восстановления. Никогда не проводить restore поверх production ради теста.
 
-## 10. Текущая точка: auth API и базовый rate limiting прошли CI (20.12.2026)
+## 10. Текущая точка: auth HTTP hardening и logout-all regression прошли CI (20.12.2026)
 
 Текущая рабочая ветка: `deadheat/phase-1-audit`.
-- HEAD: `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` — `style(auth): format rate limit handler`.
-- Последний commit с изменениями backend-логики: `0b3f461bd70b334ed66c0e4b5929531bc1d7269e` — `feat(auth): add Cloudflare auth rate limiting`.
-- Commit `a8b7cdb` содержит только formatter output в `backend/src/auth/http.ts` и `backend/test/auth/http.test.ts`; поведение rate limiter не менялось.
-- GitHub Actions Worker workflow №28, run `50529523950`, для HEAD `a8b7cdb` завершился **success**: dependencies, formatting/lint/types, Worker + D1 integration tests и build без deployment.
-- Локальная проверка владельца на HEAD `0b3f461` до formatter-only commit: `npm run format`, `npm run check`, `npm test` (**41/41 tests, 6 files**) и `npm run build` — success.
+- Подтверждённый HEAD: `f449d7770f0b6ca762686ec68e39a4cc1c4a458e` — docs-only commit.
+- Последний backend-related commit: `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278` — `test(auth): cover logout-all HTTP flow`.
+- Предыдущий backend logic commit: `7d2e6afe1aa368431146e7c70bd55bd388e01e27` — `fix(auth): enforce route-specific CORS preflight methods`.
+- CI №31, run `50628234572`, для `7f4717a` — **success**.
+- Последняя локальная проверка: `vp check`, `cf build`, `vp test` — success; **47/47 tests passed**.
+- Локальная ветка владельца fast-forward обновлена до `f449d77`; `git status` подтвердил чистое дерево и совпадение с origin.
 
-### Что сейчас реализовано в rate limiting
+### Реализованные HTTP security controls
 
-- Worker использует binding `AUTH_RATE_LIMITER`, настроенный в `backend/cloudflare.config.ts` на **30 запросов / 60 секунд**.
-- Ключ текущего счётчика: `auth:<CF-Connecting-IP>`.
-- Проверка применяется ко всем поддерживаемым auth/profile маршрутам из `AUTH_PATHS`; preflight OPTIONS и неподдерживаемые методы не расходуют лимит.
-- Если IP отсутствует или некорректно длинный, обработчик fail-closed возвращает `503 rate_limit_unavailable`; при превышении лимита возвращается `429 rate_limited` с `Retry-After: 60`.
-- Это **предварительный сетевой барьер**, не строгая защита от распределённого abuse: Cloudflare Workers Rate Limiting API использует приблизительные счётчики, раздельные по Cloudflare location/colo; превышение порога возможно из-за eventual consistency. IP-ключ также объединяет игроков за NAT/общим VPN и может ограничивать добросовестных пользователей; смена IP может обходить такой лимит.
-- В текущей конфигурации все auth/profile endpoints делят один IP-бюджет. Это нужно пересмотреть при отдельном security review и нагрузочном/поведенческом тестировании.
-- Локальные HTTP tests используют внедрённый `checkRateLimit`; прямой путь default binding `AUTH_RATE_LIMITER.limit()` и поведение при отсутствии `CF-Connecting-IP` ещё не покрыты отдельными unit tests.
+- Exact configured Origin allowlist и route-specific CORS preflight methods.
+- Web refresh требует Origin + CSRF cookie/header/hash и ротирует refresh/CSRF tokens.
+- Telegram refresh использует отдельный JSON transport только для Telegram sessions.
+- HttpOnly Secure SameSite=Strict refresh cookie и отдельная Secure SameSite=Strict CSRF cookie.
+- Request body size/content-type/method validation и no-store JSON responses.
+- D1 хранит hashes session tokens.
+- Logout отзывает текущую сессию; logout-all отзывает все сессии authenticated server-side playerId.
+- `GET /api/me` использует player из access token, а не client-supplied playerId.
+- Cloudflare `AUTH_RATE_LIMITER`: 30 requests / 60 seconds; ключ `auth:<CF-Connecting-IP>`; fail-closed 503 при недоступном/некорректном IP или ошибке binding, 429 + `Retry-After` при отказе лимитера.
 
-**Что это доказывает:** базовый rate-limit path интегрирован в Worker, поведение 429 проверяется HTTP test, локальные проверки и GitHub CI проходят. Это не доказывает строгую глобальную блокировку, защиту от распределённых атак или корректную настройку production traffic.
+### Rate limiter: фактическое покрытие тестами на текущем HEAD
 
-**Границы:** main, production site, remote D1, Firebase/RTDB/Rules, payments, реальные player data и credentials не менялись. `cf deploy` не выполнялся.
+В `backend/test/auth/http.test.ts` уже есть проверки:
+- передача ключа `auth:<CF-Connecting-IP>` в binding;
+- успешный ответ binding;
+- отказ binding с HTTP 429 и `Retry-After: 60`;
+- отсутствие IP — fail-closed HTTP 503 без вызова binding;
+- исключение из binding — fail-closed HTTP 503.
+
+Отдельный тест на чрезмерно длинный/некорректный IP в просмотренном файле не обнаружен; проверить необходимость такого случая при следующем небольшом тестовом проходе. Не описывать default binding tests как полностью отсутствующие: базовое покрытие уже есть.
+
+Cloudflare Rate Limiting API остаётся approximate, per-location/per-colo и eventually consistent; это не строгий глобальный abuse control. Общий IP budget может объединять игроков за NAT/VPN. Не преувеличивать гарантии.
+
+### Границы и неподтверждённые части
+
+Все проверки выполнялись без deployment. `cf deploy` не выполнялся. `main`, production site, remote D1, production Firebase/RTDB/Rules, payments, реальные player data и credentials не менялись.
+
+Локальные тесты и CI подтверждают Worker prototype на локальной D1, но не реальную аутентификацию с production credentials, не полноценное browser/Telegram client behavior и не готовность к public launch.
 
 ## 11. Что делать дальше — дорожная карта
 
-### Ближайший этап: проверить и укрепить auth rate limiting
+### Ближайший этап: завершить точечную проверку rate limiter и провести auth security review
 
-1. Добавить тесты default binding path: корректное получение `CF-Connecting-IP`, вызов `AUTH_RATE_LIMITER.limit({ key })`, пропуск при `success: true`, ответ 429 при `success: false`, fail-closed 503 при отсутствующем/слишком длинном IP и корректная обработка ошибки binding.
-2. Решить, нужно ли разделить общий IP-бюджет по группам маршрутов, чтобы частые `GET /api/me` не вытесняли попытки входа/refresh. Не увеличивать лимиты без тестового обоснования.
-3. Оценить риск общих IP (NAT, мобильные сети, VPN) и смены IP. Cloudflare рекомендует не полагаться на IP как на единственный стабильный идентификатор пользователя; до аутентификации безопасного подтверждённого user ID у нас нет.
-4. Зафиксировать, что Cloudflare Rate Limiting API — приблизительный локальный per-location механизм. Если появится требование строгого глобального лимита, отдельно спроектировать Durable Object limiter; не внедрять его без необходимости.
-5. Провести отдельный security review login/refresh/logout, Origin-less requests, cookies/CSRF и ошибок. Не открывать auth API внешним пользователям до выполнения необходимых клиентских и deployment gates.
+1. Сверить текущую реализацию `backend/src/auth/http.ts` и тесты `backend/test/auth/http.test.ts`; базовые тесты binding success/failure, CF-Connecting-IP key, missing IP и binding exception уже существуют.
+2. При необходимости добавить отдельный тест на чрезмерно длинный/некорректный `CF-Connecting-IP`, если код действительно различает этот случай.
+3. Провести отдельный security review login/refresh/logout, Origin-less requests, cookies/CSRF, rate limiting, error handling и границ доверия к данным клиента.
+4. Проверить, оправдано ли разделение общего IP budget между login/refresh и `GET /api/me`; не менять лимиты и не добавлять Durable Objects без доказанной необходимости.
+5. Зафиксировать оставшиеся риски и необходимые client/deployment gates. Не открывать auth API внешним пользователям до их выполнения.
 
 ### Следующие этапы
 
@@ -256,46 +268,27 @@ https://github.com/ryitth/ryitth.github.io/blob/deadheat/phase-1-audit/DEAD_HEAT
 
 ---
 
-## 14. Актуальное состояние на 20.12.2026 — CORS preflight
+## 14. Актуальное состояние на 20.12.2026 — CORS preflight и logout-all
 
-### Завершено
+### Завершено и опубликовано в рабочей ветке
 
-После этапа rate limiting добавлены тесты default Cloudflare rate limiter. Они проверяют ключ `auth:<CF-Connecting-IP>`, отказ с 429, fail-closed 503 при отсутствии IP и ошибке binding. Предыдущий commit `41a6c17` содержит эти тесты; его GitHub Actions ранее завершился успешно.
+- CORS preflight теперь проверяет метод, допустимый конкретным маршрутом: `/api/me` — GET; auth routes — POST; OPTIONS обрабатывается отдельно. Неподдерживаемый метод отклоняется с 405 и корректным `Allow`.
+- Добавлен CORS regression test на неподдерживаемые методы.
+- Добавлен HTTP-level logout-all regression test: две сессии одного игрока отзываются, сессия другого игрока остаётся рабочей.
+- Последняя локальная проверка на commit `7f4717a`: 47/47 tests passed, `vp check`, `cf build` и `git diff --check` успешны.
+- GitHub Actions Worker workflow №31 для `7f4717a` завершился success.
+- Документы handoff/worklog обновлены; локальная ветка fast-forward синхронизирована с GitHub до `f449d77`.
 
-Затем в `backend/src/auth/http.ts` обнаружена ошибка: CORS preflight принимал методы, не поддерживаемые конкретным маршрутом.
+### Текущая Git-позиция
 
-Исправление уже внесено локально:
-- `/api/me` — `GET, OPTIONS`;
-- auth-маршруты — `POST, OPTIONS`;
-- используется `isExpectedMethod(path, requestedMethod)`;
-- неподдерживаемый метод получает 405 и маршрутный заголовок `Allow`.
-
-В `backend/test/auth/http.test.ts` добавлен регрессионный тест на GET для Telegram auth и POST для `/api/me`.
-
-### Проверки текущего локального изменения
-
-- `npm test` — 6 файлов, 46/46 тестов passed.
-- `npm run format` — успешно.
-- `npm run check` — форматирование, lint и TypeScript без ошибок и предупреждений.
-- `git diff --check` — успешно.
-- Полный diff проверен: затронуты только `backend/src/auth/http.ts` и `backend/test/auth/http.test.ts`.
-
-### Текущее Git-состояние
-
-Рабочая ветка: `deadheat/phase-1-audit`.
-
-Последний подтверждённый базовый commit до текущего локального CORS исправления: `41a6c17`.
-
-Текущие локальные изменения ещё не закоммичены и не отправлены на GitHub. Следующий чат обязан сначала выполнить `git status --short --branch`, проверить HEAD и diff. Не считать CORS исправление уже опубликованным.
+- Branch: `deadheat/phase-1-audit`.
+- HEAD: `f449d7770f0b6ca762686ec68e39a4cc1c4a458e`.
+- Backend-related commit: `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278`.
+- Локальное рабочее дерево чистое и совпадает с `origin/deadheat/phase-1-audit`.
 
 ### Следующий безопасный шаг
 
-После проверки Git-состояния — отдельный commit для CORS исправления, push только в `deadheat/phase-1-audit`, затем проверка GitHub Actions. Build для текущего изменения и CI ещё не подтверждены.
-
-Ограничения сохраняются: не менять main и production, не выполнять deployment, не менять удалённые базы, Firebase/RTDB/Rules, платежи и реальные данные игроков. `cf deploy` запрещён.
-
-
----
+Продолжить auth security review с проверки rate limiter edge cases и анализа login/refresh/logout HTTP flows. Перед изменениями повторно проверить branch, HEAD и working tree. Все изменения — только в `deadheat/phase-1-audit`; никаких merge, deployment, production changes или `cf deploy`.
 
 ## 20.12.2026 — logout-all HTTP regression test; commit 7f4717a; GitHub CI №31 successful
 
