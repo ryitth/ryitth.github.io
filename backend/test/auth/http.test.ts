@@ -370,6 +370,38 @@ it("returns a JSON 405 for unsupported auth methods and a strict CORS preflight"
 	expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe(ALLOWED_ORIGIN);
 });
 
+it("rejects CORS preflight methods that are unsupported by the requested route", async () => {
+	const api = createApi();
+
+	const telegramGet = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/telegram", {
+				method: "OPTIONS",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					"Access-Control-Request-Method": "GET",
+				},
+			}),
+		),
+	);
+
+	expect(telegramGet.status).toBe(405);
+
+	const mePost = requireResponse(
+		await api(
+			new Request("https://api.example/api/me", {
+				method: "OPTIONS",
+				headers: {
+					Origin: ALLOWED_ORIGIN,
+					"Access-Control-Request-Method": "POST",
+				},
+			}),
+		),
+	);
+
+	expect(mePost.status).toBe(405);
+});
+
 it("rejects auth requests with 429 before parsing or verifying when the source limit is reached", async () => {
 	const api = createApi(async () => false);
 	const response = await postJson(

@@ -253,3 +253,43 @@ https://github.com/ryitth/ryitth.github.io/blob/deadheat/phase-1-audit/DEAD_HEAT
 
 Сначала кратко сообщи, что прочитал, где мы находимся, что уже доказано тестами и какой следующий безопасный шаг. Не начинай следующий этап, пока не проверишь актуальное состояние репозитория.
 ```
+
+---
+
+## 14. Актуальное состояние на 20.12.2026 — CORS preflight
+
+### Завершено
+
+После этапа rate limiting добавлены тесты default Cloudflare rate limiter. Они проверяют ключ `auth:<CF-Connecting-IP>`, отказ с 429, fail-closed 503 при отсутствии IP и ошибке binding. Предыдущий commit `41a6c17` содержит эти тесты; его GitHub Actions ранее завершился успешно.
+
+Затем в `backend/src/auth/http.ts` обнаружена ошибка: CORS preflight принимал методы, не поддерживаемые конкретным маршрутом.
+
+Исправление уже внесено локально:
+- `/api/me` — `GET, OPTIONS`;
+- auth-маршруты — `POST, OPTIONS`;
+- используется `isExpectedMethod(path, requestedMethod)`;
+- неподдерживаемый метод получает 405 и маршрутный заголовок `Allow`.
+
+В `backend/test/auth/http.test.ts` добавлен регрессионный тест на GET для Telegram auth и POST для `/api/me`.
+
+### Проверки текущего локального изменения
+
+- `npm test` — 6 файлов, 46/46 тестов passed.
+- `npm run format` — успешно.
+- `npm run check` — форматирование, lint и TypeScript без ошибок и предупреждений.
+- `git diff --check` — успешно.
+- Полный diff проверен: затронуты только `backend/src/auth/http.ts` и `backend/test/auth/http.test.ts`.
+
+### Текущее Git-состояние
+
+Рабочая ветка: `deadheat/phase-1-audit`.
+
+Последний подтверждённый базовый commit до текущего локального CORS исправления: `41a6c17`.
+
+Текущие локальные изменения ещё не закоммичены и не отправлены на GitHub. Следующий чат обязан сначала выполнить `git status --short --branch`, проверить HEAD и diff. Не считать CORS исправление уже опубликованным.
+
+### Следующий безопасный шаг
+
+После проверки Git-состояния — отдельный commit для CORS исправления, push только в `deadheat/phase-1-audit`, затем проверка GitHub Actions. Build для текущего изменения и CI ещё не подтверждены.
+
+Ограничения сохраняются: не менять main и production, не выполнять deployment, не менять удалённые базы, Firebase/RTDB/Rules, платежи и реальные данные игроков. `cf deploy` запрещён.

@@ -282,31 +282,41 @@ function clearWebCookies(): Array<string> {
 	];
 }
 
-function preflightResponse(request: Request, origin: string | null): Response {
+function preflightResponse(request: Request, origin: string | null, path: string): Response {
 	if (!origin) {
 		return jsonResponse({ status: "error", code: "origin_not_allowed" }, 403);
 	}
+
+	const allow = path === "/api/me" ? "GET, OPTIONS" : "POST, OPTIONS";
 	const requestedMethod = request.headers.get("Access-Control-Request-Method")?.toUpperCase();
-	if (!requestedMethod || !["GET", "POST"].includes(requestedMethod)) {
-		return jsonResponse({ status: "error", code: "method_not_allowed" }, 405, origin);
+
+	if (!requestedMethod || !isExpectedMethod(path, requestedMethod)) {
+		return jsonResponse({ status: "error", code: "method_not_allowed" }, 405, origin, [], {
+			Allow: allow,
+		});
 	}
+
 	const requestedHeaders = (request.headers.get("Access-Control-Request-Headers") ?? "")
 		.split(",")
 		.map((header) => header.trim().toLowerCase())
 		.filter(Boolean);
+
 	const allowedHeaders = new Set(["authorization", "content-type", "x-csrf-token"]);
+
 	if (requestedHeaders.some((header) => !allowedHeaders.has(header))) {
 		return jsonResponse({ status: "error", code: "headers_not_allowed" }, 403, origin);
 	}
+
 	const headers = new Headers({
 		"Access-Control-Allow-Origin": origin,
 		"Access-Control-Allow-Credentials": "true",
-		"Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+		"Access-Control-Allow-Methods": allow,
 		"Access-Control-Allow-Headers": "Authorization, Content-Type, X-CSRF-Token",
 		"Access-Control-Max-Age": "600",
 		"Cache-Control": "no-store",
 		Vary: "Origin, Access-Control-Request-Headers, Access-Control-Request-Method",
 	});
+
 	return new Response(null, { status: 204, headers });
 }
 
@@ -359,7 +369,7 @@ export function createAuthHttpHandler(
 		const origin = originHeader && allowedOrigins.has(originHeader) ? originHeader : null;
 
 		if (request.method === "OPTIONS") {
-			return preflightResponse(request, origin);
+			return preflightResponse(request, origin, path);
 		}
 		if (!isExpectedMethod(path, request.method)) {
 			return methodNotAllowed(origin, path);

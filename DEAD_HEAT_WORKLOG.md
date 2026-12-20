@@ -1883,3 +1883,44 @@ GitHub Actions Worker workflow №28, run `50529523950`, для commit `a8b7cdbe
 **Границы безопасности:** main, production site, remote D1, production Firebase/RTDB/Rules, payments, реальные данные игроков и credentials не менялись. `cf deploy` не выполнялся. Все изменения — только в `deadheat/phase-1-audit`.
 
 **Следующий шаг:** добавить unit tests для default rate limiter binding (CF-Connecting-IP key, success/failure, missing/invalid IP и binding error), затем снова выполнить format/check/test/build и проверить CI. После этого отдельно провести auth security review и решить, как разграничить общий IP budget.
+
+## 20.12.2026 — Исправление CORS preflight и регрессионный тест
+
+В рабочей ветке `deadheat/phase-1-audit` обнаружена и исправлена ошибка проверки CORS preflight.
+
+### Что было исправлено
+
+Ранее preflight принимал `GET` и `POST` для всех auth-маршрутов, хотя фактические HTTP-маршруты имеют разные методы.
+
+Теперь:
+- `/api/me` разрешает `GET, OPTIONS`;
+- auth-маршруты разрешают `POST, OPTIONS`;
+- метод preflight проверяется через существующую `isExpectedMethod(path, method)`;
+- при неподдерживаемом методе возвращается HTTP 405 с соответствующим `Allow`.
+
+Добавлен регрессионный тест:
+`rejects CORS preflight methods that are unsupported by the requested route`.
+
+Он проверяет отклонение GET для `/api/auth/telegram` и POST для `/api/me`.
+
+### Локальные проверки
+
+- `npm test` — **6 файлов, 46/46 тестов успешно**.
+- `npm run format` — успешно.
+- `npm run check` — успешно; все 19 файлов отформатированы, lint и TypeScript без ошибок и предупреждений.
+- `git diff --check` — успешно.
+- Изучен полный diff; изменены только `backend/src/auth/http.ts` и `backend/test/auth/http.test.ts`.
+
+Предупреждения о локально отсутствующем `TELEGRAM_BOT_TOKEN` не повлияли на тесты. Реальный токен не добавлялся.
+
+### Текущее состояние
+
+- Ветка: `deadheat/phase-1-audit`.
+- Последняя подтверждённая базовая версия до текущих локальных изменений: `41a6c17`.
+- Два файла с исправлением CORS пока изменены локально.
+- Commit и push этого исправления ещё не выполнены.
+- Build и GitHub Actions для нового исправления ещё не запускались.
+
+**Следующий шаг:** повторно проверить ветку и diff, затем зафиксировать исправление отдельным commit и отправить только в `deadheat/phase-1-audit`. После push проверить GitHub Actions.
+
+**Границы безопасности:** main, production, удалённые базы, Firebase/RTDB/Rules, платежи и реальные данные игроков не менялись. `cf deploy` не выполнялся.
