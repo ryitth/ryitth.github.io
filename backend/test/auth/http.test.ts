@@ -302,6 +302,69 @@ it("returns only the authenticated player's profile, progress and wallet", async
 	expect(body.player?.wallet.gold).toBe(0);
 });
 
+it("revokes all sessions of the authenticated player without affecting another player", async () => {
+	const api = createApi();
+
+	async function login(identity: string): Promise<string> {
+		const response = requireResponse(
+			await api(
+				new Request("https://api.example/api/auth/firebase", {
+					method: "POST",
+					headers: {
+						Origin: ALLOWED_ORIGIN,
+						Authorization: "Bearer " + identity,
+					},
+				}),
+			),
+		);
+		expect(response.status).toBe(200);
+		const body = await response.json<AuthResponseBody>();
+		return String(body.accessToken);
+	}
+
+	const playerIdentity = "logout-all-player-" + crypto.randomUUID();
+	const firstPlayerSession = await login(playerIdentity);
+	const secondPlayerSession = await login(playerIdentity);
+	const otherPlayerSession = await login("other-player-" + crypto.randomUUID());
+
+	const logoutAll = requireResponse(
+		await api(
+			new Request("https://api.example/api/auth/logout-all", {
+				method: "POST",
+				headers: {
+					Authorization: "Bearer " + firstPlayerSession,
+					Origin: ALLOWED_ORIGIN,
+				},
+			}),
+		),
+	);
+
+	expect(logoutAll.status).toBe(200);
+	const logoutBody = await logoutAll.json<{ status: string; revokedSessions: number }>();
+	expect(logoutBody.status).toBe("ok");
+	expect(logoutBody.revokedSessions).toBe(2);
+
+	for (const accessToken of [firstPlayerSession, secondPlayerSession]) {
+		const response = requireResponse(
+			await api(
+				new Request("https://api.example/api/me", {
+					headers: { Authorization: "Bearer " + accessToken },
+				}),
+			),
+		);
+		expect(response.status).toBe(401);
+	}
+
+	const otherPlayerResponse = requireResponse(
+		await api(
+			new Request("https://api.example/api/me", {
+				headers: { Authorization: "Bearer " + otherPlayerSession },
+			}),
+		),
+	);
+	expect(otherPlayerResponse.status).toBe(200);
+});
+
 it("revokes the current browser session and clears both cookies on logout", async () => {
 	const api = createApi();
 	const login = requireResponse(
