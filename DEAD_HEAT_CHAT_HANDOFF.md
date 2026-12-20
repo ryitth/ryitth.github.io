@@ -5,7 +5,7 @@
 > **Последнее подтверждённое обновление:** 20.12.2026  
 > **Репозиторий:** `ryitth/ryitth.github.io`  
 > **Рабочая ветка:** `deadheat/phase-1-audit`  
-> **Последний подтверждённый backend-code commit:** `5dcc34f95abd28d0a1755bcc87989eb84a468c4e` (`fix(auth): apply final HTTP formatter output`). Последний HEAD ветки: `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278` (`test(auth): cover logout-all HTTP flow`).
+> **Последний подтверждённый backend-code commit:** `7d2e6afe1aa368431146e7c70bd55bd388e01e27` (`fix(auth): enforce route-specific CORS preflight methods`). Последний commit ветки: `d279e28c1f27d35d8a81baa0d170834d2b5e67fa` (`docs: record logout-all HTTP test and CI success`; docs-only).
 
 ## 1. Суть проекта и конечная цель
 
