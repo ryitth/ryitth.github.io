@@ -526,6 +526,25 @@ it("fails closed when the client IP is missing", async () => {
 	expect(limiterCalled).toBe(false);
 });
 
+it("fails closed when the client IP exceeds the maximum length", async () => {
+	let limiterCalled = false;
+
+	const api = createApiWithRateLimiter(async () => {
+		limiterCalled = true;
+		return { success: true };
+	});
+
+	const response = await postJson(
+		api,
+		"/api/auth/telegram",
+		{ invalid: true },
+		{ "CF-Connecting-IP": "1".repeat(65) },
+	);
+
+	expect(response.status).toBe(503);
+	expect(limiterCalled).toBe(false);
+});
+
 it("fails closed when the Cloudflare rate limiter throws an error", async () => {
 	const api = createApiWithRateLimiter(async () => {
 		throw new Error("rate_limiter_failure");
