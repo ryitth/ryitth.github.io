@@ -1,7 +1,7 @@
 # DEAD HEAT — проектирование авторизации и единого профиля
 
-**Статус:** verifier-ы, session service и локальный HTTP auth API реализованы в изолированной рабочей ветке; production credentials, клиентские потоки, rate limiting и deployment ещё не готовы. Ничего не подключено к production.  
-**Дата проверки внешней документации:** 19.12.2026  
+**Статус на 20.12.2026:** verifier-ы, session service, локальный HTTP auth API и базовый Cloudflare auth rate limiting реализованы в изолированной рабочей ветке. Локальные 41/41 tests и GitHub Actions Worker run №28 прошли. Клиентские потоки, production configuration и deployment не готовы; ничего не подключено к production.  
+**Дата проверки внешней документации:** 20.12.2026  
 **Рабочая ветка:** `deadheat/phase-1-audit`
 
 ## 1. Цель
@@ -194,13 +194,15 @@ Project ID — не секрет, но должен быть указан точ
 - Tests: backend suite — **40/40 tests passed** в 6 test files; GitHub Actions Worker workflow №26 (50527230902) — success на commit 5dcc34f95abd28d0a1755bcc87989eb84a468c4e.
 
 **Оставшиеся обязательные задачи до внешнего открытия API:**
-- rate limiting / abuse protection для login, refresh и прочих чувствительных маршрутов;
+- проверить default `AUTH_RATE_LIMITER` binding отдельными тестами; текущие HTTP tests подменяют `checkRateLimit`;
+- оценить общий IP-based budget (30/60, все auth/profile endpoints) и риск общих IP/смены IP;
+- помнить, что Cloudflare Workers Rate Limiting API приблизителен и разделён по Cloudflare location; это не строгий глобальный limiter;
 - определить production origin allowlist и same-site topology для browser cookies;
 - подключить настоящие Firebase Project ID / Authentication settings и Telegram Bot Token безопасно, не через чат;
 - проверить browser cookies/CSRF в реальном браузере и Telegram SecureStorage на устройстве;
 - провести отдельный security review, затем добавить client integration и явное identity linking.
 
-**Ограничения:** prototype находится только в deadheat/phase-1-audit. Firebase Project ID остаётся placeholder not-configured, TELEGRAM_BOT_TOKEN не задан. Локальные тесты используют verifier fixtures и локальную D1. Production, Firebase Rules, реальная RTDB, remote D1 и опубликованный сайт не изменялись.
+**Ограничения:** prototype находится только в deadheat/phase-1-audit. Firebase Project ID остаётся placeholder not-configured, TELEGRAM_BOT_TOKEN не задан. Локальные тесты используют verifier fixtures и локальную D1. Rate limiting — только предварительный IP-based барьер; production, Firebase Rules, реальная RTDB, remote D1 и опубликованный сайт не изменялись.
 
 ## 10. Источники
 

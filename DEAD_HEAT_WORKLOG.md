@@ -1851,3 +1851,35 @@ GitHub Actions Worker workflow №26, run 50527230902, commit 5dcc34f95abd28d0a1
 **Ограничения и следующие шаги:** rate limiting / abuse protection ещё не реализованы; Firebase Project ID остаётся not-configured; Telegram Bot Token не настроен; browser cookie flow и Telegram SecureStorage не проверены в настоящих клиентах; production domains/origins не определены; identity linking и game APIs впереди. До этих задач auth API не открывать для внешних пользователей.
 
 **Границы:** main, production site, remote D1, Firebase/RTDB/Rules, payments и реальные player data не менялись. cf deploy не выполнялся.
+
+
+## 20.12.2026 — Cloudflare auth rate limiting и подтверждение GitHub CI №28
+
+В рабочей ветке `deadheat/phase-1-audit` завершён базовый этап rate limiting.
+
+Ключевые commits:
+- `0b3f461bd70b334ed66c0e4b5929531bc1d7269e` — `feat(auth): add Cloudflare auth rate limiting`; добавлен `AUTH_RATE_LIMITER` binding (30 запросов / 60 секунд), проверка `CF-Connecting-IP`, ответ 429 с `Retry-After: 60` и fail-closed 503 при недоступном IP.
+- `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` — `style(auth): format rate limit handler`; только formatter changes в `backend/src/auth/http.ts` и `backend/test/auth/http.test.ts`, логика не менялась.
+
+Локальные проверки владельца после синхронизации с `0b3f461`:
+- `npm run format` — success, все 19 файлов отформатированы;
+- `npm run check` — success, форматирование, lint и TypeScript без warnings/errors;
+- `npm test` — **6 test files, 41/41 tests passed**;
+- `npm run build` — success, Worker build без deployment.
+- Wrangler предупредил об отсутствующем локальном `TELEGRAM_BOT_TOKEN`; fixture-based tests прошли, реальный токен для них не нужен.
+
+Formatter diff проверен до коммита: он меняет только переносы строк в ответе `rate_limited` и удаляет лишнюю пустую строку в тесте. Push `a8b7cdb` в рабочую ветку прошёл успешно.
+
+GitHub Actions Worker workflow №28, run `50529523950`, для commit `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` завершился **success**. Успешны все шаги: install dependencies, formatting/lint/types, Worker + D1 integration tests и build without deployment.
+
+### Текущая реализация и ограничения rate limiter
+
+- `backend/cloudflare.config.ts`: binding `AUTH_RATE_LIMITER`, namespace `24280077501`, simple limit 30 / period 60 секунд.
+- `backend/src/auth/http.ts`: общий ключ `auth:<CF-Connecting-IP>`; лимит применяется к auth/profile paths; OPTIONS и неверные методы обходят счётчик. Отсутствующий или слишком длинный IP приводит к 503 `rate_limit_unavailable`; отказ лимитера — к 429 `rate_limited` + `Retry-After: 60`.
+- HTTP tests проверяют 429 через внедрённый `checkRateLimit`, но не проверяют напрямую default binding path, отсутствующий IP и ошибку binding. Это следующий небольшой тестовый шаг.
+- Cloudflare документирует Workers Rate Limiting API как approximate, per-location/per-colo, eventually consistent; порог может быть превышен. IP-ключи могут объединять пользователей за NAT/VPN и не являются надёжным глобальным идентификатором. Ссылка: https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/ (документация проверена 20.12.2026).
+- Текущий limiter — предварительный сетевой барьер, не строгая защита от распределённого abuse. Для строгого глобального лимита в будущем отдельно оценить Durable Objects; пока не добавлять лишнюю инфраструктуру без требований.
+
+**Границы безопасности:** main, production site, remote D1, production Firebase/RTDB/Rules, payments, реальные данные игроков и credentials не менялись. `cf deploy` не выполнялся. Все изменения — только в `deadheat/phase-1-audit`.
+
+**Следующий шаг:** добавить unit tests для default rate limiter binding (CF-Connecting-IP key, success/failure, missing/invalid IP и binding error), затем снова выполнить format/check/test/build и проверить CI. После этого отдельно провести auth security review и решить, как разграничить общий IP budget.

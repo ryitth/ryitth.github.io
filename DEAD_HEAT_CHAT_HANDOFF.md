@@ -2,10 +2,10 @@
 
 > **Назначение:** этот файл — стартовая точка для любого нового чата, продолжающего разработку Dead Heat. Он должен позволить подхватить работу без повторного сбора уже известных требований и без потери технического контекста.
 >
-> **Последнее подтверждённое обновление:** 19.12.2026  
+> **Последнее подтверждённое обновление:** 20.12.2026  
 > **Репозиторий:** `ryitth/ryitth.github.io`  
 > **Рабочая ветка:** `deadheat/phase-1-audit`  
-> **Последний подтверждённый commit с изменениями backend-кода:** `5dcc34f95abd28d0a1755bcc87989eb84a468c4e`
+> **Последний подтверждённый commit с изменениями backend-кода:** `0b3f461bd70b334ed66c0e4b5929531bc1d7269e` (добавлен Cloudflare auth rate limiting). Последний HEAD ветки: `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` (`style(auth): format rate limit handler`).
 
 ## 1. Суть проекта и конечная цель
 
@@ -73,13 +73,13 @@ Dead Heat — одна игра и один игровой мир, а не от�
 - Стабильная опубликованная версия находится в `main`; рабочая ветка не должна автоматически сливаться в неё.
 
 Последний подтверждённый backend-code commit:
-- Commit: 5dcc34f95abd28d0a1755bcc87989eb84a468c4e — formatter output для HTTP API и тестов.
-- GitHub Actions Worker workflow №26, run 50527230902, для этого commit завершился **success**: dependencies, formatting/lint/types, Worker + D1 integration tests и build без deployment.
-- Локальная Ubuntu-проверка владельца на том же состоянии: npm run format, npm run check, npm test и npm run build — успешно; 6 test files, **40/40 tests passed**.
-- Formatter output зафиксирован в 5dcc34f; push в deadheat/phase-1-audit прошёл успешно.
-- Предыдущий commit 95e8b30 исправил stream chunk validation без instanceof; formatter output затем вошёл в 5dcc34f.
+- Commit `0b3f461bd70b334ed66c0e4b5929531bc1d7269e` — `feat(auth): add Cloudflare auth rate limiting`.
+- Текущий HEAD `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` — formatter-only commit `style(auth): format rate limit handler`.
+- Локальные проверки владельца на коде после `0b3f461`: `npm run format`, `npm run check`, `npm test` (**41/41 tests**) и `npm run build` — success.
+- GitHub Actions Worker workflow №28, run `50529523950`, для HEAD `a8b7cdb` завершился **success**: dependencies, formatting/lint/types, Worker + D1 integration tests и build без deployment.
+- `a8b7cdb` меняет только форматирование `backend/src/auth/http.ts` и удаляет лишнюю пустую строку в `backend/test/auth/http.test.ts`.
 - Build выполнялся **без deployment**. main, опубликованный сайт, remote D1, production Firebase/RTDB/Rules, платежи и реальные данные игроков не менялись.
-- Локальные formatter backups сохранены в stash владельца и не применялись/не удалялись. После docs-only commits локальной копии потребуется git pull --ff-only origin deadheat/phase-1-audit.
+- Локальные formatter backups сохранены в stash владельца и не применялись/не удалялись; не удалять их без отдельной проверки.
 
 
 ## 6. Архитектура и статус backend
@@ -114,7 +114,7 @@ Dead Heat — одна игра и один игровой мир, а не от�
 
 ### Что ещё не реализовано или не подтверждено
 
-- Rate limiting / abuse protection для auth endpoints — **обязательный следующий backend hardening step** до внешнего открытия API.
+- Базовый Cloudflare auth rate limiting реализован: 30 запросов / 60 секунд по ключу `auth:<CF-Connecting-IP>` для auth/profile routes. Это предварительный IP-based барьер; счётчики Cloudflare приблизительные и per-location, а пользователи за общим NAT/VPN делят один лимит. Default binding path ещё требует отдельных unit tests.
 - Identity linking: явное связывание Firebase и Telegram identities одного игрока; автоматического merge нет.
 - Клиентский browser flow (Firebase SDK, cookie refresh lifecycle, single-flight и правильный same-site deployment).
 - Telegram Mini App client adapter с runtime проверкой SecureStorage; fallback в менее защищённые хранилища запрещён.
@@ -126,27 +126,25 @@ Dead Heat — одна игра и один игровой мир, а не от�
 
 Важно: прохождение локальных тестов и CI подтверждает Worker prototype на локальной D1, но не реальную аутентификацию с production credentials, не полноценное browser/Telegram client behavior и не готовность к public launch.
 
-
 ## 7. Последние подтверждённые проверки
 
-На локальной Ubuntu-копии владельца после синхронизации с backend commit 5dcc34f95abd28d0a1755bcc87989eb84a468c4e выполнены:
-- npm run format — success;
-- npm run check — все 19 файлов корректно отформатированы, lint/typecheck без warnings/errors;
-- npm test — **40/40 tests passed** в 6 test files;
-- npm run build — Worker build success, deployment не выполнялся.
+Локальная Ubuntu-проверка владельца после синхронизации с backend commit `0b3f461bd70b334ed66c0e4b5929531bc1d7269e`:
+- `npm run format` — success, все 19 файлов отформатированы;
+- `npm run check` — success, formatting/lint/TypeScript без warnings/errors;
+- `npm test` — **6 test files, 41/41 tests passed**;
+- `npm run build` — Worker build success, deployment не выполнялся.
 
-GitHub Actions Worker workflow №26, run 50527230902, для commit 5dcc34f завершился **success**. В полном workflow прошли install, formatting/lint/type checks, Worker + D1 integration tests и build without deployment.
+GitHub Actions Worker workflow №28, run `50529523950`, для HEAD `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` завершился **success**. В полном workflow прошли install, formatting/lint/type checks, Worker + D1 integration tests и build without deployment.
 
-Во время локальных тестов Wrangler предупреждал, что TELEGRAM_BOT_TOKEN не задан в test environment. Это предупреждение ожидаемо для fixture-based tests: тесты завершились успешно и реальный токен не требуется. Firebase project ID также остаётся placeholder для реального окружения.
+Во время локальных тестов Wrangler предупреждал, что `TELEGRAM_BOT_TOKEN` не задан в test environment. Fixture-based tests завершились успешно; реальный токен не требуется. Firebase Project ID остаётся placeholder.
 
 Эти проверки не подтверждают:
 - настоящую проверку Firebase ID token через пользовательский Firebase project;
 - настоящий Telegram login с bot token;
 - browser cookie/CSRF flow в живом браузере и фактическую схему frontend/API доменов;
 - Telegram SecureStorage на устройстве;
-- защиту от brute force / request floods (rate limiting пока не реализован);
-- payments, Durable Objects, legacy migration или production operation.
-
+- строгий глобальный rate limit или защиту от распределённого abuse;
+- payments, legacy migration или production operation.
 
 ## 8. Legacy-клиент и данные игроков
 
@@ -174,52 +172,52 @@ GitHub Actions Worker workflow №26, run 50527230902, для commit 5dcc34f з�
 
 Это не означает, что резервирование, свежесть ежедневного архива или восстановление production проверены сегодня. Перед любой реальной миграцией снова проверить актуальность backup и процедуру восстановления. Никогда не проводить restore поверх production ради теста.
 
-## 10. Текущая точка: локальный HTTP auth API реализован и CI подтверждён (19.12.2026)
+## 10. Текущая точка: auth API и базовый rate limiting прошли CI (20.12.2026)
 
-На backend branch deadheat/phase-1-audit реализованы и прошли проверки:
-- Firebase ID token и Telegram initData verifiers;
-- account bootstrap по проверенной identity без сброса существующего player state;
-- D1 session migration и session service;
-- HTTP login для Firebase/Telegram, refresh, logout, logout-all и read-only GET /api/me;
-- browser refresh-cookie + CSRF cookie/header/hash + exact Origin/CORS checks;
-- раздельные refresh transports: web refresh token не выдаётся в JSON и не принимается в Telegram JSON flow; Telegram refresh token передаётся только соответствующему клиентскому потоку;
-- проверка размера/type JSON body, Cache-Control: no-store и безопасные JSON errors;
-- локальные 40/40 тестов, format, lint/types и Worker build;
-- GitHub Actions Worker workflow №26, run 50527230902 — success на commit 5dcc34f95abd28d0a1755bcc87989eb84a468c4e.
+Текущая рабочая ветка: `deadheat/phase-1-audit`.
+- HEAD: `a8b7cdbe8a92edb31b15f7e5ac8bcd6f2d797a0e` — `style(auth): format rate limit handler`.
+- Последний commit с изменениями backend-логики: `0b3f461bd70b334ed66c0e4b5929531bc1d7269e` — `feat(auth): add Cloudflare auth rate limiting`.
+- Commit `a8b7cdb` содержит только formatter output в `backend/src/auth/http.ts` и `backend/test/auth/http.test.ts`; поведение rate limiter не менялось.
+- GitHub Actions Worker workflow №28, run `50529523950`, для HEAD `a8b7cdb` завершился **success**: dependencies, formatting/lint/types, Worker + D1 integration tests и build без deployment.
+- Локальная проверка владельца на HEAD `0b3f461` до formatter-only commit: `npm run format`, `npm run check`, `npm test` (**41/41 tests, 6 files**) и `npm run build` — success.
 
-**Что это доказывает:** HTTP prototype работает в CI и на локальной D1 с test verifiers/fixtures. Он не развёрнут и не использует настоящие Firebase/Telegram credentials.
+### Что сейчас реализовано в rate limiting
 
-**Что ещё нельзя считать готовым:** rate limiting / abuse protection, production Origin config, реальный браузерный cookie flow, Telegram SecureStorage adapter, identity linking, игровые state-changing APIs и миграция legacy data.
+- Worker использует binding `AUTH_RATE_LIMITER`, настроенный в `backend/cloudflare.config.ts` на **30 запросов / 60 секунд**.
+- Ключ текущего счётчика: `auth:<CF-Connecting-IP>`.
+- Проверка применяется ко всем поддерживаемым auth/profile маршрутам из `AUTH_PATHS`; preflight OPTIONS и неподдерживаемые методы не расходуют лимит.
+- Если IP отсутствует или некорректно длинный, обработчик fail-closed возвращает `503 rate_limit_unavailable`; при превышении лимита возвращается `429 rate_limited` с `Retry-After: 60`.
+- Это **предварительный сетевой барьер**, не строгая защита от распределённого abuse: Cloudflare Workers Rate Limiting API использует приблизительные счётчики, раздельные по Cloudflare location/colo; превышение порога возможно из-за eventual consistency. IP-ключ также объединяет игроков за NAT/общим VPN и может ограничивать добросовестных пользователей; смена IP может обходить такой лимит.
+- В текущей конфигурации все auth/profile endpoints делят один IP-бюджет. Это нужно пересмотреть при отдельном security review и нагрузочном/поведенческом тестировании.
+- Локальные HTTP tests используют внедрённый `checkRateLimit`; прямой путь default binding `AUTH_RATE_LIMITER.limit()` и поведение при отсутствии `CF-Connecting-IP` ещё не покрыты отдельными unit tests.
 
-**Настройки провайдеров:** Firebase Project ID пока placeholder; Firebase Authentication не включён/не проверен. Telegram Bot Token отсутствует. Реальные credentials владельцу нужно будет безопасно настроить локально в соответствующих secrets/settings; передавать их в чат не требуется.
+**Что это доказывает:** базовый rate-limit path интегрирован в Worker, поведение 429 проверяется HTTP test, локальные проверки и GitHub CI проходят. Это не доказывает строгую глобальную блокировку, защиту от распределённых атак или корректную настройку production traffic.
 
-**Границы:** main, опубликованный сайт, remote D1, production Firebase/RTDB/Rules, платежи и реальные данные игроков не менялись. cf deploy не выполнялся. Все изменения — только в deadheat/phase-1-audit.
+**Границы:** main, production site, remote D1, Firebase/RTDB/Rules, payments, реальные player data и credentials не менялись. `cf deploy` не выполнялся.
 
 ## 11. Что делать дальше — дорожная карта
 
-Пункты ниже — порядок работы, а не разрешение немедленно менять production.
+### Ближайший этап: проверить и укрепить auth rate limiting
 
-### Ближайший этап: backend security hardening
-
-1. Добавить rate limiting / abuse protection для Firebase login, Telegram login, refresh и чувствительных auth endpoints. Выбрать механизм, подходящий Cloudflare Workers и тестируемый на локальном прототипе; не считать CORS заменой rate limiting.
-2. Уточнить политику для Origin-less requests, доверенные origins и реальную same-site схему frontend/API. Production origins пока не задавать выдуманными значениями.
-3. Провести отдельный security review login/refresh/logout поведения, включая повторную отправку refresh, access expiry и обработку ошибок.
-4. Усилить интеграционные тесты на malformed requests, oversized body, duplicate cookies, client-type mismatch, origin rejection, no-store и отсутствие выдачи чужого playerId.
-5. Не открывать auth API внешним пользователям до выполнения предыдущих пунктов.
+1. Добавить тесты default binding path: корректное получение `CF-Connecting-IP`, вызов `AUTH_RATE_LIMITER.limit({ key })`, пропуск при `success: true`, ответ 429 при `success: false`, fail-closed 503 при отсутствующем/слишком длинном IP и корректная обработка ошибки binding.
+2. Решить, нужно ли разделить общий IP-бюджет по группам маршрутов, чтобы частые `GET /api/me` не вытесняли попытки входа/refresh. Не увеличивать лимиты без тестового обоснования.
+3. Оценить риск общих IP (NAT, мобильные сети, VPN) и смены IP. Cloudflare рекомендует не полагаться на IP как на единственный стабильный идентификатор пользователя; до аутентификации безопасного подтверждённого user ID у нас нет.
+4. Зафиксировать, что Cloudflare Rate Limiting API — приблизительный локальный per-location механизм. Если появится требование строгого глобального лимита, отдельно спроектировать Durable Object limiter; не внедрять его без необходимости.
+5. Провести отдельный security review login/refresh/logout, Origin-less requests, cookies/CSRF и ошибок. Не открывать auth API внешним пользователям до выполнения необходимых клиентских и deployment gates.
 
 ### Следующие этапы
 
-- Реальный тест Firebase sign-in после отдельной настройки Firebase Project ID и provider settings.
-- Telegram Mini App client flow с runtime проверкой SecureStorage (без небезопасного fallback).
-- Browser client flow после выбора same-site deployment topology.
-- Явная привязка нескольких проверенных identity к одному playerId.
-- Legacy migration preview/dry-run с журналом, source marker, checksum/revision; ручное разрешение конфликтов.
-- Перенос профильных, игровых и экономических операций на сервер с идемпотентностью.
+- Определить production origin allowlist и same-site topology для browser cookies; не выдумывать production origins.
+- Настроить настоящий Firebase Project ID / Authentication и Telegram Bot Token только после локальной проверки и отдельного решения владельца; секрет не передавать в чат.
+- Проверить browser cookie/CSRF flow в реальном браузере.
+- Реализовать Telegram Mini App client flow с runtime-проверкой SecureStorage, без небезопасного fallback.
+- Реализовать явную привязку проверенных Firebase/Telegram identities к одному playerId; никаких автоматических merge.
+- Сделать legacy migration preview/dry-run с журналом, source marker, checksum/revision; вручную разрешать конфликты профилей/балансов.
+- Перенести профильные, игровые и экономические операции на сервер с идемпотентностью.
 - Серверные платежи, матчи, settlement, защита от повторной выплаты.
 - Регрессионное тестирование и только затем отдельное согласование публикации.
 
 Критерий финальной цели: игрок входит на любой поддерживаемой платформе и получает тот же playerId, профиль и подтверждённое состояние; покупки и награды не теряются и не выдаются дважды; старые данные мигрированы без потерь и без автоматического удвоения ценностей.
-
 
 ## 12. Процедура передачи между чатами
 

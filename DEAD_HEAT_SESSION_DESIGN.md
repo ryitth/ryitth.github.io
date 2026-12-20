@@ -1,6 +1,6 @@
 # DEAD HEAT — проектирование серверных пользовательских сессий
 
-**Статус:** D1 migration, session service и локальный HTTP auth adapter реализованы в изолированной рабочей ветке и прошли локальные тесты + GitHub CI. Клиентские cookie/SecureStorage flows, rate limiting и production integration ещё не готовы. Перед production обязательны отдельная проверка, полноценное тестирование и разрешение владельца.  
+**Статус на 20.12.2026:** D1 migration, session service, локальный HTTP auth adapter и базовый Cloudflare auth rate limiting реализованы в изолированной рабочей ветке. Локальные 41/41 tests и GitHub Actions Worker run №28 прошли. Клиентские cookie/SecureStorage flows и production integration ещё не готовы. Rate limiting остаётся приблизительным IP-based барьером, а не строгим глобальным лимитом. Перед production обязательны отдельная проверка, полноценное тестирование и разрешение владельца.  
 **Дата:** 19.12.2026  
 **Рабочая ветка:** `deadheat/phase-1-audit`  
 **Связанные документы:** `DEAD_HEAT_AUTH_DESIGN.md`, `DEAD_HEAT_DATABASE_DESIGN.md`, `DEAD_HEAT_REQUIREMENTS.md`
