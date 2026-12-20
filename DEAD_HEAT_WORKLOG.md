@@ -1924,3 +1924,36 @@ GitHub Actions Worker workflow №28, run `50529523950`, для commit `a8b7cdbe
 **Следующий шаг:** повторно проверить ветку и diff, затем зафиксировать исправление отдельным commit и отправить только в `deadheat/phase-1-audit`. После push проверить GitHub Actions.
 
 **Границы безопасности:** main, production, удалённые базы, Firebase/RTDB/Rules, платежи и реальные данные игроков не менялись. `cf deploy` не выполнялся.
+
+
+## 20.12.2026 — HTTP logout-all regression coverage; commit 7f4717a; CI №31 success
+
+Добавлен HTTP-level тест в `backend/test/auth/http.test.ts`:
+`revokes all sessions of the authenticated player without affecting another player`.
+
+Проверяемый сценарий:
+- один подтверждённый Firebase test identity создаёт две отдельные сессии;
+- другая identity создаёт отдельную сессию другого игрока;
+- первый игрок вызывает `POST /api/auth/logout-all`;
+- API сообщает `revokedSessions: 2`;
+- обе сессии первого игрока получают 401 на `GET /api/me`;
+- сессия другого игрока продолжает получать 200.
+
+Проверки на локальной Ubuntu/WSL:
+- `vp fmt test/auth/http.test.ts --check` — success;
+- `git diff --check` — success;
+- `vp check` — 19 файлов форматированы, lint/type checks без warnings/errors на 17 файлах;
+- `cf build` — success, 55 modules transformed, Worker build без deployment;
+- `vp test` — **6 test files, 47/47 tests passed**.
+- В тестовом окружении остаётся предупреждение об отсутствующем `TELEGRAM_BOT_TOKEN`; fixture-based tests прошли, реальный токен не добавлялся.
+
+Git:
+- `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278` — `test(auth): cover logout-all HTTP flow`.
+- Push в `deadheat/phase-1-audit` прошёл успешно; parent commit — `7d2e6afe1aa368431146e7c70bd55bd388e01e27`.
+- В commit включён только `backend/test/auth/http.test.ts` (+63 строки).
+
+GitHub Actions:
+- Worker workflow №31, run `50628234572`, head SHA `7f4717af9bcdea3ffd98b491b2bf2c3cd9662278` — **success**.
+- Успешны dependency install, formatting/lint/type checks, Worker + D1 integration tests и Worker build without deployment.
+
+Следующий шаг: перед продолжением проверить локальную ветку/рабочее дерево, затем продолжить отдельный auth security review. Не менять `main`, production, удалённые базы, Firebase/RTDB/Rules, платежи или реальные данные игроков; `cf deploy` не выполнять.
