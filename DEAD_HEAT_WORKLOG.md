@@ -1957,3 +1957,22 @@ GitHub Actions:
 - Успешны dependency install, formatting/lint/type checks, Worker + D1 integration tests и Worker build without deployment.
 
 Следующий шаг: перед продолжением проверить локальную ветку/рабочее дерево, затем продолжить отдельный auth security review. Не менять `main`, production, удалённые базы, Firebase/RTDB/Rules, платежи или реальные данные игроков; `cf deploy` не выполнять.
+
+
+## 20.12.2026 — синхронизация локальной ветки и актуализация handoff
+
+Владелец синхронизировал локальную Ubuntu/WSL-копию с удалённой рабочей веткой:
+- `git fetch origin` обнаружил, что локальная tracking ref отставала на три docs-only commits;
+- `git pull --ff-only origin deadheat/phase-1-audit` выполнил безопасный fast-forward с `7f4717a` до `f449d77`;
+- контрольный `git status --short --branch` подтвердил чистое дерево и совпадение локальной ветки с `origin/deadheat/phase-1-audit` на `f449d7770f0b6ca762686ec68e39a4cc1c4a458e`.
+
+При чтении `DEAD_HEAT_CHAT_HANDOFF.md` обнаружены устаревшие сведения в разделах 5, 7, 10, 11 и 14: они ссылались на HEAD `a8b7cdb`, 41/41 тестов и незакоммиченное CORS исправление. Handoff обновлён на текущий подтверждённый статус:
+- backend-related commit `7f4717a`, HEAD ветки `f449d77` (последующие commits — docs-only);
+- локальные проверки `vp check`, `cf build`, `vp test`: 47/47 tests passed;
+- GitHub Actions Worker workflow №31 — success;
+- CORS route-specific preflight и logout-all HTTP regression test завершены и опубликованы;
+- уточнено фактическое покрытие rate limiter tests: binding key, success, 429, missing IP и binding exception уже покрыты; отдельный тест чрезмерно длинного/некорректного IP ещё следует оценить.
+
+Обновление handoff — docs-only commit `a534dcfb743334583b36fc862595fc5b00f6deab`. Backend code, tests, production, main, remote D1, Firebase/RTDB/Rules, payments и реальные player data не менялись. `cf deploy` не выполнялся.
+
+**Следующий шаг:** синхронизировать локальную копию с новым docs-only commit, затем продолжить auth security review; начать с проверки rate limiter edge case и анализа login/refresh/logout flows. Перед любыми изменениями снова проверить branch, HEAD и working tree.
