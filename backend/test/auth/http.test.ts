@@ -52,6 +52,30 @@ function createApi(checkRateLimit: (request: Request) => Promise<boolean> = asyn
 		},
 	);
 }
+function createApiWithRateLimiter(
+	limit: (input: { key: string }) => Promise<{ success: boolean }>,
+) {
+	return createAuthHttpHandler(
+		{
+			DB: env.DB,
+			AUTH_RATE_LIMITER: { limit },
+			FIREBASE_PROJECT_ID: "test-project",
+			TELEGRAM_BOT_TOKEN: "test-bot-token",
+			ALLOWED_ORIGINS: ALLOWED_ORIGIN,
+		},
+		{
+			now: () => TEST_NOW,
+			verifyFirebase: async (idToken) => ({
+				provider: "firebase",
+				subject: idToken,
+			}),
+			verifyTelegram: async (rawInitData) => ({
+				provider: "telegram",
+				subject: rawInitData,
+			}),
+		},
+	);
+}
 
 function getSetCookies(response: Response): Array<string> {
 	const headers = response.headers as HeadersWithGetSetCookie;
@@ -358,4 +382,66 @@ it("rejects auth requests with 429 before parsing or verifying when the source l
 	expect(response.headers.get("Retry-After")).toBe("60");
 	const body = await response.json<AuthResponseBody>();
 	expect(body.status).toBe("error");
+});
+
+it("uses the default Cloudflare rate limiter with the client IP key", async () => {
+	let receivedKey: string | undefined;
+
+	const api = createApiWithRateLimiter(async ({ key }) => {
+		receivedKey = key;
+		return { success: true };
+	});
+
+	const response = await postJson(
+		api,
+		"/api/auth/telegram",
+		{ invalid: true },
+		{ "CF-Connecting-IP": "203.0.113.10" },
+	);
+
+	expect(receivedKey).toBe("auth:203.0.113.10");
+	expect(response.status).toBe(400);
+});
+
+it("returns 429 when the default Cloudflare rate limiter rejects a request", async () => {
+	const api = createApiWithRateLimiter(async () => ({ success: false }));
+
+	const response = await postJson(
+		api,
+		"/api/auth/telegram",
+		{ invalid: true },
+		{ "CF-Connecting-IP": "203.0.113.11" },
+	);
+
+	expect(response.status).toBe(429);
+	expect(response.headers.get("Retry-After")).toBe("60");
+});
+
+it("fails closed when the client IP is missing", async () => {
+	let limiterCalled = false;
+
+	const api = createApiWithRateLimiter(async () => {
+		limiterCalled = true;
+		return { success: true };
+	});
+
+	const response = await postJson(api, "/api/auth/telegram", { invalid: true });
+
+	expect(response.status).toBe(503);
+	expect(limiterCalled).toBe(false);
+});
+
+it("fails closed when the Cloudflare rate limiter throws an error", async () => {
+	const api = createApiWithRateLimiter(async () => {
+		throw new Error("rate_limiter_failure");
+	});
+
+	const response = await postJson(
+		api,
+		"/api/auth/telegram",
+		{ invalid: true },
+		{ "CF-Connecting-IP": "203.0.113.12" },
+	);
+
+	expect(response.status).toBe(503);
 });
